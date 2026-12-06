@@ -7,6 +7,7 @@
     "typecheck": "wrangler types && tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/node.js",
+    "test": "npm run build && node --test \"test/*.test.js\"",
     "dev:cf": "wrangler dev",
     "deploy:cf": "wrangler deploy",
     "migrate:cf-local": "wrangler d1 migrations apply tracker --local"

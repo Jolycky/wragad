@@ -25,5 +25,4 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-      # Tes belum ada. Saat fase 2 menambah skrip "test", tambahkan baris:
-      # - run: npm test
+      - run: npm test

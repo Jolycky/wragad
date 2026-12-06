@@ -85,7 +85,8 @@ Kalau alasannya tidak terbaca dari ringkasan, tulis di badan commit setelah satu
 - Satu pull request satu hal. Parser baru dan perbaikan bug yang tidak berhubungan dipisah.
 - Judul memakai bentuk yang sama dengan pesan commit.
 - Deskripsi menjawab tiga hal: apa yang berubah, kenapa, dan bagaimana kamu mengujinya.
-- `npm run typecheck` harus lolos. CI menjalankannya di tiap pull request. Tes otomatis baru ada mulai fase 2, dan setelah itu `npm test` juga harus lolos.
+- `npm run typecheck` dan `npm test` harus lolos. CI menjalankan keduanya di tiap pull request.
+- Perubahan perilaku menyertakan uji. Beri nomor lanjutan (`WB-` atau `BB-`) dan tambahkan barisnya ke `docs/08-kasus-uji.md`.
 - Penyedia bawaan diubah di `src/providers/defaults.ts`, bukan lewat percabangan di kode.
 - Perubahan antarmuka menyertakan tangkapan layar dalam mode terang dan gelap.
 - Perubahan perilaku ikut memperbarui dokumen yang menyebutnya.

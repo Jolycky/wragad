@@ -171,3 +171,11 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 **Prinsip hak paling sedikit (least privilege).** Tiap bagian hanya diberi izin yang ia butuhkan. Contoh: container jalan sebagai pengguna `node`, bukan root.
 
 **Mode development dan production.** Dua cara menjalankan aplikasi yang sama. Development untuk mengerjakan kode di laptop: pesan error ditampilkan lengkap. Production untuk dipakai sehari-hari: pesan error disembunyikan dari halaman dan hanya masuk log. Dipilih lewat variabel `NODE_ENV`.
+
+**White box dan black box testing.** Dua sudut pandang menulis uji. White box: penulis uji melihat kodenya dan memastikan tiap cabang dilewati. Black box: penulis uji hanya tahu apa yang seharusnya terjadi dari luar, seperti pemakai.
+
+**Cakupan (coverage).** Persentase baris atau cabang kode yang dijalankan saat uji. Angka tinggi berarti sedikit kode yang belum pernah dijalankan uji, bukan berarti kodenya benar.
+
+**Uji mutasi.** Merusak kode dengan sengaja lalu melihat apakah uji gagal. Kalau uji tetap lolos, uji itu tidak menjaga apa-apa.
+
+**Penyimpanan tiruan (fake).** Pengganti sederhana untuk bagian yang lambat atau repot, misalnya daftar di memori sebagai pengganti database. Bisa dipakai karena rute hanya mengenal bentuk `Store`, bukan SQLite.

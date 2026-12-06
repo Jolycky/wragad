@@ -1,0 +1,143 @@
+# Kasus uji
+
+Daftar semua uji otomatis dan cara menjalankannya. Tiap kasus punya nomor yang sama dengan nama ujinya di kode.
+
+## Dua jenis uji
+
+**White box** (kotak putih): uji ditulis dengan melihat isi kode. Tujuannya tiap cabang `if` dilewati setidaknya sekali. Fungsi dipanggil langsung, dan penyimpanan diganti tiruan di memori kalau itu membuat ujinya lebih sederhana.
+
+**Black box** (kotak hitam): uji ditulis dari sudut pemakai, tanpa melihat kode. Aplikasi dijalankan sungguhan di port acak dengan database sementara, lalu hanya dihubungi lewat HTTP.
+
+Keduanya saling menutup. White box menemukan cabang yang lupa diuji. Black box menemukan bagian yang benar sendiri-sendiri tetapi salah saat dirangkai.
+
+## Menjalankan
+
+```bash
+npm test
+```
+
+Perintah itu mengompilasi dulu, lalu menjalankan semua berkas `test/*.test.js` dengan pelari tes bawaan Node. Tidak ada dependensi tambahan. Untuk melihat cakupan:
+
+```bash
+node --test --experimental-test-coverage "test/*.test.js"
+```
+
+Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: WB-60 sampai WB-62 memakai penyimpanan yang selalu gagal, dan aplikasi mencatat error itu ke log.
+
+## Hasil terakhir
+
+6 Desember 2026: 62 uji, 62 lolos. Cakupan berkas yang dimuat uji: 100% baris, 97% cabang.
+
+Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja delapan kali, satu per satu. Semuanya tertangkap:
+
+| Kerusakan yang dibuat | Uji yang gagal |
+|---|---|
+| Pemeriksaan nama host dimatikan | WB-50, BB-12, BB-16 |
+| Batas kolom pendek dinaikkan ke 2000 | WB-10 |
+| `ROLLBACK` migrasi diganti `COMMIT` | WB-27 |
+| Rincian error selalu ditampilkan | WB-60 |
+| Urutan daftar dibalik | WB-24 |
+| Pembanding secret selalu menjawab cocok | WB-41, BB-04, BB-05, BB-15 |
+| Isi di atas 1 MB tetap disimpan | WB-12 |
+| `ON CONFLICT` dibuang dari SQL | WB-22, BB-06 |
+
+## Yang belum diuji
+
+- **Jalur Cloudflare**: `src/worker.ts` dan `src/store-d1.ts`. Keduanya butuh runtime Workers. Handler email, termasuk cabang email di atas 5 MB dan email tanpa Message-ID, belum punya uji otomatis.
+- **Baris awal `src/node.ts`** hanya teruji lewat black box, jadi tidak ikut terhitung di angka cakupan.
+- **Docker**: image dan `compose.yaml` diuji dengan tangan, belum otomatis.
+- **Tampilan**: tidak ada uji di browser. Yang diperiksa hanya isi HTML.
+- **Beban**: tidak ada uji banyak permintaan sekaligus.
+
+## Daftar kasus
+
+
+### White box: menerima dan menyimpan email (`src/ingest.ts`)
+
+Berkas: `test/wb-ingest.test.js`
+
+| No | Yang diperiksa |
+|---|---|
+| WB-01 | ParseIncoming menerima email paling sederhana |
+| WB-02 | ParseIncoming menolak yang bukan objek |
+| WB-03 | ParseIncoming menolak messageId atau from yang kosong |
+| WB-04 | ParseIncoming menolak kolom pilihan yang bukan teks |
+| WB-05 | ParseIncoming hanya menerima headers berupa objek berisi teks |
+| WB-06 | Ingest menyimpan email baru dan mengembalikan "baru" |
+| WB-07 | Ingest mengembalikan "ganda" untuk messageId yang sama |
+| WB-08 | Ingest membuang spasi di tepi messageId dan pengirim |
+| WB-09 | Ingest mengisi null untuk kolom yang tidak ada |
+| WB-10 | Ingest memotong kolom pendek di 1000 karakter |
+| WB-11 | Ingest menyimpan isi tepat di batas ukuran |
+| WB-12 | Ingest tidak menyimpan isi di atas batas, tetapi mencatat ukurannya |
+| WB-13 | Ingest menyimpan header sebagai JSON, dan membuangnya kalau terlalu besar |
+| WB-14 | Fixture .eml diurai postal-mime lalu disimpan utuh |
+
+### White box: penyimpanan SQLite dan migrasi (`src/store-sqlite.ts`, `src/store.ts`)
+
+Berkas: `test/wb-store-sqlite.test.js`
+
+| No | Yang diperiksa |
+|---|---|
+| WB-20 | Membuat folder database dan menjalankan migrasi |
+| WB-21 | Membuka database yang sama dua kali tidak mengulang migrasi |
+| WB-22 | SaveEmail mengembalikan true untuk baru, false untuk ganda |
+| WB-23 | Baris yang dibaca punya nama kolom versi kode dan status bawaan |
+| WB-24 | ListEmails mengurutkan dari yang terbaru dan menghormati batas |
+| WB-25 | GetEmail mengembalikan null untuk id yang tidak ada |
+| WB-26 | Teks berisi tanda kutip dan SQL disimpan apa adanya |
+| WB-27 | Migrasi yang gagal dibatalkan utuh dan tidak dicatat |
+| WB-28 | Berkas selain .sql di folder migrasi diabaikan, urutan menurut nama |
+
+### White box: rute dan halaman (`src/app.ts`, `src/web.tsx`)
+
+Berkas: `test/wb-app.test.js`
+
+| No | Yang diperiksa |
+|---|---|
+| WB-30 | /sehat menjawab "hidup" |
+| WB-31 | Daftar kosong menampilkan state kosong |
+| WB-32 | Daftar menampilkan subjek, pengirim, dan waktu dalam WIB |
+| WB-33 | Email tanpa subjek diberi label |
+| WB-34 | Halaman email menampilkan semua kolom |
+| WB-35 | Halaman email: tiga keadaan isi teks |
+| WB-36 | Isi dari luar ditampilkan sebagai huruf, bukan tag |
+| WB-37 | Id yang bukan bilangan bulat positif dijawab 404 |
+| WB-38 | Alamat yang tidak ada dijawab 404 dengan halaman penjelasan |
+| WB-40 | Webhook: secret benar menyimpan, kiriman kedua "ganda" |
+| WB-41 | Webhook: tanpa secret, secret salah, dan skema lain dijawab 401 |
+| WB-42 | Webhook: secret yang belum dipasang menolak semua, termasuk secret kosong |
+| WB-43 | Webhook: JSON rusak dan bentuk salah dijawab 400 |
+| WB-44 | Webhook: badan di atas 5 MB dijawab 413 dan tidak disimpan |
+| WB-45 | Webhook hanya menerima POST |
+| WB-50 | Nama host di luar daftar ditolak di semua rute |
+| WB-51 | Tanpa daftar host (Cloudflare), nama host tidak diperiksa |
+| WB-52 | Header keamanan terpasang di halaman biasa, 404, dan 403 |
+| WB-60 | Error database: production menyembunyikan rincian |
+| WB-61 | Error database: development menampilkan rincian |
+| WB-62 | Error di webhook dijawab JSON 500 tanpa rincian |
+
+### Black box: server sungguhan lewat HTTP
+
+Berkas: `test/bb-server.test.js`
+
+| No | Yang diperiksa |
+|---|---|
+| BB-01 | Server menyala dan /sehat menjawab |
+| BB-02 | Tanpa NODE_ENV, aplikasi jalan sebagai production |
+| BB-03 | Pemakai baru melihat daftar kosong |
+| BB-04 | Webhook menolak tanpa secret dan dengan secret salah |
+| BB-05 | Email yang dikirim muncul di daftar dan bisa dibuka |
+| BB-06 | Email yang sama dikirim lagi tidak menambah baris |
+| BB-07 | Kiriman yang salah bentuk ditolak dengan pesan |
+| BB-08 | Kiriman di atas 5 MB ditolak |
+| BB-09 | Isi berbahaya tampil sebagai huruf |
+| BB-10 | Alamat yang salah dijawab 404 dengan jalan pulang |
+| BB-11 | Metode selain yang disediakan dijawab 404 |
+| BB-12 | Nama host asing ditolak, nama bawaan diterima |
+| BB-13 | Header keamanan terkirim dan CORS tertutup |
+| BB-14 | Secret tidak pernah muncul di log |
+| BB-15 | SIGTERM menghentikan server dengan rapi, data bertahan setelah dinyalakan lagi |
+| BB-16 | ALLOWED_HOSTS menambah nama host yang diterima |
+| BB-17 | Tanpa WEBHOOK_SECRET, webhook menolak semua dan memberi tahu di log |
+| BB-18 | NODE_ENV=development tercatat di log |

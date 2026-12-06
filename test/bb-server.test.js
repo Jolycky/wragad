@@ -1,0 +1,213 @@
+// Black box: aplikasi dijalankan seperti oleh pemakai (node dist/node.js) di port acak
+// dengan database sementara, lalu diuji hanya lewat HTTP. Tidak ada impor dari kode sumber.
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import http from 'node:http'
+import { createServer } from 'node:net'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { tempDir } from './bantuan.js'
+
+const SECRET = 'rahasia-uji-bukan-rahasia-sungguhan'
+const dbPath = join(tempDir(), 'uji.db')
+let port
+let child
+let log = ''
+
+async function freePort() {
+  const srv = createServer().listen(0, '127.0.0.1')
+  await once(srv, 'listening')
+  const { port } = srv.address()
+  srv.close()
+  return port
+}
+
+async function start(env = {}) {
+  log = ''
+  child = spawn('node', ['dist/node.js'], {
+    env: { PATH: process.env.PATH, PORT: String(port), HOST: '127.0.0.1', DB_PATH: dbPath, WEBHOOK_SECRET: SECRET, ...env },
+  })
+  child.stdout.on('data', (d) => (log += d))
+  child.stderr.on('data', (d) => (log += d))
+  for (let i = 0; i < 50 && !log.includes('jalan di'); i++) await new Promise((r) => setTimeout(r, 100))
+  assert.match(log, /jalan di/, `server tidak menyala: ${log}`)
+}
+
+async function stop() {
+  child.kill('SIGTERM')
+  const [code] = await once(child, 'exit')
+  return code
+}
+
+const url = (path) => `http://127.0.0.1:${port}${path}`
+const get = (path) => fetch(url(path))
+const post = (body, auth = `Bearer ${SECRET}`) =>
+  fetch(url('/webhooks/email'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: auth } : {}) },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+
+// fetch tidak mengizinkan header Host diganti, jadi untuk itu dipakai node:http.
+const getWithHost = (host) =>
+  new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port, path: '/', headers: { Host: host } }, (res) => {
+      res.resume()
+      resolve(res.statusCode)
+    }).on('error', reject)
+  })
+
+before(async () => {
+  port = await freePort()
+  await start()
+})
+after(async () => {
+  if (child.exitCode === null) await stop()
+})
+
+test('BB-01 server menyala dan /sehat menjawab', async () => {
+  const res = await get('/sehat')
+  assert.equal(res.status, 200)
+  assert.equal(await res.text(), 'hidup')
+})
+
+test('BB-02 tanpa NODE_ENV, aplikasi jalan sebagai production', () => {
+  assert.match(log, /Wragad \(production\)/)
+})
+
+test('BB-03 pemakai baru melihat daftar kosong', async () => {
+  const res = await get('/')
+  assert.equal(res.status, 200)
+  assert.match(res.headers.get('content-type'), /text\/html/)
+  assert.match(await res.text(), /Belum ada email/)
+})
+
+test('BB-04 webhook menolak tanpa secret dan dengan secret salah', async () => {
+  const body = { messageId: 'bb-1', from: 'bank@contoh.test' }
+  assert.equal((await post(body, null)).status, 401)
+  assert.equal((await post(body, 'Bearer salah')).status, 401)
+  assert.match(await (await get('/')).text(), /Belum ada email/)
+})
+
+test('BB-05 email yang dikirim muncul di daftar dan bisa dibuka', async () => {
+  const res = await post({
+    messageId: 'bb-1',
+    from: 'bank@contoh.test',
+    subject: '[UJI] Subjek kotak hitam',
+    text: 'Label A: nilai A',
+    html: '<p>Label A</p>',
+  })
+  assert.deepEqual(await res.json(), { status: 'baru' })
+
+  const list = await (await get('/')).text()
+  assert.match(list, /\[UJI\] Subjek kotak hitam/)
+  assert.match(list, /bank@contoh\.test/)
+  assert.match(list, / WIB/)
+  const href = list.match(/href="(\/email\/\d+)"/)[1]
+
+  const page = await (await get(href)).text()
+  assert.match(page, /Label A: nilai A/)
+  assert.match(page, /bb-1/)
+  assert.match(page, /Sumber HTML/)
+})
+
+test('BB-06 email yang sama dikirim lagi tidak menambah baris', async () => {
+  const res = await post({ messageId: 'bb-1', from: 'bank@contoh.test' })
+  assert.deepEqual(await res.json(), { status: 'ganda' })
+  const list = await (await get('/')).text()
+  assert.equal(list.match(/href="\/email\//g).length, 1)
+})
+
+test('BB-07 kiriman yang salah bentuk ditolak dengan pesan', async () => {
+  for (const body of ['{rusak', {}, { messageId: 'x' }]) {
+    const res = await post(body)
+    assert.equal(res.status, 400)
+    assert.match((await res.json()).error, /butuh JSON/)
+  }
+})
+
+test('BB-08 kiriman di atas 5 MB ditolak', async () => {
+  const res = await post({ messageId: 'bb-besar', from: 'a', subject: 'S'.repeat(6_000_000) })
+  assert.equal(res.status, 413)
+})
+
+test('BB-09 isi berbahaya tampil sebagai huruf', async () => {
+  await post({
+    messageId: 'bb-xss',
+    from: '<img src=x onerror=alert(1)>',
+    subject: '<script>alert(1)</script>',
+    text: '</pre><script>alert(2)</script>',
+  })
+  const list = await (await get('/')).text()
+  assert.doesNotMatch(list, /<script>alert|<img src=x/)
+  const href = [...list.matchAll(/href="(\/email\/\d+)"/g)].map((m) => m[1])
+  for (const h of href) {
+    assert.doesNotMatch(await (await get(h)).text(), /<script>alert|<img src=x/)
+  }
+})
+
+test('BB-10 alamat yang salah dijawab 404 dengan jalan pulang', async () => {
+  for (const path of ['/tidak-ada', '/email/99999', '/email/abc', '/.env', '/migrations/0001_email_mentah.sql']) {
+    const res = await get(path)
+    assert.equal(res.status, 404, path)
+    assert.match(await res.text(), /Kembali ke daftar email/)
+  }
+})
+
+test('BB-11 metode selain yang disediakan dijawab 404', async () => {
+  assert.equal((await fetch(url('/'), { method: 'DELETE' })).status, 404)
+  assert.equal((await fetch(url('/email/1'), { method: 'PUT' })).status, 404)
+  assert.equal((await get('/webhooks/email')).status, 404)
+})
+
+test('BB-12 nama host asing ditolak, nama bawaan diterima', async () => {
+  assert.equal(await getWithHost('jahat.example'), 403)
+  assert.equal(await getWithHost(`localhost.jahat.example:${port}`), 403)
+  assert.equal(await getWithHost(`localhost:${port}`), 200)
+  assert.equal(await getWithHost(`127.0.0.1:${port}`), 200)
+})
+
+test('BB-13 header keamanan terkirim dan CORS tertutup', async () => {
+  const res = await fetch(url('/'), { headers: { Origin: 'https://jahat.example' } })
+  assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
+  assert.equal(res.headers.get('x-frame-options'), 'DENY')
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
+  assert.equal(res.headers.get('access-control-allow-origin'), null)
+})
+
+test('BB-14 secret tidak pernah muncul di log', () => {
+  assert.ok(!log.includes(SECRET))
+})
+
+test('BB-15 SIGTERM menghentikan server dengan rapi, data bertahan setelah dinyalakan lagi', async () => {
+  const started = Date.now()
+  assert.equal(await stop(), 0)
+  assert.ok(Date.now() - started < 3000, 'berhenti dalam 3 detik')
+
+  await start()
+  assert.doesNotMatch(log, /migrasi dijalankan/, 'migrasi tidak diulang')
+  assert.match(await (await get('/')).text(), /\[UJI\] Subjek kotak hitam/)
+})
+
+test('BB-16 ALLOWED_HOSTS menambah nama host yang diterima', async () => {
+  await stop()
+  await start({ ALLOWED_HOSTS: 'wragad.test, Lain.Test' })
+  assert.equal(await getWithHost('wragad.test'), 200)
+  assert.equal(await getWithHost('lain.test'), 200)
+  assert.equal(await getWithHost('jahat.example'), 403)
+})
+
+test('BB-17 tanpa WEBHOOK_SECRET, webhook menolak semua dan memberi tahu di log', async () => {
+  await stop()
+  await start({ WEBHOOK_SECRET: '' })
+  assert.match(log, /WEBHOOK_SECRET kosong/)
+  assert.equal((await post({ messageId: 'bb-2', from: 'a' }, 'Bearer ')).status, 401)
+  assert.equal((await post({ messageId: 'bb-2', from: 'a' }, null)).status, 401)
+})
+
+test('BB-18 NODE_ENV=development tercatat di log', async () => {
+  await stop()
+  await start({ NODE_ENV: 'development' })
+  assert.match(log, /Wragad \(development\)/)
+})
