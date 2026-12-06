@@ -49,6 +49,14 @@ Aplikasi hanya menjawab kalau dibuka lewat `localhost` atau `127.0.0.1`. Kalau k
 
 Modenya ditentukan `NODE_ENV`. Kalau kosong, aplikasi menganggap dirinya production. Docker selalu production: `compose.yaml` menetapkan `NODE_ENV`, `HOST`, `PORT`, dan `DB_PATH` sendiri, jadi isi `.env` untuk keempat nilai itu hanya berlaku di `npm run dev`. Keduanya bisa jalan bersamaan karena port dan databasenya berbeda.
 
+### Menjalankan uji
+
+```bash
+npm test
+```
+
+Daftar kasus dan cara membacanya ada di [docs/08-kasus-uji.md](docs/08-kasus-uji.md).
+
 ### Tanpa Docker
 
 Butuh Node 26.
@@ -94,6 +102,7 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | [docs/05-strategi-parser.md](docs/05-strategi-parser.md) | Algoritma ekstraksi, penyedia yang didukung, lapis ekstraksi |
 | [docs/06-rencana-fase-1.md](docs/06-rencana-fase-1.md) | Rencana jalur ingest versi Cloudflare. Langkah 8 ke atas sudah diganti |
 | [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md) | Arah saat ini: versi Docker, fitur per fase, pengaturan, alasan tiap pilihan teknologi |
+| [docs/08-kasus-uji.md](docs/08-kasus-uji.md) | Daftar uji white box dan black box, hasil terakhir, dan yang belum diuji |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
 | [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |
 
