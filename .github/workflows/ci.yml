@@ -1,0 +1,29 @@
+# Dijalankan GitHub tiap ada pull request dan tiap ada commit baru di main.
+# Tujuannya satu: kode yang masuk main sudah lolos pemeriksaan yang sama
+# dengan yang dijalankan di laptop.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    steps:
+      # Action dikunci ke hash commit, bukan ke tag. Tag bisa dipindah pemiliknya,
+      # hash tidak. Versinya ditulis di komentar supaya mudah diperbarui.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      # Tes belum ada. Saat fase 2 menambah skrip "test", tambahkan baris:
+      # - run: npm test

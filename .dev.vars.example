@@ -1,0 +1,6 @@
+# Salin berkas ini menjadi .dev.vars lalu isi nilainya. .dev.vars tidak masuk git.
+# Buat nilai acak dengan: openssl rand -hex 32
+WEBHOOK_SECRET=
+
+# Mode development untuk wrangler dev. Di Cloudflare nilai ini tidak dipasang.
+NODE_ENV=development

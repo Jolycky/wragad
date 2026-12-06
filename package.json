@@ -1,0 +1,25 @@
+{
+  "name": "wragad",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && npm start",
+    "typecheck": "wrangler types && tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/node.js",
+    "dev:cf": "wrangler dev",
+    "deploy:cf": "wrangler deploy",
+    "migrate:cf-local": "wrangler d1 migrations apply tracker --local"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
+    "postal-mime": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.171.0"
+  },
+  "license": "AGPL-3.0-only"
+}

@@ -1,0 +1,12 @@
+node_modules
+dist
+data
+.git
+.github
+.wrangler
+.env
+.dev.vars
+privat
+docs
+test
+worker-configuration.d.ts

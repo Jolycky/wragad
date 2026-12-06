@@ -1,0 +1,106 @@
+# Wragad
+
+Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Bank mengirim email tiap transaksi, aplikasi ini membacanya dan mencatat pengeluarannya, kamu tinggal meninjau. Jalan di komputermu sendiri, datanya tidak keluar dari sana.
+
+"Wragad" adalah kata Jawa halus untuk biaya. Nama ini masih nama kerja.
+
+## Status
+
+Tahap awal. Pipa dasarnya jalan, tetapi belum ada yang dicatat sebagai pengeluaran.
+
+- Yang sudah jalan: menyimpan email mentah, pintu webhook, halaman daftar dan detail email, jalan lewat Docker.
+- Yang belum ada: penarik email dari Gmail, parser, tabel transaksi, input manual.
+- Yang direncanakan: pengaturan sumber dari halaman web, ekstraksi dengan AI sebagai pilihan, dan server MCP.
+
+Rencana lengkapnya ada di [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
+
+## Menjalankan
+
+Butuh Docker.
+
+```bash
+docker compose up --build
+```
+
+Buka `http://localhost:8787`. Halaman hanya bisa dibuka dari komputer ini, karena aplikasinya tidak punya login.
+
+Data disimpan di volume Docker bernama `wragad-data` dan bertahan walau container dihapus. `docker compose down -v` menghapus volume itu beserta datanya.
+
+### Pengaturan
+
+Rahasia dan cara aplikasi dijalankan diatur lewat berkas `.env`. Berkas itu boleh tidak ada.
+
+```bash
+cp .env.example .env
+```
+
+Isi `WEBHOOK_SECRET` kalau ingin mencoba pintu webhook. Tanpa nilai itu webhook menolak semua permintaan.
+
+Aplikasi hanya menjawab kalau dibuka lewat `localhost` atau `127.0.0.1`. Kalau kamu membukanya dengan nama lain, daftarkan nama itu di `ALLOWED_HOSTS`.
+
+### Dua mode
+
+| | Development | Production |
+|---|---|---|
+| Dijalankan dengan | `npm run dev` | `docker compose up` |
+| Alamat | `http://localhost:8788` | `http://localhost:8787` |
+| Database | `./data/wragad.db` | Volume Docker `wragad-data` |
+| Halaman error | Menampilkan pesan aslinya | Pesan umum, rinciannya hanya di log |
+
+Modenya ditentukan `NODE_ENV`. Kalau kosong, aplikasi menganggap dirinya production. Docker selalu production: `compose.yaml` menetapkan `NODE_ENV`, `HOST`, `PORT`, dan `DB_PATH` sendiri, jadi isi `.env` untuk keempat nilai itu hanya berlaku di `npm run dev`. Keduanya bisa jalan bersamaan karena port dan databasenya berbeda.
+
+### Tanpa Docker
+
+Butuh Node 26.
+
+```bash
+npm install
+npm run dev
+```
+
+Database dibuat di `./data/wragad.db`.
+
+### Di Cloudflare Workers
+
+Kode yang sama jalan di Cloudflare Workers dengan D1 sebagai database. Jalur ini dirawat pemilik untuk pemakaian pribadi dan tidak diuji CI. Untuk mencobanya di laptop:
+
+```bash
+cp .dev.vars.example .dev.vars
+npm run migrate:cf-local
+npm run dev:cf
+```
+
+Panduan memasangnya di akun Cloudflare belum ditulis.
+
+## Susunan kode
+
+| Berkas | Tugas |
+|---|---|
+| `src/app.ts` | Rute. Tidak tahu ia jalan di Docker atau Cloudflare |
+| `src/ingest.ts` | Menerima email yang sudah dibuka dan menyimpannya |
+| `src/store.ts` | Bentuk penyimpanan dan semua SQL |
+| `src/store-sqlite.ts`, `src/store-d1.ts` | Dua implementasi penyimpanan |
+| `src/web.tsx` | Halaman |
+| `src/node.ts`, `src/worker.ts` | Pintu masuk untuk Docker dan untuk Cloudflare |
+| `migrations/` | Perubahan skema, satu berkas per langkah |
+
+## Dokumen
+
+| Berkas | Isi |
+|---|---|
+| [docs/01-rancangan.md](docs/01-rancangan.md) | Masalah, aplikasi sejenis, MCP atau webhook, arsitektur awal, fase |
+| [docs/02-glosarium.md](docs/02-glosarium.md) | Istilah teknis dengan contoh dari proyek ini |
+| [docs/03-pedoman-desain.md](docs/03-pedoman-desain.md) | SOLID, Gestalt, HIG, dan antislop yang diterapkan di sini |
+| [docs/05-strategi-parser.md](docs/05-strategi-parser.md) | Algoritma ekstraksi, penyedia yang didukung, lapis ekstraksi |
+| [docs/06-rencana-fase-1.md](docs/06-rencana-fase-1.md) | Rencana jalur ingest versi Cloudflare. Langkah 8 ke atas sudah diganti |
+| [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md) | Arah saat ini: versi Docker, fitur per fase, pengaturan, alasan tiap pilihan teknologi |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
+| [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |
+
+## Berkontribusi
+
+Baca [CONTRIBUTING.md](CONTRIBUTING.md) dulu, terutama bagian data pribadi. Jangan pernah menempel email bank asli di issue atau pull request.
+
+## Lisensi
+
+AGPL-3.0, lihat [LICENSE](LICENSE). Kamu bebas memakai dan mengubahnya. Kalau versi ubahanmu kamu bagikan atau kamu jalankan sebagai layanan untuk orang lain, kodenya harus ikut dibuka.

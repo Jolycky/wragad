@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+test/fixtures/asli/
+worker-configuration.d.ts
+.DS_Store
+privat/
+.env
+.claude/
+data/
+dist/

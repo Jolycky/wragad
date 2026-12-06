@@ -1,0 +1,12 @@
+{
+  // Dipakai `npm run build` untuk versi Node. Pintu masuk Workers tidak ikut,
+  // karena wrangler membundelnya sendiri.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src"],
+  "exclude": ["src/worker.ts", "src/store-d1.ts"]
+}

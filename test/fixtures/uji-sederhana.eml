@@ -1,0 +1,22 @@
+From: Pengirim Uji <pengirim@contoh.test>
+To: ingest@contoh.test
+Subject: [UJI] Email buatan untuk mencoba handler
+Message-ID: <uji-eml-1@contoh.test>
+Date: Sun, 06 Dec 2026 10:00:00 +0700
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="batas"
+
+--batas
+Content-Type: text/plain; charset=utf-8
+
+[UJI] Ini email buatan, bukan dari bank.
+Label A: nilai A
+
+--batas
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>[UJI] Ini email buatan, bukan dari bank.</p>
+<table><tr><td>Label A</td><td>nilai A</td></tr></table>
+<script>document.title = 'tidak boleh jalan'</script></body></html>
+
+--batas--

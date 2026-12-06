@@ -1,0 +1,38 @@
+# Jalankan dengan: docker compose up
+# Lalu buka http://localhost:8787
+services:
+  wragad:
+    build: .
+    restart: unless-stopped
+    # 127.0.0.1 di depan berarti hanya komputer ini yang bisa membuka halamannya.
+    # Jangan dihapus: aplikasi ini tidak punya login.
+    ports:
+      - "127.0.0.1:8787:8787"
+    # Rahasia dibaca dari .env. Berkas itu boleh belum ada.
+    env_file:
+      - path: .env
+        required: false
+    # Docker selalu jalan sebagai production. Empat nilai ini ditetapkan di sini
+    # supaya isi .env (yang dipakai npm run dev) tidak ikut mengubah container.
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8787
+      DB_PATH: /data/wragad.db
+    volumes:
+      - wragad-data:/data
+    # Tiga kunci di bawah membatasi apa yang bisa dilakukan kalau aplikasi dibobol.
+    # Sistem berkas hanya bisa dibaca. Yang bisa ditulis hanya /data dan /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Semua hak istimewa Linux dicabut. Aplikasi ini tidak butuh satu pun.
+    cap_drop:
+      - ALL
+    # Proses di dalam tidak bisa menaikkan haknya sendiri.
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  # Berkas database tinggal di sini dan bertahan walau container dihapus.
+  wragad-data:
