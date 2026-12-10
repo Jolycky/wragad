@@ -10,7 +10,8 @@
     "test": "npm run build && node --test \"test/*.test.js\"",
     "dev:cf": "wrangler dev",
     "deploy:cf": "wrangler deploy",
-    "migrate:cf-local": "wrangler d1 migrations apply tracker --local"
+    "migrate:cf-local": "wrangler d1 migrations apply tracker --local",
+    "lint": "biome lint ."
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -18,6 +19,7 @@
     "postal-mime": "^4.2.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "wrangler": "^4.171.0"

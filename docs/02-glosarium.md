@@ -114,6 +114,8 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **ADR (Architecture Decision Record).** Catatan pendek: keputusan apa, kenapa, alternatif apa yang ditolak. Di proyek ini ADR ditulis sebagai entri di `jurnal.md`.
 
+**Lint, linter.** Lint: memeriksa kode tanpa menjalankannya, untuk mencari pola yang sering jadi bug, misalnya variabel yang dibuat tapi tidak dipakai. Linter adalah alatnya. Proyek ini memakai Biome, dijalankan dengan `npm run lint`. Bedanya dengan typecheck: typecheck memeriksa kecocokan tipe, lint memeriksa kebiasaan menulis.
+
 **SOLID.** Lima prinsip desain kode. Dijelaskan dengan contoh proyek ini di `03-pedoman-desain.md`.
 
 **WCAG, kontras, focus state.** WCAG adalah standar aksesibilitas web. Kontras: perbandingan terang-gelap teks dengan latarnya, minimal 4,5:1 untuk teks biasa. Focus state: tanda visual elemen mana yang sedang aktif saat memakai keyboard.

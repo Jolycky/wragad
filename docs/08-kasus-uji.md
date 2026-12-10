@@ -112,7 +112,7 @@ Berkas: `test/wb-app.test.js`
 | WB-45 | Webhook hanya menerima POST |
 | WB-50 | Nama host di luar daftar ditolak di semua rute |
 | WB-51 | Tanpa daftar host (Cloudflare), nama host tidak diperiksa |
-| WB-52 | Header keamanan terpasang di halaman biasa, 404, dan 403 |
+| WB-52 | Header keamanan terpasang di halaman biasa dan 404 |
 | WB-60 | Error database: production menyembunyikan rincian |
 | WB-61 | Error database: development menampilkan rincian |
 | WB-62 | Error di webhook dijawab JSON 500 tanpa rincian |
