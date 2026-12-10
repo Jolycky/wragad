@@ -211,3 +211,27 @@ test('BB-18 NODE_ENV=development tercatat di log', async () => {
   await start({ NODE_ENV: 'development' })
   assert.match(log, /Wragad \(development\)/)
 })
+
+test('BB-19 /metrics menyajikan hitungan dan angkanya naik setelah ada permintaan', async () => {
+  const count = async () => {
+    const res = await get('/metrics')
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-type'), /^text\/plain/)
+    const text = await res.text()
+    assert.match(text, /^# TYPE wragad_http_requests_total counter$/m)
+    assert.match(text, /^wragad_start_time_seconds \d+$/m)
+    return Number(text.match(/status="200"\} (\d+)/)?.[1] ?? 0)
+  }
+  const before = await count()
+  await get('/sehat')
+  assert.equal(await count(), before + 1)
+})
+
+test('BB-20 /metrics tidak memuat isi email', async () => {
+  await stop()
+  await start()
+  await post({ messageId: 'bb-rahasia', from: 'pengirim-uji@contoh.test', subject: 'SUBJEK-UJI-UNIK' })
+  const text = await (await get('/metrics')).text()
+  assert.match(text, /wragad_emails_total\{result="baru"\} 1/)
+  assert.doesNotMatch(text, /SUBJEK-UJI-UNIK|pengirim-uji|bb-rahasia/)
+})

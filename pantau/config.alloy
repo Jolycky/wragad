@@ -1,0 +1,37 @@
+// Alloy membaca log container lewat soket Docker, lalu mengirimnya ke Loki.
+// Urutannya: temukan container -> beri label -> baca log -> kirim.
+
+// 1. Temukan container. Hanya yang termasuk proyek compose ini, bukan semua container di komputer.
+discovery.docker "wragad" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=wragad"]
+  }
+}
+
+// 2. Beri label "service" dari nama layanan di compose (wragad, grafana, dan seterusnya).
+//    Di Grafana, log dicari dengan label ini: {service="wragad"}
+discovery.relabel "wragad" {
+  targets = discovery.docker.wragad.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+// 3. Baca log tiap container yang ditemukan.
+loki.source.docker "wragad" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.wragad.output
+  forward_to = [loki.write.lokal.receiver]
+}
+
+// 4. Kirim ke Loki.
+loki.write "lokal" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

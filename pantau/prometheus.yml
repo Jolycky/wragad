@@ -1,0 +1,8 @@
+# Sasaran yang diambil Prometheus. Satu saja: aplikasi Wragad.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: wragad
+    static_configs:
+      - targets: ["wragad:8787"]

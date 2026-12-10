@@ -179,3 +179,27 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 **Uji mutasi.** Merusak kode dengan sengaja lalu melihat apakah uji gagal. Kalau uji tetap lolos, uji itu tidak menjaga apa-apa.
 
 **Penyimpanan tiruan (fake).** Pengganti sederhana untuk bagian yang lambat atau repot, misalnya daftar di memori sebagai pengganti database. Bisa dipakai karena rute hanya mengenal bentuk `Store`, bukan SQLite.
+
+## Pemantauan
+
+**Observability, pemantauan.** Kemampuan mengetahui keadaan aplikasi dari luar, tanpa membuka kodenya. Bahannya dua di proyek ini: metrik dan log. Penjelasan lengkap di `09-pemantauan.md`.
+
+**Metrik.** Angka yang diukur berulang dari waktu ke waktu, misalnya jumlah permintaan yang dijawab 500. Murah disimpan, cepat dihitung, tidak memuat cerita.
+
+**Log.** Baris teks yang ditulis aplikasi saat sesuatu terjadi. Memuat cerita, tetapi mahal kalau harus dihitung.
+
+**Prometheus.** Penyimpan metrik. Ia yang mendatangi aplikasi dan mengambil angka dari alamat `/metrics` tiap beberapa detik. Kegiatan mengambil itu disebut scrape.
+
+**Penghitung dan pengukur (counter, gauge).** Dua jenis metrik. Penghitung hanya naik, misalnya jumlah permintaan. Pengukur bisa naik dan turun, atau menyimpan satu nilai, misalnya saat aplikasi mulai jalan.
+
+**Label.** Keterangan yang menempel pada metrik atau log, ditulis dalam kurung kurawal: `{status="404"}`. Dipakai untuk menyaring dan mengelompokkan. Label tidak boleh diisi nilai yang jumlah ragamnya tak terbatas, seperti nomor email, karena tiap nilai baru menjadi satu deret data baru.
+
+**Loki.** Penyimpan log. Ia hanya mengindeks label, bukan isi barisnya, jadi lebih ringan daripada mesin pencari log penuh.
+
+**Alloy.** Pengumpul buatan Grafana. Di sini ia membaca log container lewat soket Docker lalu mengirimnya ke Loki.
+
+**Grafana.** Halaman web untuk melihat metrik dan log dari banyak sumber. Ia tidak menyimpan datanya sendiri, hanya bertanya ke Prometheus dan Loki.
+
+**PromQL dan LogQL.** Bahasa kueri milik Prometheus dan Loki.
+
+**Soket Docker.** Berkas `/var/run/docker.sock`, pintu untuk memerintah Docker. Siapa pun yang bisa membacanya bisa menjalankan container apa saja, jadi nilainya setara hak penuh atas komputer.

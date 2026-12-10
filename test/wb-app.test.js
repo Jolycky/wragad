@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createApp } from '../dist/app.js'
+import { createMetrics } from '../dist/metrics.js'
 import { brokenStore, fakeStore } from './bantuan.js'
 
 const SECRET = 'rahasia-uji-bukan-rahasia-sungguhan'
@@ -201,4 +202,60 @@ test('WB-62 error di webhook dijawab JSON 500 tanpa rincian', async () => {
   const res = await setup({ store: brokenStore(), showErrorDetail: true }).post({ messageId: 'w1', from: 'a' })
   assert.equal(res.status, 500)
   assert.deepEqual(await res.json(), { error: 'gagal menyimpan email' })
+})
+
+// Hitungan untuk Prometheus: src/metrics.ts dan rute /metrics.
+
+test('WB-70 render memakai format teks Prometheus, status diurutkan', () => {
+  const m = createMetrics(() => 1_700_000_000_500)
+  m.countRequest(404)
+  m.countRequest(200)
+  m.countRequest(200)
+  m.countEmail('baru')
+  const lines = m.render().split('\n').filter((l) => l && !l.startsWith('#'))
+  assert.deepEqual(lines, [
+    'wragad_http_requests_total{status="200"} 2',
+    'wragad_http_requests_total{status="404"} 1',
+    'wragad_emails_total{result="baru"} 1',
+    'wragad_emails_total{result="ganda"} 0',
+    'wragad_start_time_seconds 1700000000',
+  ])
+  assert.ok(m.render().endsWith('\n'))
+})
+
+test('WB-71 tanpa metrics, /metrics dijawab 404', async () => {
+  assert.equal((await setup().get('/metrics')).status, 404)
+})
+
+test('WB-72 permintaan dihitung per status, termasuk 403 dan 500, kecuali /metrics sendiri', async () => {
+  const metrics = createMetrics()
+  const { app, get } = setup({ metrics })
+  await get('/sehat')
+  await get('/tidak-ada')
+  await app.request('http://jahat.example/')
+  await get('/metrics')
+  const text = await (await get('/metrics')).text()
+  assert.match(text, /wragad_http_requests_total\{status="200"\} 1\n/)
+  assert.match(text, /wragad_http_requests_total\{status="404"\} 1\n/)
+  assert.match(text, /wragad_http_requests_total\{status="403"\} 1\n/)
+
+  const broken = createMetrics()
+  await setup({ metrics: broken, store: brokenStore() }).get('/')
+  assert.match(broken.render(), /wragad_http_requests_total\{status="500"\} 1\n/)
+})
+
+test('WB-73 email dihitung sebagai baru atau ganda, yang ditolak tidak dihitung', async () => {
+  const metrics = createMetrics()
+  const { post } = setup({ metrics })
+  await post({ messageId: 'hitung-1', from: 'a@contoh.test' })
+  await post({ messageId: 'hitung-1', from: 'a@contoh.test' })
+  await post({ messageId: 'hitung-2', from: 'a@contoh.test' }, {})
+  await post({ from: 'tanpa-id@contoh.test' })
+  assert.match(metrics.render(), /wragad_emails_total\{result="baru"\} 1\n/)
+  assert.match(metrics.render(), /wragad_emails_total\{result="ganda"\} 1\n/)
+})
+
+test('WB-74 /metrics ditolak untuk nama host asing', async () => {
+  const { app } = setup({ metrics: createMetrics() })
+  assert.equal((await app.request('http://jahat.example/metrics')).status, 403)
 })

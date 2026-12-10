@@ -26,9 +26,9 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-6 Desember 2026: 62 uji, 62 lolos. Cakupan berkas yang dimuat uji: 100% baris, 97% cabang.
+10 Desember 2026: 69 uji, 69 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
 
-Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja delapan kali, satu per satu. Semuanya tertangkap:
+Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
 | Kerusakan yang dibuat | Uji yang gagal |
 |---|---|
@@ -40,12 +40,14 @@ Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja delapan kali, 
 | Pembanding secret selalu menjawab cocok | WB-41, BB-04, BB-05, BB-15 |
 | Isi di atas 1 MB tetap disimpan | WB-12 |
 | `ON CONFLICT` dibuang dari SQL | WB-22, BB-06 |
+| Permintaan ke `/metrics` ikut dihitung | WB-72, BB-19 |
+| Email tidak dihitung | WB-73, BB-20 |
 
 ## Yang belum diuji
 
 - **Jalur Cloudflare**: `src/worker.ts` dan `src/store-d1.ts`. Keduanya butuh runtime Workers. Handler email, termasuk cabang email di atas 5 MB dan email tanpa Message-ID, belum punya uji otomatis.
 - **Baris awal `src/node.ts`** hanya teruji lewat black box, jadi tidak ikut terhitung di angka cakupan.
-- **Docker**: image dan `compose.yaml` diuji dengan tangan, belum otomatis.
+- **Docker**: image, `compose.yaml`, dan `compose.pantau.yaml` diuji dengan tangan, belum otomatis.
 - **Tampilan**: tidak ada uji di browser. Yang diperiksa hanya isi HTML.
 - **Beban**: tidak ada uji banyak permintaan sekaligus.
 
@@ -116,6 +118,11 @@ Berkas: `test/wb-app.test.js`
 | WB-60 | Error database: production menyembunyikan rincian |
 | WB-61 | Error database: development menampilkan rincian |
 | WB-62 | Error di webhook dijawab JSON 500 tanpa rincian |
+| WB-70 | `render` memakai format teks Prometheus, status diurutkan |
+| WB-71 | Tanpa metrics, `/metrics` dijawab 404 |
+| WB-72 | Permintaan dihitung per status, termasuk 403 dan 500, kecuali `/metrics` sendiri |
+| WB-73 | Email dihitung sebagai baru atau ganda, yang ditolak tidak dihitung |
+| WB-74 | `/metrics` ditolak untuk nama host asing |
 
 ### Black box: server sungguhan lewat HTTP
 
@@ -141,3 +148,5 @@ Berkas: `test/bb-server.test.js`
 | BB-16 | ALLOWED_HOSTS menambah nama host yang diterima |
 | BB-17 | Tanpa WEBHOOK_SECRET, webhook menolak semua dan memberi tahu di log |
 | BB-18 | NODE_ENV=development tercatat di log |
+| BB-19 | `/metrics` menyajikan hitungan dan angkanya naik setelah ada permintaan |
+| BB-20 | `/metrics` tidak memuat isi email |

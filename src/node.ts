@@ -1,6 +1,7 @@
 // Pintu masuk untuk Docker dan laptop. Untuk Cloudflare lihat worker.ts.
 import { serve } from '@hono/node-server'
 import { createApp } from './app.js'
+import { createMetrics } from './metrics.js'
 import { sqliteStore } from './store-sqlite.js'
 
 // Semua pengaturan dari environment dibaca di sini, sekali, saat mulai.
@@ -21,11 +22,13 @@ const allowedHosts = [
 ]
 
 const store = sqliteStore(dbPath, './migrations')
+const metrics = createMetrics()
 const app = createApp(() => ({
   store,
   webhookSecret,
   allowedHosts,
   showErrorDetail: mode === 'development',
+  metrics,
 }))
 
 const server = serve({ fetch: app.fetch, port, hostname }, () => {
