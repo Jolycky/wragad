@@ -57,6 +57,14 @@ npm test
 
 Daftar kasus dan cara membacanya ada di [docs/08-kasus-uji.md](docs/08-kasus-uji.md).
 
+### Memeriksa kode
+
+```bash
+npm run lint
+```
+
+Lint memakai Biome dengan aturan bawaannya. Pengaturannya ada di `biome.json`.
+
 ### Pemantauan (opsional)
 
 Prometheus, Loki, dan Grafana bisa dijalankan di samping aplikasi lewat berkas compose kedua. Cara menjalankan, angka yang tersedia, dan harga keamanannya ada di [docs/09-pemantauan.md](docs/09-pemantauan.md).

@@ -114,6 +114,8 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **ADR (Architecture Decision Record).** Catatan pendek: keputusan apa, kenapa, alternatif apa yang ditolak. Di proyek ini ADR ditulis sebagai entri di `jurnal.md`.
 
+**Lint, linter.** Lint: memeriksa kode tanpa menjalankannya, untuk mencari pola yang sering jadi bug, misalnya variabel yang dibuat tapi tidak dipakai. Linter adalah alatnya. Proyek ini memakai Biome, dijalankan dengan `npm run lint`. Bedanya dengan typecheck: typecheck memeriksa kecocokan tipe, lint memeriksa kebiasaan menulis.
+
 **SOLID.** Lima prinsip desain kode. Dijelaskan dengan contoh proyek ini di `03-pedoman-desain.md`.
 
 **WCAG, kontras, focus state.** WCAG adalah standar aksesibilitas web. Kontras: perbandingan terang-gelap teks dengan latarnya, minimal 4,5:1 untuk teks biasa. Focus state: tanda visual elemen mana yang sedang aktif saat memakai keyboard.
@@ -142,7 +144,7 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **Semver.** Nomor versi tiga angka, `mayor.minor.tambalan`. Selama mayor masih 0, perubahan yang merusak masih dianggap wajar.
 
-**CI (continuous integration).** Pemeriksaan otomatis yang dijalankan tiap ada perubahan diajukan. Di sini GitHub Actions memasang dependensi lalu menjalankan typecheck, dan nanti tes.
+**CI (continuous integration).** Pemeriksaan otomatis yang dijalankan tiap ada perubahan diajukan. Di sini GitHub Actions memasang dependensi lalu menjalankan lint, typecheck, build, dan uji.
 
 **Port dan adapter.** Cara menyusun kode supaya inti tidak tahu ia bicara dengan apa. Inti hanya mengenal bentuk (port), misalnya "penyimpanan". SQLite dan D1 adalah dua adapter untuk port itu.
 
