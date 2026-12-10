@@ -171,8 +171,8 @@ test('WB-51 tanpa daftar host (Cloudflare), nama host tidak diperiksa', async ()
   assert.equal((await app.request('http://apa-saja.example/sehat')).status, 200)
 })
 
-test('WB-52 header keamanan terpasang di halaman biasa, 404, dan 403', async () => {
-  const { app, get } = setup()
+test('WB-52 header keamanan terpasang di halaman biasa dan 404', async () => {
+  const { get } = setup()
   for (const res of [await get('/'), await get('/tidak-ada')]) {
     assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
     assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/)
