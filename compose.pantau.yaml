@@ -1,0 +1,92 @@
+# Tumpukan pemantauan. Opsional: aplikasi jalan normal tanpa berkas ini.
+# Jalankan bersama aplikasinya dengan:
+#   docker compose -f compose.yaml -f compose.pantau.yaml up --build
+# Butuh GRAFANA_ADMIN_PASSWORD di .env. Penjelasan lengkap: docs/09-pemantauan.md
+#
+#   Prometheus  http://localhost:9090  mengambil angka dari /metrics tiap 15 detik
+#   Grafana     http://localhost:3000  tempat melihat angka dan log
+#   Loki        tanpa port keluar      menyimpan log
+#   Alloy       tanpa port keluar      membaca log container, mengirimnya ke Loki
+services:
+  wragad:
+    environment:
+      # Prometheus memanggil aplikasi dengan nama "wragad", bukan localhost.
+      # Tanpa baris ini pemeriksaan nama host menjawabnya dengan 403.
+      # Akibatnya: container lain di jaringan compose ini juga bisa membuka aplikasi tanpa login.
+      ALLOWED_HOSTS: wragad,${ALLOWED_HOSTS:-}
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./pantau/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    # Memakai pengaturan bawaan image: satu proses, data di /loki.
+    # Bawaannya Loki mengirim statistik pemakaian ke Grafana Labs. Flag kedua mematikannya.
+    command: -config.file=/etc/loki/local-config.yaml -reporting.enabled=false
+    volumes:
+      - loki-data:/loki
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  alloy:
+    image: grafana/alloy:v1.22.1
+    restart: unless-stopped
+    # --disable-reporting: Alloy tidak mengirim statistik pemakaian ke Grafana Labs.
+    command: run --disable-reporting --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    volumes:
+      - ./pantau/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      # PERHATIAN: soket Docker memberi Alloy akses ke semua container di komputer ini.
+      # ":ro" hanya mencegah berkas soketnya diubah, bukan membatasi perintahnya.
+      # Ini harga untuk membaca log container lain. Lihat docs/09-pemantauan.md.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    read_only: true
+    # Tanpa cap_drop: Alloy jalan sebagai root dan butuh hak itu untuk menulis
+    # ke folder datanya. Dengan semua hak dicabut ia gagal menyala.
+    security_opt:
+      - no-new-privileges:true
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Kata sandi dibaca dari .env. Kalau kosong, compose menolak jalan.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?isi GRAFANA_ADMIN_PASSWORD di .env}
+      # Grafana tidak mengirim statistik pemakaian dan tidak memeriksa versi baru.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - ./pantau/grafana-datasources.yml:/etc/grafana/provisioning/datasources/wragad.yml:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  prometheus-data:
+  loki-data:
+  alloy-data:
+  grafana-data:

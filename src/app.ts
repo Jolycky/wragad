@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { secureHeaders } from 'hono/secure-headers'
 import { ingest, parseIncoming } from './ingest.js'
+import type { Metrics } from './metrics.js'
 import type { Store } from './store.js'
 import { emailPage, listPage, messagePage } from './web.js'
 
@@ -16,6 +17,9 @@ export type Deps = {
   // true hanya di mode development: halaman error menampilkan pesan aslinya.
   // Di production pesan itu hanya masuk log, karena bisa memuat nama tabel atau jalur berkas.
   showErrorDetail?: boolean
+  // Hitungan untuk Prometheus. Kalau tidak diisi, alamat /metrics tidak ada.
+  // Di Cloudflare tidak diisi: hitungan di memori tidak bertahan di sana.
+  metrics?: Metrics
 }
 
 // Badan permintaan webhook di atas ukuran ini ditolak sebelum dibaca.
@@ -25,6 +29,14 @@ const MAX_WEBHOOK_BYTES = 5_000_000
 // Di Node env tidak dipakai, karena database sudah dibuka saat mulai.
 export function createApp<E extends object>(deps: (env: E) => Deps) {
   const app = new Hono<{ Bindings: E }>()
+
+  // Dipasang paling awal supaya permintaan yang ditolak (403) dan yang gagal (500) ikut terhitung.
+  // Permintaan ke /metrics sendiri tidak dihitung: Prometheus mengambilnya tiap beberapa detik,
+  // dan itu akan menenggelamkan angka pemakaian yang sebenarnya.
+  app.use(async (c, next) => {
+    await next()
+    if (new URL(c.req.url).pathname !== '/metrics') deps(c.env).metrics?.countRequest(c.res.status)
+  })
 
   // Tanpa login, penjaganya adalah "hanya bisa dibuka dari komputer ini".
   // Situs jahat bisa mengarahkan namanya sendiri ke 127.0.0.1 (DNS rebinding),
@@ -55,6 +67,13 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   // Dipakai untuk memastikan aplikasi jalan.
   app.get('/sehat', (c) => c.text('hidup'))
 
+  // Dibaca Prometheus. Tanpa secret, karena penjaganya sama dengan halaman lain:
+  // hanya bisa dibuka dari komputer ini, dan isinya hanya jumlah.
+  app.get('/metrics', (c) => {
+    const { metrics } = deps(c.env)
+    return metrics ? c.text(metrics.render()) : c.notFound()
+  })
+
   app.get('/', async (c) => c.html(listPage(await deps(c.env).store.listEmails())))
 
   app.get('/email/:id', async (c) => {
@@ -82,7 +101,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     }),
   )
   app.post('/webhooks/email', async (c) => {
-    const { store, webhookSecret } = deps(c.env)
+    const { store, webhookSecret, metrics } = deps(c.env)
     const given = c.req.header('Authorization')?.replace(/^Bearer /, '') ?? ''
     if (!(await secretMatches(given, webhookSecret))) {
       return c.json({ error: 'secret salah atau tidak ada' }, 401)
@@ -94,7 +113,9 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
       return c.json({ error: 'butuh JSON dengan messageId dan from, kolom lain berupa teks' }, 400)
     }
 
-    return c.json({ status: await ingest(store, email) })
+    const status = await ingest(store, email)
+    metrics?.countEmail(status)
+    return c.json({ status })
   })
 
   app.notFound((c) =>

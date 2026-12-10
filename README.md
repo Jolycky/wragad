@@ -65,6 +65,14 @@ npm run lint
 
 Lint memakai Biome dengan aturan bawaannya. Pengaturannya ada di `biome.json`.
 
+### Pemantauan (opsional)
+
+Prometheus, Loki, Alloy, dan Grafana bisa dijalankan di samping aplikasi lewat berkas compose kedua. Isi dulu `GRAFANA_ADMIN_PASSWORD` di `.env`, tanpa itu compose menolak jalan. Cara menjalankan, angka yang tersedia, dan harga keamanannya ada di [docs/09-pemantauan.md](docs/09-pemantauan.md).
+
+```bash
+docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
+```
+
 ### Tanpa Docker
 
 Butuh Node 26.
@@ -111,6 +119,7 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | [docs/06-rencana-fase-1.md](docs/06-rencana-fase-1.md) | Rencana jalur ingest versi Cloudflare. Langkah 8 ke atas sudah diganti |
 | [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md) | Arah saat ini: versi Docker, fitur per fase, pengaturan, alasan tiap pilihan teknologi |
 | [docs/08-kasus-uji.md](docs/08-kasus-uji.md) | Daftar uji white box dan black box, hasil terakhir, dan yang belum diuji |
+| [docs/09-pemantauan.md](docs/09-pemantauan.md) | Prometheus, Loki, Alloy, Grafana: cara jalan, kueri contoh, dan harga keamanannya |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
 | [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |
 
