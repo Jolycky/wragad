@@ -144,7 +144,7 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **Semver.** Nomor versi tiga angka, `mayor.minor.tambalan`. Selama mayor masih 0, perubahan yang merusak masih dianggap wajar.
 
-**CI (continuous integration).** Pemeriksaan otomatis yang dijalankan tiap ada perubahan diajukan. Di sini GitHub Actions memasang dependensi lalu menjalankan typecheck, dan nanti tes.
+**CI (continuous integration).** Pemeriksaan otomatis yang dijalankan tiap ada perubahan diajukan. Di sini GitHub Actions memasang dependensi lalu menjalankan lint, typecheck, build, dan uji.
 
 **Port dan adapter.** Cara menyusun kode supaya inti tidak tahu ia bicara dengan apa. Inti hanya mengenal bentuk (port), misalnya "penyimpanan". SQLite dan D1 adalah dua adapter untuk port itu.
 
