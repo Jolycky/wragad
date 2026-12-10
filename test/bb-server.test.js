@@ -232,6 +232,6 @@ test('BB-20 /metrics tidak memuat isi email', async () => {
   await start()
   await post({ messageId: 'bb-rahasia', from: 'pengirim-uji@contoh.test', subject: 'SUBJEK-UJI-UNIK' })
   const text = await (await get('/metrics')).text()
-  assert.match(text, /wragad_emails_total\{result="baru"\} 1/)
+  assert.match(text, /^wragad_emails_total\{result="baru"\} 1$/m)
   assert.doesNotMatch(text, /SUBJEK-UJI-UNIK|pengirim-uji|bb-rahasia/)
 })

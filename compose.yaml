@@ -1,5 +1,9 @@
 # Jalankan dengan: docker compose up
 # Lalu buka http://localhost:8787
+# Nama proyek ditetapkan di sini, supaya sama walau foldernya bernama lain.
+# Aturan Alloy di pantau/config.alloy mencari container dengan nama proyek ini.
+name: wragad
+
 services:
   wragad:
     build: .
@@ -19,6 +23,8 @@ services:
       HOST: 0.0.0.0
       PORT: 8787
       DB_PATH: /data/wragad.db
+      # .env juga memuat kata sandi Grafana. Aplikasi tidak butuh nilainya, jadi dikosongkan di sini.
+      GRAFANA_ADMIN_PASSWORD: ""
     volumes:
       - wragad-data:/data
     # Tiga kunci di bawah membatasi apa yang bisa dilakukan kalau aplikasi dibobol.

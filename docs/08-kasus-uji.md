@@ -91,7 +91,7 @@ Berkas: `test/wb-store-sqlite.test.js`
 | WB-27 | Migrasi yang gagal dibatalkan utuh dan tidak dicatat |
 | WB-28 | Berkas selain .sql di folder migrasi diabaikan, urutan menurut nama |
 
-### White box: rute dan halaman (`src/app.ts`, `src/web.tsx`)
+### White box: rute, halaman, dan hitungan (`src/app.ts`, `src/web.tsx`, `src/metrics.ts`)
 
 Berkas: `test/wb-app.test.js`
 

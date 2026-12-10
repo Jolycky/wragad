@@ -67,10 +67,10 @@ Lint memakai Biome dengan aturan bawaannya. Pengaturannya ada di `biome.json`.
 
 ### Pemantauan (opsional)
 
-Prometheus, Loki, dan Grafana bisa dijalankan di samping aplikasi lewat berkas compose kedua. Cara menjalankan, angka yang tersedia, dan harga keamanannya ada di [docs/09-pemantauan.md](docs/09-pemantauan.md).
+Prometheus, Loki, Alloy, dan Grafana bisa dijalankan di samping aplikasi lewat berkas compose kedua. Isi dulu `GRAFANA_ADMIN_PASSWORD` di `.env`, tanpa itu compose menolak jalan. Cara menjalankan, angka yang tersedia, dan harga keamanannya ada di [docs/09-pemantauan.md](docs/09-pemantauan.md).
 
 ```bash
-docker compose -f compose.yaml -f compose.pantau.yaml up -d
+docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 ```
 
 ### Tanpa Docker

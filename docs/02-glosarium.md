@@ -200,8 +200,8 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **Alloy.** Pengumpul buatan Grafana. Di sini ia membaca log container lewat soket Docker lalu mengirimnya ke Loki.
 
-**Grafana.** Halaman web untuk melihat metrik dan log dari banyak sumber. Ia tidak menyimpan datanya sendiri, hanya bertanya ke Prometheus dan Loki.
+**Grafana.** Halaman web untuk melihat metrik dan log dari banyak sumber. Data metrik dan log tidak ia simpan, ia hanya bertanya ke Prometheus dan Loki. Yang ia simpan sendiri: pengguna, pengaturan, dan dasbor.
 
 **PromQL dan LogQL.** Bahasa kueri milik Prometheus dan Loki.
 
-**Soket Docker.** Berkas `/var/run/docker.sock`, pintu untuk memerintah Docker. Siapa pun yang bisa membacanya bisa menjalankan container apa saja, jadi nilainya setara hak penuh atas komputer.
+**Soket Docker.** Berkas `/var/run/docker.sock`, pintu untuk memerintah Docker. Siapa pun yang bisa tersambung ke soket itu bisa menjalankan container apa saja, jadi nilainya setara hak penuh atas komputer. Memasangnya dengan `:ro` tidak mengubah hal ini.

@@ -1,4 +1,4 @@
-// White box: app.ts dan web.tsx. Rute dipanggil langsung lewat app.request,
+// White box: app.ts, web.tsx, dan metrics.ts. Rute dipanggil langsung lewat app.request,
 // tanpa membuka port, dengan penyimpanan tiruan.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'

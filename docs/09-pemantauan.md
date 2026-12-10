@@ -43,7 +43,9 @@ Arah datanya berbeda. Prometheus menarik: ia yang mendatangi aplikasi. Loki mene
 2. Jalankan aplikasi bersama tumpukannya:
 
    ```bash
-   docker compose -f compose.yaml -f compose.pantau.yaml up -d
+   docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
+
+   `--build` membangun ulang image aplikasi. Image lama belum punya `/metrics`.
    ```
 
 3. Buka http://localhost:3000, masuk sebagai `admin` dengan kata sandi tadi.
@@ -94,10 +96,12 @@ Belum ada dasbor siap pakai. Susun panelnya dari kueri di atas setelah ada data 
 ## Keamanan
 
 - **Semua port diikat ke `127.0.0.1`.** Prometheus tidak punya login, jadi ia tidak boleh terlihat dari jaringan.
-- **`/metrics` tanpa secret.** Penjaganya sama dengan halaman lain: hanya dari komputer ini, dan nama host diperiksa. Isinya hanya jumlah. Uji BB-20 memastikan alamat pengirim, subjek, dan Message-ID tidak muncul di sana.
+- **`/metrics` tanpa secret.** Penjaganya sama dengan halaman lain: port hanya dibuka untuk komputer ini, dan nama host diperiksa. Isinya hanya jumlah. Uji BB-20 memastikan alamat pengirim, subjek, dan Message-ID tidak muncul di sana.
+- **Container lain bisa membuka aplikasi.** Selama tumpukan ini jalan, nama `wragad` diterima pemeriksaan host. Jadi Prometheus, Loki, Alloy, dan Grafana bisa membuka semua halaman aplikasi tanpa login, termasuk daftar email. Kalau salah satunya dibobol, isi email ikut terbaca.
 - **Log bisa memuat data pribadi.** Sekarang aplikasi hanya mencatat baris mulai dan error. Kalau nanti parser mencatat sesuatu, jangan catat isi email, jumlah uang, atau nama merchant: semua yang masuk log ikut tersimpan di Loki.
 - **Alloy memegang soket Docker.** Ini harga terbesar tumpukan ini. Siapa pun yang membobol Alloy bisa memerintah Docker di komputermu, dan `:ro` di compose tidak mencegahnya. Alloy juga jalan sebagai root, tanpa pencabutan hak seperti layanan lain. Kalau harga itu terlalu mahal, hapus layanan `alloy` dan baca log dengan `docker compose logs`.
-- **Grafana tidak menghubungi internet.** Laporan pemakaian dan pemeriksaan versi dimatikan.
+- **Statistik pemakaian dimatikan** di Grafana, Loki, dan Alloy. Bawaannya ketiganya mengirim laporan ke Grafana Labs. Pemeriksaan versi baru di Grafana juga dimatikan. Ini bukan berarti ketiganya terputus dari internet: fitur lain, misalnya memasang plugin Grafana, tetap bisa mengambil data dari luar.
+- **Kata sandi Grafana tidak sampai ke aplikasi.** `.env` dibaca aplikasi juga, jadi `compose.yaml` mengosongkan `GRAFANA_ADMIN_PASSWORD` untuk layanan `wragad`.
 - **Versi image dikunci** di `compose.pantau.yaml`. Memperbaruinya berarti mengubah angka di sana lewat pull request.
 
 ## Yang perlu diketahui
