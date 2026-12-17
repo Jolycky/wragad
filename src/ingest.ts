@@ -1,4 +1,5 @@
-import type { Store } from './store.js'
+import { classify } from './providers.js'
+import type { Provider, Store } from './store.js'
 
 // Bentuk email yang diterima semua pintu (penarik IMAP, handler email Cloudflare, webhook).
 export type IncomingEmail = {
@@ -37,7 +38,12 @@ export function parseIncoming(input: unknown): IncomingEmail | null {
   return e as IncomingEmail
 }
 
-export async function ingest(store: Store, email: IncomingEmail): Promise<'baru' | 'ganda'> {
+// providers: aturan penyedia yang berlaku. Kalau tidak diberikan, semua email berstatus 'baru'.
+export async function ingest(
+  store: Store,
+  email: IncomingEmail,
+  providers?: Provider[],
+): Promise<'baru' | 'ganda'> {
   const size = (email.text?.length ?? 0) + (email.html?.length ?? 0)
   const tooBig = size > MAX_BODY_BYTES
 
@@ -53,6 +59,7 @@ export async function ingest(store: Store, email: IncomingEmail): Promise<'baru'
     html: tooBig ? null : (email.html ?? null),
     headersJson: headersJson && headersJson.length <= MAX_HEADERS_CHARS ? headersJson : null,
     size,
+    status: providers ? classify(email.from, email.subject ?? null, providers) : 'baru',
   })
   return isNew ? 'baru' : 'ganda'
 }

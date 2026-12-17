@@ -144,7 +144,7 @@ export const formatTime = (iso: string) => `${timeFormat.format(new Date(iso))} 
 
 // Status ditulis untuk manusia. Nilai yang tidak dikenal ditampilkan apa adanya,
 // supaya status baru di database tidak hilang diam-diam dari layar.
-const STATUS_LABELS: Record<string, string> = {
+export const STATUS_LABELS: Record<string, string> = {
   baru: 'Belum diproses',
   terparse: 'Terbaca',
   gagal: 'Gagal dibaca',
@@ -162,6 +162,8 @@ const MENU = [
   { key: 'email', href: '/', label: 'Email masuk' },
   { key: 'transaksi', href: '/transaksi', label: 'Transaksi' },
   { key: 'bulan', href: '/bulan', label: 'Bulan ini' },
+  { key: 'sumber', href: '/sumber', label: 'Sumber' },
+  { key: 'pengaturan', href: '/pengaturan', label: 'Pengaturan' },
 ] as const
 
 export type MenuKey = (typeof MENU)[number]['key']

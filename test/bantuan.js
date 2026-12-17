@@ -6,8 +6,26 @@ import { join } from 'node:path'
 // Penyimpanan tiruan di memori. Bentuknya sama dengan Store di src/store.ts.
 export function fakeStore() {
   const rows = []
+  const providers = []
+  const settings = new Map()
   return {
     rows,
+    providers,
+    // Aturan penyedia dan pengaturan, secukupnya untuk jalur menerima email.
+    async listProviders() {
+      return providers
+    },
+    async addProvider(p) {
+      if (providers.some((x) => x.domain === p.domain)) return false
+      providers.push({ id: providers.length + 1, ...p })
+      return true
+    },
+    async getSetting(key) {
+      return settings.get(key) ?? null
+    },
+    async setSetting(key, value) {
+      settings.set(key, value)
+    },
     async saveEmail(e) {
       if (rows.some((r) => r.messageId === e.messageId)) return false
       rows.push({ id: rows.length + 1, status: 'baru', ...e })

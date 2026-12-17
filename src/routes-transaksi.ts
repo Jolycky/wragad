@@ -14,7 +14,7 @@ import {
 } from './web-transaksi.js'
 
 // Formulir transaksi kecil. Badan di atas ukuran ini pasti bukan dari formulir itu.
-const MAX_FORM_BYTES = 20_000
+export const MAX_FORM_BYTES = 20_000
 
 // Rute untuk layar Transaksi dan Bulan ini. Dipanggil sekali dari createApp.
 export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps: (env: E) => Deps) {
@@ -122,7 +122,11 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const month = monthOf(c)
     const { from, to } = monthRange(month)
     return c.html(
-      monthPage({ month, summary: await deps(c.env).store.summarize(from, to) }),
+      monthPage({
+        month,
+        summary: await deps(c.env).store.summarize(from, to),
+        owner: await deps(c.env).store.getSetting('nama'),
+      }),
     )
   })
 }

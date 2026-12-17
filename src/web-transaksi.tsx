@@ -105,8 +105,8 @@ export function transactionsPage(props: { month: string; transactions: Transacti
 
 // Satu kolom formulir: label, petunjuk, pesan salah, lalu kontrolnya.
 // Pesan salah disambungkan ke kontrol lewat aria-describedby supaya ikut dibacakan.
-function Field(props: {
-  name: keyof FormValues
+export function Field(props: {
+  name: string
   label: string
   hint?: string
   error?: string
@@ -263,7 +263,7 @@ export function formValuesOf(t: Transaction): FormValues {
 }
 
 // "Saya masih aman bulan ini?" Dua angka, lalu rincian uang keluar per kategori. Tanpa grafik.
-export function monthPage(props: { month: string; summary: SummaryRow[] }) {
+export function monthPage(props: { month: string; summary: SummaryRow[]; owner?: string | null }) {
   const { month, summary } = props
   const sum = (direction: string) =>
     summary.filter((r) => r.direction === direction).reduce((total, r) => total + r.total, 0)
@@ -272,6 +272,7 @@ export function monthPage(props: { month: string; summary: SummaryRow[] }) {
   return (
     <Layout title={heading} current="bulan">
       <h1>{heading}</h1>
+      {props.owner && <p class="ringkas">Catatan keuangan {props.owner}.</p>}
       {summary.length === 0 ? (
         <p class="ringkas">
           Belum ada transaksi yang tercatat di {formatMonth(month)}, jadi belum ada yang bisa dijumlahkan. Catat transaksi

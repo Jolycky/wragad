@@ -5,6 +5,8 @@ import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
 import { ingest, parseIncoming } from './ingest.js'
 import type { Metrics } from './metrics.js'
+import { loadProviders } from './providers.js'
+import { settingsRoutes } from './routes-pengaturan.js'
 import { transactionRoutes } from './routes-transaksi.js'
 import type { Store } from './store.js'
 import { emailPage, listPage, messagePage } from './web.js'
@@ -101,6 +103,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   })
 
   transactionRoutes(app, deps)
+  settingsRoutes(app, deps)
 
   // Pintu email untuk sistem lain dan untuk uji dengan curl. Dijaga secret.
   app.use(
@@ -123,7 +126,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
       return c.json({ error: 'butuh JSON dengan messageId dan from, kolom lain berupa teks' }, 400)
     }
 
-    const status = await ingest(store, email)
+    const status = await ingest(store, email, await loadProviders(store))
     metrics?.countEmail(status)
     return c.json({ status })
   })

@@ -279,9 +279,36 @@ test('BB-23 transaksi bertahan setelah server dimatikan dan dinyalakan lagi, lal
   assert.match(await (await get('/transaksi?bulan=2026-01')).text(), /Toko kotak hitam/)
 })
 
-test('BB-24 menu membawa ke tiga halaman yang semuanya ada', async () => {
+test('BB-24 menu membawa ke lima halaman yang semuanya ada', async () => {
   const home = await (await get('/')).text()
   const links = [...home.match(/<nav[^>]*>.*?<\/nav>/s)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])
-  assert.deepEqual(links, ['/', '/transaksi', '/bulan'])
+  assert.deepEqual(links, ['/', '/transaksi', '/bulan', '/sumber', '/pengaturan'])
   for (const link of links) assert.equal((await get(link)).status, 200, link)
+})
+
+test('BB-25 email dari penyedia yang dikenali berstatus belum diproses, dari pengirim lain diabaikan', async () => {
+  await post({ messageId: 'bb-dikenal', from: 'Notifikasi <info@mail.seabank.co.id>', subject: '[UJI] dikenal' })
+  await post({ messageId: 'bb-asing', from: 'promo@toko.test', subject: '[UJI] asing' })
+  const home = await (await get('/')).text()
+  const statusOf = (subject) => home.match(new RegExp(`${subject}.*?class="lencana[^"]*">([^<]+)<`, 's'))?.[1]
+  assert.equal(statusOf('\\[UJI\\] dikenal'), 'Belum diproses')
+  assert.equal(statusOf('\\[UJI\\] asing'), 'Diabaikan')
+})
+
+test('BB-26 penyedia yang dimatikan lewat layar Sumber membuat emailnya diabaikan, dan aturan itu bertahan', async () => {
+  const sources = await (await get('/sumber')).text()
+  const id = sources.match(/href="\/sumber\/(\d+)">\s*<span>\s*<span class="subjek">SeaBank/)[1]
+  const saved = await postForm(`/sumber/${id}`, { nama: 'SeaBank', domain: 'seabank.co.id', kata_terima: '', kata_tolak: '' })
+  assert.equal(saved.status, 303)
+  await stop()
+  await start()
+  await post({ messageId: 'bb-mati', from: 'info@seabank.co.id', subject: '[UJI] setelah dimatikan' })
+  assert.match(await (await get('/')).text(), /\[UJI\] setelah dimatikan.*?class="lencana[^"]*">Diabaikan</s)
+})
+
+test('BB-27 kategori yang ditambah di Pengaturan muncul di formulir transaksi', async () => {
+  assert.doesNotMatch(await (await get('/transaksi/baru')).text(), /name="kategori"/)
+  assert.equal((await postForm('/pengaturan/kategori', { nama: '[UJI] Kategori kotak hitam' })).status, 303)
+  assert.match(await (await get('/transaksi/baru')).text(), /<option value="\d+">\[UJI\] Kategori kotak hitam<\/option>/)
+  assert.equal((await postForm('/pengaturan/kategori', { nama: 'x' }, 'http://jahat.example')).status, 403)
 })
