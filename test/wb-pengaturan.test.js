@@ -123,7 +123,7 @@ test('WB-140 layar Sumber: menjelaskan aturannya, memuat penyedia bawaan, dan ju
   const html = await (await setup().get('/sumber')).text()
   assert.match(html, /<h1>Sumber email<\/h1>/)
   assert.match(html, /tetap\s+disimpan utuh, hanya ditandai Diabaikan\./)
-  assert.match(html, /Belum ada email yang masuk\. Penarik email dari Gmail belum dibuat/)
+  assert.match(html, /<div class="kosong"><h3>Belum ada email yang masuk<\/h3><p>\s*Penarik email dari Gmail belum dibuat/)
   assert.equal(html.match(/href="\/sumber\/\d+"/g).length, DEFAULT_PROVIDERS.length)
   assert.match(html, /<span class="subjek">Mandiri \(Livin\)<\/span><span class="pengirim">bankmandiri\.co\.id · menolak subjek berisi: Tidak Berhasil<\/span>/)
   assert.match(html, /<span class="subjek">GoPay<\/span>.*?<span class="lencana">Mati<\/span>/s)
@@ -202,7 +202,7 @@ test('WB-150 layar Pengaturan kosong: nama, keadaan kosong kategori, dan penjela
   const html = await (await setup().get('/pengaturan')).text()
   assert.match(html, /<h1>Pengaturan<\/h1>/)
   assert.match(html, /<label for="f-nama">Nama<\/label>/)
-  assert.match(html, /Belum ada kategori\. Setelah ada, pilihan kategori muncul di formulir transaksi/)
+  assert.match(html, /<div class="kosong"><h3>Belum ada kategori<\/h3><p>\s*Setelah ada, pilihan kategori muncul di formulir transaksi/)
   assert.match(html, /tidak disimpan di database dan tidak bisa diubah dari halaman web/)
 })
 

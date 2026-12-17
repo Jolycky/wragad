@@ -1,6 +1,6 @@
 import { DEFAULT_PROVIDERS, type ProviderFormErrors, type ProviderFormValues } from './providers.js'
 import type { Category, EmailStat, Provider } from './store.js'
-import { formatWib, Layout, STATUS_LABELS } from './web.js'
+import { EmptyState, formatWib, Layout, STATUS_LABELS } from './web.js'
 import { Field } from './web-transaksi.js'
 
 const listWords = (words: string) => (words.trim() ? words : null)
@@ -23,10 +23,12 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
 
       <h2>Email yang sudah masuk</h2>
       {stats.length === 0 ? (
-        <p class="ringkas">
-          Belum ada email yang masuk. Penarik email dari Gmail belum dibuat, jadi untuk sekarang email hanya masuk lewat
-          pintu webhook. Caranya ada di README, bagian "Mengirim email uji".
-        </p>
+        <EmptyState title="Belum ada email yang masuk" as="h3">
+          <p>
+            Penarik email dari Gmail belum dibuat, jadi untuk sekarang email hanya masuk lewat pintu webhook. Caranya ada
+            di README, bagian "Mengirim email uji".
+          </p>
+        </EmptyState>
       ) : (
         <table>
           <thead>
@@ -53,10 +55,7 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
       )}
 
       <h2>Penyedia yang dikenali</h2>
-      {providers.length === 0 ? (
-        <p class="ringkas">Belum ada penyedia, jadi semua email akan diabaikan. Tambahkan satu lewat tombol di bawah.</p>
-      ) : (
-        <ul class="daftar">
+      <ul class="daftar">
           {providers.map((p) => (
             <li>
               <a href={`/sumber/${p.id}`}>
@@ -78,8 +77,7 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
               </a>
             </li>
           ))}
-        </ul>
-      )}
+      </ul>
       <p class="aksi">
         <a class="tombol" href="/sumber/baru">
           Tambah penyedia
@@ -191,10 +189,12 @@ export function settingsPage(props: {
 
       <h2>Kategori</h2>
       {props.categories.length === 0 ? (
-        <p class="ringkas">
-          Belum ada kategori. Setelah ada, pilihan kategori muncul di formulir transaksi dan ringkasan bulan dirinci per
-          kategori.
-        </p>
+        <EmptyState title="Belum ada kategori" as="h3">
+          <p>
+            Setelah ada, pilihan kategori muncul di formulir transaksi dan ringkasan bulan dirinci per kategori. Tambahkan
+            lewat isian di bawah.
+          </p>
+        </EmptyState>
       ) : (
         <p class="ringkas">Kategori belum bisa dihapus, karena transaksi lama masih menunjuk ke sana. Namanya bisa diganti.</p>
       )}

@@ -171,8 +171,9 @@ test('WB-104 penyimpanan: kategori unik dan terurut, ringkasan menjumlah per ara
 test('WB-110 layar Transaksi kosong menyebut bulannya dan langkah berikutnya', async () => {
   const html = await (await setup().get('/transaksi?bulan=2026-01')).text()
   assert.match(html, /<h1>Transaksi Januari 2026<\/h1>/)
-  assert.match(html, /Belum ada transaksi yang tercatat di Januari 2026\. Catat yang pertama lewat tombol di bawah\./)
-  assert.match(html, /<a class="tombol" href="\/transaksi\/baru">/)
+  assert.match(html, /<div class="kosong"><h2>Belum ada transaksi di Januari 2026<\/h2><p>Yang kamu catat akan berbaris di sini per hari/)
+  assert.equal(html.match(/<a class="tombol" href="\/transaksi\/baru">/g).length, 1, 'satu tombol utama, di dalam blok kosong')
+  assert.doesNotMatch(html, /transaksi tercatat\./)
   assert.match(html, /href="\/transaksi\?bulan=2025-12">Desember 2025<\/a>/)
   assert.match(html, /href="\/transaksi\?bulan=2026-02">Februari 2026<\/a>/)
 })
@@ -308,11 +309,13 @@ test('WB-121 badan formulir di atas batas ditolak 413', async () => {
   assert.equal((await post('/transaksi', form({ catatan: 'x'.repeat(30_000) }))).status, 413)
 })
 
-test('WB-122 layar Bulan ini kosong menyebut kenapa dan langkah berikutnya', async () => {
+test('WB-122 layar Bulan ini kosong: dua jumlah nol, lalu blok yang menyebut kenapa dan langkah berikutnya', async () => {
   const html = await (await setup().get('/bulan?bulan=2026-01')).text()
   assert.match(html, /<h1>Ringkasan Januari 2026<\/h1>/)
-  assert.match(html, /Belum ada transaksi yang tercatat di Januari 2026, jadi belum ada yang bisa dijumlahkan\./)
-  assert.doesNotMatch(html, /<table|Rp/)
+  assert.match(html, /<dt>Uang keluar<\/dt><dd>Rp0<\/dd><dt>Uang masuk<\/dt><dd>Rp0<\/dd>/)
+  assert.match(html, /<div class="kosong"><h2>Belum ada transaksi di Januari 2026<\/h2><p>Dua angka di atas masih nol\./)
+  assert.match(html, /<a class="tombol" href="\/transaksi\/baru">/)
+  assert.doesNotMatch(html, /<table/)
 })
 
 test('WB-123 layar Bulan ini menjumlah keluar dan masuk, lalu merinci uang keluar per kategori', async () => {

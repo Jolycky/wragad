@@ -17,7 +17,7 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
 | Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime` |
 | JavaScript di browser | Tidak ada |
-| Uji | 108, dengan pelari tes bawaan Node |
+| Uji | 129, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -79,13 +79,15 @@ Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu
 | `src/web.tsx` | Kerangka halaman, lembar gaya, halaman email | Mengambil data sendiri |
 | `src/web-transaksi.tsx` | Halaman Transaksi, formulir, ringkasan bulan | Mengambil data sendiri |
 | `src/routes-transaksi.ts` | Rute transaksi dan ringkasan bulan | Menyentuh SQL |
+| `src/providers.ts` | Penyedia bawaan, `classify`, dan pemeriksa formulir penyedia | Menyentuh jaringan |
+| `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Rute dan halaman Sumber serta Pengaturan | Menyimpan rahasia |
 | `src/transaksi-form.ts` | Memeriksa isi formulir. Fungsi murni | Menyentuh database |
 | `src/money.ts`, `src/waktu.ts` | Membaca dan menulis rupiah, mengubah WIB ke UTC, rentang bulan | Bergantung pada jam komputer |
 | `src/metrics.ts` | Hitungan di memori, format teks Prometheus | Menyimpan isi email |
 
 ## 4. Data
 
-Tiga tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `transaksi` dan `kategori` oleh `migrations/0002_transaksi.sql`.
+Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `transaksi` dan `kategori` oleh `migrations/0002_transaksi.sql`, `penyedia` dan `pengaturan` oleh `migrations/0003_penyedia_pengaturan.sql`.
 
 **email_mentah**
 
@@ -123,6 +125,21 @@ Tiga tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `tran
 
 `kategori` hanya berisi `id` dan `nama` yang unik.
 
+**penyedia**
+
+| Kolom | Jenis | Isi |
+|---|---|---|
+| `id` | integer, kunci utama | |
+| `nama` | teks | Nama bank atau dompet |
+| `domain` | teks, unik | Domain pengirim, huruf kecil. Subdomainnya ikut dikenali |
+| `kata_terima` | teks | Dipisah koma. Kosong berarti semua subjek diterima |
+| `kata_tolak` | teks | Dipisah koma |
+| `aktif` | integer 0 atau 1 | |
+
+`pengaturan` berisi pasangan `kunci` dan `nilai`: nama tampilan, dan tanda bahwa penyedia bawaan sudah pernah dipasang. Rahasia tidak pernah masuk ke tabel ini.
+
+Saat email masuk, `classify` di `src/providers.ts` memberi status `baru` kalau pengirimnya penyedia yang aktif dan subjeknya lolos, selain itu `diabaikan`. Email yang diabaikan tetap disimpan utuh, jadi aturan yang salah tidak menghilangkan data.
+
 Batasan `CHECK` dan kunci asing ditaruh di database, bukan hanya di formulir, supaya pintu lain seperti MCP tidak bisa memasukkan data yang salah bentuk.
 
 Aturan data:
@@ -145,6 +162,10 @@ Aturan data:
 | `GET /transaksi/:id`, `POST /transaksi/:id` | Formulir ubah dan penyimpanannya | Sama |
 | `POST /transaksi/:id/hapus`, `/pulihkan` | Menandai dihapus dan mengembalikannya | Sama |
 | `GET /bulan?bulan=` | Jumlah keluar dan masuk, rincian per kategori | Host |
+| `GET /sumber`, `GET /sumber/baru`, `GET /sumber/:id` | Daftar penyedia, hitungan email per status, formulirnya | Host |
+| `POST /sumber`, `POST /sumber/:id`, `POST /sumber/bawaan` | Menambah, mengubah, dan memasang lagi penyedia bawaan | Host, asal formulir, batas 20 KB |
+| `GET /pengaturan` | Nama tampilan dan daftar kategori | Host |
+| `POST /pengaturan/nama`, `/pengaturan/kategori`, `/pengaturan/kategori/:id` | Menyimpan nama, menambah kategori, mengganti namanya | Host, asal formulir, batas 20 KB |
 
 "Host" berarti nama di header Host harus `localhost`, `127.0.0.1`, `[::1]`, atau yang didaftarkan di `ALLOWED_HOSTS`.
 
@@ -236,8 +257,8 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 84 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
-| Black box | 24 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
+| White box | 102 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| Black box | 27 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
 

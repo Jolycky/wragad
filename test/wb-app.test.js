@@ -40,8 +40,10 @@ test('WB-30 /sehat menjawab "hidup"', async () => {
 
 test('WB-31 daftar kosong menampilkan state kosong', async () => {
   const html = await (await setup().get('/')).text()
-  assert.match(html, /Belum ada email yang masuk\./)
-  assert.match(html, /Kirim satu email uji lewat pintu webhook/)
+  assert.match(html, /<div class="kosong"><h2>Belum ada email yang masuk<\/h2>/)
+  assert.match(html, /<a class="tombol" href="\/sumber">\s*Atur pengirim yang dikenali\s*<\/a>/)
+  assert.equal(html.match(/class="tombol"/g).length, 1, 'satu tombol utama')
+  assert.match(html, /kirim satu email uji lewat pintu webhook/)
   assert.match(html, /README, bagian &quot;Mengirim email uji&quot;|README, bagian "Mengirim email uji"/)
   assert.doesNotMatch(html, /class="daftar"/)
 })

@@ -229,3 +229,13 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 **Validasi.** Memeriksa isian sebelum disimpan. Di Wragad dilakukan dua kali: `transaksi-form.ts` memeriksa ketikan orang dan memberi pesan per kolom. Database lalu menjadi pagar terakhir, tetapi hanya untuk aturan yang memang ditulis sebagai `CHECK` dan kunci asing: jumlah bulat di atas nol, arah, sumber, dan kategori yang ada. Batas panjang teks, misalnya, hanya dijaga formulir.
 
 **Pola kirim lalu alihkan (post, redirect, get).** Setelah formulir disimpan, server tidak menjawab dengan halaman, tetapi mengalihkan browser ke halaman daftar. Gunanya: memuat ulang halaman tidak mengirim formulir yang sama dua kali.
+
+**Penyedia.** Bank atau dompet digital yang emailnya dikenali Wragad. Tiap penyedia punya domain pengirim, kata subjek yang diterima, dan kata subjek yang ditolak. Diatur di layar Sumber.
+
+**Keadaan kosong (empty state).** Tampilan sebuah layar saat belum ada isinya. Yang baik menjawab tiga hal: apa yang kosong, kenapa, dan langkah berikutnya.
+
+**Prinsip Gestalt.** Kumpulan pengamatan tentang cara mata mengelompokkan benda. Dua yang dipakai di Wragad: kedekatan (yang berdekatan terbaca sebagai satu kelompok) dan bidang bersama (yang berada dalam satu bingkai atau latar terbaca sebagai satu kelompok).
+
+**Hierarki visual.** Urutan baca yang dibentuk ukuran, ketebalan, warna, dan letak. Di tiap layar Wragad urutannya: judul halaman, isi atau blok kosong, lalu satu tombol utama.
+
+**Scope OAuth.** Daftar izin yang diminta aplikasi saat orang login lewat Google. Izin membaca Gmail termasuk golongan terbatas, yang untuk aplikasi publik harus diperiksa Google dulu.

@@ -8,7 +8,7 @@ Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Ban
 
 Tahap awal. Transaksi sudah bisa dicatat dengan tangan. Membaca transaksi dari email belum ada.
 
-- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, jalan lewat Docker.
+- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, jalan lewat Docker.
 - Yang belum ada: penarik email dari Gmail dan parser.
 - Yang direncanakan: pengaturan sumber dari halaman web, ekstraksi dengan AI sebagai pilihan, dan server MCP.
 
@@ -137,6 +137,7 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | [docs/10-spesifikasi-tampilan.md](docs/10-spesifikasi-tampilan.md) | Syarat bernomor untuk tampilan dasar dan cara memeriksa tiap syarat |
 | [docs/11-desain-teknis.md](docs/11-desain-teknis.md) | Dokumen desain teknis: susunan, data, antarmuka, keamanan, keputusan dan harganya |
 | [docs/12-spesifikasi-transaksi.md](docs/12-spesifikasi-transaksi.md) | Syarat bernomor untuk transaksi, formulir, dan dua layarnya |
+| [docs/13-cerita-pengguna.md](docs/13-cerita-pengguna.md) | Cerita pengguna, statusnya, dan aplikasi rujukan alur |
 | [DESIGN.md](DESIGN.md) | Arah visual: warna dengan rasio kontrasnya, huruf, bentuk, tata letak. Masih draf |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
 | [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |
