@@ -177,7 +177,9 @@ export function createStore(db: Db): Store {
     t.occurredAt, t.amount, t.direction, t.merchant, t.account, t.categoryId, t.note,
   ]
 
-  const toProvider = (p: Provider): Provider => ({ ...p, active: Boolean(p.active) })
+  // SQLite menyimpan benar dan salah sebagai 1 dan 0. Hanya di sini angka itu diubah menjadi boolean.
+  type ProviderRow = Omit<Provider, 'active'> & { active: number }
+  const toProvider = (p: ProviderRow): Provider => ({ ...p, active: p.active === 1 })
   const providerValues = (p: ProviderFields) => [p.name, p.domain, p.acceptWords, p.rejectWords, p.active ? 1 : 0]
 
   return {
@@ -213,9 +215,8 @@ export function createStore(db: Db): Store {
     addCategory: async (name) => (await db.run(SQL.addCategory, [name])).changes === 1,
     renameCategory: async (id, name) => (await db.run(SQL.renameCategory, [name, id])).changes === 1,
 
-    // SQLite menyimpan benar dan salah sebagai 1 dan 0. Di sini dikembalikan menjadi boolean.
-    listProviders: async () => (await rows<Provider>(SQL.listProviders, [])).map(toProvider),
-    getProvider: async (id) => (await rows<Provider>(SQL.getProvider, [id])).map(toProvider)[0] ?? null,
+    listProviders: async () => (await rows<ProviderRow>(SQL.listProviders, [])).map(toProvider),
+    getProvider: async (id) => (await rows<ProviderRow>(SQL.getProvider, [id])).map(toProvider)[0] ?? null,
     addProvider: async (p) => (await db.run(SQL.addProvider, providerValues(p))).changes === 1,
     updateProvider: async (id, p) => (await db.run(SQL.updateProvider, [...providerValues(p), id])).changes === 1,
 

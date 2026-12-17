@@ -10,7 +10,7 @@ import { providerFormPage, type SettingsErrors, settingsPage, sourcesPage } from
 const MAX_NAME = 60
 const NOTICES: Record<string, string> = {
   tersimpan: 'Tersimpan.',
-  bawaan: 'Penyedia bawaan dipasang lagi.',
+  bawaan: 'Penyedia bawaan yang hilang dipasang lagi.',
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
@@ -64,8 +64,8 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   })
 
   app.post('/sumber/bawaan', async (c) => {
-    await addMissingDefaults(deps(c.env).store)
-    return c.redirect('/sumber?bawaan', 303)
+    const added = await addMissingDefaults(deps(c.env).store)
+    return c.redirect(added > 0 ? '/sumber?bawaan' : '/sumber', 303)
   })
 
   app.get('/sumber/:id', async (c) => {
@@ -113,8 +113,12 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   })
 
   app.post('/pengaturan/kategori', async (c) => {
+    const { store } = deps(c.env)
     const name = text((await c.req.parseBody()).nama)
-    const error = nameError(name) ?? ((await deps(c.env).store.addCategory(name)) ? null : 'Kategori dengan nama itu sudah ada.')
+    const TAKEN = 'Kategori dengan nama itu sudah ada.'
+    // Huruf besar dan kecil dianggap sama, supaya "Makan" dan "makan" tidak menjadi dua kategori.
+    const twin = (await store.listCategories()).some((k) => k.name.toLowerCase() === name.toLowerCase())
+    const error = nameError(name) ?? (twin ? TAKEN : (await store.addCategory(name)) ? null : TAKEN)
     if (error) return c.html(await settings(c, { newCategory: name, errors: { kategori: error } }), 400)
     return c.redirect('/pengaturan?tersimpan', 303)
   })
@@ -122,10 +126,13 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   app.post('/pengaturan/kategori/:id', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
-    if (!id || !(await store.listCategories()).some((k) => k.id === id)) return notFound(c, 'Kategori')
+    const categories = await store.listCategories()
+    if (!id || !categories.some((k) => k.id === id)) return notFound(c, 'Kategori')
     const name = text((await c.req.parseBody()).nama)
-    const error = nameError(name) ?? ((await store.renameCategory(id, name)) ? null : 'Nama itu sudah dipakai kategori lain.')
-    if (error) return c.html(await settings(c, { errors: { ganti: { id, message: error } } }), 400)
+    const TAKEN = 'Nama itu sudah dipakai kategori lain.'
+    const twin = categories.some((k) => k.id !== id && k.name.toLowerCase() === name.toLowerCase())
+    const error = nameError(name) ?? (twin ? TAKEN : (await store.renameCategory(id, name)) ? null : TAKEN)
+    if (error) return c.html(await settings(c, { errors: { ganti: { id, message: error, value: name } } }), 400)
     return c.redirect('/pengaturan?tersimpan', 303)
   })
 }

@@ -1,9 +1,10 @@
-import { DEFAULT_PROVIDERS, type ProviderFormErrors, type ProviderFormValues } from './providers.js'
+import { DEFAULT_PROVIDERS, type ProviderFormErrors, type ProviderFormValues, ruleWords } from './providers.js'
 import type { Category, EmailStat, Provider } from './store.js'
 import { EmptyState, formatWib, Layout, STATUS_LABELS } from './web.js'
 import { Field } from './web-transaksi.js'
 
-const listWords = (words: string) => (words.trim() ? words : null)
+// Aturan yang hanya berisi koma tidak punya kata, jadi tidak ditampilkan sebagai aturan.
+const listWords = (words: string) => (ruleWords(words).length > 0 ? words : null)
 
 export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; notice?: string }) {
   const { providers, stats } = props
@@ -12,8 +13,8 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
     <Layout title="Sumber email" current="sumber">
       <h1>Sumber email</h1>
       <p class="ringkas">
-        Email dari pengirim di daftar ini masuk antrean untuk dibaca sebagai transaksi. Email dari pengirim lain tetap
-        disimpan utuh, hanya ditandai Diabaikan.
+        Email dari penyedia yang aktif di daftar ini, dengan subjek yang lolos aturannya, masuk antrean untuk dibaca
+        sebagai transaksi. Email lain tetap disimpan utuh, hanya ditandai Diabaikan.
       </p>
       {props.notice && (
         <div class="kabar" role="status">
@@ -156,7 +157,7 @@ export function providerFormPage(props: { id?: number; values: ProviderFormValue
   )
 }
 
-export type SettingsErrors = { nama?: string; kategori?: string; ganti?: { id: number; message: string } }
+export type SettingsErrors = { nama?: string; kategori?: string; ganti?: { id: number; message: string; value: string } }
 
 export function settingsPage(props: {
   owner: string
@@ -199,11 +200,14 @@ export function settingsPage(props: {
         <p class="ringkas">Kategori belum bisa dihapus, karena transaksi lama masih menunjuk ke sana. Namanya bisa diganti.</p>
       )}
       {props.categories.map((c) => {
-        const error = errors.ganti?.id === c.id ? errors.ganti.message : undefined
+        const failed = errors.ganti?.id === c.id ? errors.ganti : undefined
+        const error = failed?.message
         return (
           <form class="isian" method="post" action={`/pengaturan/kategori/${c.id}`}>
             <Field name={`nama-${c.id}`} label={`Nama kategori ${c.name}`} error={error}>
-              {(attrs) => <input type="text" autocomplete="off" required maxlength={60} value={c.name} {...attrs} name="nama" />}
+              {(attrs) => (
+                <input type="text" autocomplete="off" required maxlength={60} value={failed?.value ?? c.name} {...attrs} name="nama" />
+              )}
             </Field>
             <p class="aksi">
               <button class="tombol kedua" type="submit">

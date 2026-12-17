@@ -10,7 +10,7 @@ Tahap awal. Transaksi sudah bisa dicatat dengan tangan. Membaca transaksi dari e
 
 - Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, jalan lewat Docker.
 - Yang belum ada: penarik email dari Gmail dan parser.
-- Yang direncanakan: pengaturan sumber dari halaman web, ekstraksi dengan AI sebagai pilihan, dan server MCP.
+- Yang direncanakan: membaca Gmail, pembaca isi email, ekstraksi dengan AI sebagai pilihan, catat dari foto, dan server MCP.
 
 Rencana lengkapnya ada di [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
 

@@ -105,7 +105,7 @@ Layar yang belum punya isi tidak dibiarkan berupa satu kalimat abu-abu. Tiap daf
 
 - **Satu bidang, satu kelompok.** Judul, alasan, dan tombol ditaruh dalam satu bidang berlatar `--surface`. Jaraknya ke dalam lebih rapat daripada jaraknya ke isi lain, jadi ketiganya terbaca sebagai satu hal (kedekatan dan bidang bersama dalam prinsip Gestalt).
 - **Bingkai putus-putus** berarti tempat ini menunggu isi. Pemberitahuan memakai bingkai utuh, supaya keduanya tidak tertukar.
-- **Urutan baca tetap:** apa yang kosong (judul, tebal), kenapa atau apa yang nanti muncul (satu sampai dua kalimat, `--muted`), lalu paling banyak satu tombol utama.
+- **Urutan baca tetap:** apa yang kosong (judul, tebal), kenapa atau apa yang nanti muncul (satu sampai dua kalimat, `--muted`), lalu paling banyak satu tombol utama. Kalau langkah berikutnya adalah isian yang sudah ada tepat di bawah blok, seperti menambah kategori, blok tidak membawa tombol dan kalimatnya menunjuk ke isian itu.
 - **Satu tombol utama per layar.** Saat kosong, tombol di luar blok disembunyikan. Tombol di dalam blok menjadi satu-satunya ajakan.
 - **Kerangka tetap tampil kalau isinya memang benar.** Ringkasan bulan yang kosong tetap menampilkan dua jumlah sebagai Rp0, karena nol adalah jumlah yang benar. Data contoh karangan tidak pernah dipakai untuk mengisi layar.
 - Blok yang berada di dalam bagian berjudul memakai judul satu tingkat di bawahnya, supaya urutan judul tidak melompat.

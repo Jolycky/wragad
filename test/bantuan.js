@@ -12,6 +12,7 @@ export function fakeStore() {
     rows,
     providers,
     // Aturan penyedia dan pengaturan, secukupnya untuk jalur menerima email.
+    // Berbeda dari penyimpanan asli: daftar tidak diurutkan menurut nama, dan yang dikembalikan array yang sama.
     async listProviders() {
       return providers
     },

@@ -25,6 +25,7 @@ function setup() {
 
 // Penyedia uji. Domainnya memakai akhiran .test yang tidak pernah dipakai sungguhan.
 const provider = (over = {}) => ({ id: 1, name: '[UJI] Bank', domain: 'bank.test', acceptWords: '', rejectWords: '', active: true, ...over })
+const clashAgain = async (post) => (await post('/pengaturan/kategori/2', { nama: '[uji] A' })).text()
 const pform = (over = {}) => ({ nama: '[UJI] Bank', domain: 'bank.test', kata_terima: '', kata_tolak: '', aktif: 'ya', ...over })
 
 test('WB-130 senderDomain mengambil domain dari alamat polos maupun yang bernama', () => {
@@ -42,6 +43,11 @@ test('WB-131 classify: domain yang sama dan subdomainnya diterima, domain yang h
   assert.equal(classify('a@bank.test.jahat.example', 'x', list), 'diabaikan')
   assert.equal(classify('a@lain.test', 'x', list), 'diabaikan')
   assert.equal(classify('a@bank.test', 'x', []), 'diabaikan')
+  // Aturan yang lebih khusus menang, apa pun urutannya di daftar.
+  const specific = [provider(), provider({ id: 2, domain: 'mail.bank.test', active: false })]
+  assert.equal(classify('a@mail.bank.test', 'x', specific), 'diabaikan')
+  assert.equal(classify('a@mail.bank.test', 'x', [...specific].reverse()), 'diabaikan')
+  assert.equal(classify('a@bank.test', 'x', specific), 'baru')
 })
 
 test('WB-132 classify: penyedia mati diabaikan, kata tolak menang, kata terima wajib ada kalau diisi', () => {
@@ -57,7 +63,7 @@ test('WB-132 classify: penyedia mati diabaikan, kata tolak menang, kata terima w
 test('WB-133 formulir penyedia: alamat lengkap dipotong jadi domain, isian salah diberi pesan', () => {
   const ok = readProviderForm(pform({ domain: ' Info@Mail.Bank.TEST ', aktif: '' }))
   assert.deepEqual(ok.fields, { name: '[UJI] Bank', domain: 'mail.bank.test', acceptWords: '', rejectWords: '', active: false })
-  for (const domain of ['', 'bank', 'bank .test', 'bank.test/x', '-', 'a@']) {
+  for (const domain of ['', 'bank', 'bank .test', 'bank.test/x', '-', 'a@', '-bank.test', 'bank-.test', 'bank.-test']) {
     assert.ok(readProviderForm(pform({ domain })).errors.domain, domain)
   }
   const bad = readProviderForm({ nama: '', domain: 'bank.test', kata_terima: 'k'.repeat(301), kata_tolak: 'k'.repeat(301) })
@@ -89,6 +95,7 @@ test('WB-135 penyimpanan penyedia: domain unik saat menambah maupun mengubah, ak
   assert.equal(await store.updateProvider(b.id, { ...fields, domain: 'b.test', active: false }), true)
   assert.equal((await store.getProvider(b.id)).active, false)
   assert.equal(await store.getProvider(999), null)
+  await assert.rejects(store.addProvider({ ...fields, domain: 'Besar.test' }), 'domain harus huruf kecil')
 })
 
 test('WB-136 penyimpanan pengaturan dan kategori: nilai ditimpa, ganti nama menolak nama kembar', async () => {
@@ -137,6 +144,7 @@ test('WB-141 layar Sumber menghitung email per status setelah ada yang masuk', a
   const html = await (await get('/sumber')).text()
   const rows = [...html.matchAll(/<tr><td>([^<]+)<\/td><td class="kanan">(\d+)<\/td>/g)].map((m) => [m[1], m[2]]).sort()
   assert.deepEqual(rows, [['Belum diproses', '1'], ['Diabaikan', '1']])
+  assert.equal(html.match(/<td class="kanan">\d{1,2} \S+ \d{4}, \d{2}\.\d{2} WIB<\/td>/g).length, 2, 'kapan terakhir masuk')
 })
 
 test('WB-142 menambah penyedia: tersimpan, muncul di daftar, dan domain kembar ditolak dengan pesan di kolomnya', async () => {
@@ -232,13 +240,15 @@ test('WB-152 kategori: tambah, kembar ditolak dengan pesan, ganti nama, nama kos
   assert.match(html, /<label for="f-nama-2">Nama kategori \[UJI\] C<\/label>/)
   assert.match(html, /Kategori belum bisa dihapus/)
   assert.equal((await post('/pengaturan/kategori/999', { nama: 'x' })).status, 404)
+  assert.equal((await post('/pengaturan/kategori', { nama: '[uji] a' })).status, 400, 'beda huruf besar kecil saja tetap kembar')
+  assert.match(await clashAgain(post), /value="\[uji\] A"/, 'ketikan yang ditolak tetap ada di isiannya')
 })
 
 test('WB-153 isi formulir Sumber dan Pengaturan ditampilkan sebagai huruf, bukan tag', async () => {
   const { get, post } = setup()
-  await post('/sumber', pform({ nama: '<script>alert(1)</script>', kata_tolak: '<b>x</b>' }))
-  await post('/pengaturan/nama', { nama: '<img src=x onerror=alert(1)>' })
-  await post('/pengaturan/kategori', { nama: '<i>k</i>' })
+  assert.equal((await post('/sumber', pform({ nama: '<script>alert(1)</script>', kata_tolak: '<b>x</b>' }))).status, 303)
+  assert.equal((await post('/pengaturan/nama', { nama: '<img src=x onerror=alert(1)>' })).status, 303)
+  assert.equal((await post('/pengaturan/kategori', { nama: '<i>k</i>' })).status, 303)
   for (const path of ['/sumber', '/pengaturan', '/bulan']) {
     assert.doesNotMatch(await (await get(path)).text(), /<script>alert|<img src=x|<b>x<\/b>|<i>k<\/i>/, path)
   }

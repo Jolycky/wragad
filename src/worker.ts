@@ -2,6 +2,7 @@
 import PostalMime from 'postal-mime'
 import { createApp } from './app.js'
 import { ingest } from './ingest.js'
+import { loadProviders } from './providers.js'
 import { d1Store } from './store-d1.js'
 
 type Bindings = { DB: D1Database; WEBHOOK_SECRET?: string; NODE_ENV?: string }
@@ -28,6 +29,8 @@ export default {
   // Kalau gagal, error dibiarkan naik supaya terlihat di log dan pengirim tahu.
   async email(message, env) {
     const store = d1Store(env.DB)
+    // Aturan penyedia berlaku juga di jalur ini, sama dengan pintu webhook.
+    const providers = await loadProviders(store)
 
     if (message.rawSize > MAX_RAW_BYTES) {
       await ingest(store, {
@@ -35,7 +38,7 @@ export default {
         from: message.headers.get('from') ?? message.from,
         envelopeFrom: message.from,
         subject: message.headers.get('subject') ?? undefined,
-      })
+      }, providers)
       return
     }
 
@@ -51,6 +54,6 @@ export default {
       text: parsed.text,
       html: parsed.html,
       headers: Object.fromEntries(parsed.headers.map((h) => [h.key, h.value])),
-    })
+    }, providers)
   },
 } satisfies ExportedHandler<Bindings>

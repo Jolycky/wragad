@@ -33,7 +33,8 @@ export async function addMissingDefaults(store: Store): Promise<number> {
   return added
 }
 
-const words = (list: string) => list.split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)
+// Daftar kata dari teks yang dipisah koma. Koma saja tanpa kata menghasilkan daftar kosong.
+export const ruleWords = (list: string) => list.split(',').map((w) => w.trim().toLowerCase()).filter(Boolean)
 
 // "Nama <a@mail.bank.co.id>" menjadi "mail.bank.co.id".
 export function senderDomain(sender: string): string {
@@ -46,11 +47,14 @@ export function senderDomain(sender: string): string {
 // Email yang diabaikan tetap disimpan utuh, jadi salah aturan tidak menghilangkan data.
 export function classify(sender: string, subject: string | null, providers: Provider[]): 'baru' | 'diabaikan' {
   const domain = senderDomain(sender)
-  const provider = providers.find((p) => p.active && (domain === p.domain || domain.endsWith(`.${p.domain}`)))
-  if (!provider) return 'diabaikan'
+  // Kalau lebih dari satu penyedia cocok, yang domainnya paling panjang (paling khusus) yang berlaku.
+  const provider = providers
+    .filter((p) => domain === p.domain || domain.endsWith(`.${p.domain}`))
+    .sort((a, b) => b.domain.length - a.domain.length)[0]
+  if (!provider?.active) return 'diabaikan'
   const text = (subject ?? '').toLowerCase()
-  if (words(provider.rejectWords).some((w) => text.includes(w))) return 'diabaikan'
-  const accept = words(provider.acceptWords)
+  if (ruleWords(provider.rejectWords).some((w) => text.includes(w))) return 'diabaikan'
+  const accept = ruleWords(provider.acceptWords)
   if (accept.length > 0 && !accept.some((w) => text.includes(w))) return 'diabaikan'
   return 'baru'
 }
@@ -79,7 +83,9 @@ export function readProviderForm(body: Record<string, unknown>): {
   const errors: ProviderFormErrors = {}
   if (!values.nama) errors.nama = 'Isi nama penyedianya.'
   else if (values.nama.length > MAX_NAME) errors.nama = `Paling banyak ${MAX_NAME} huruf.`
-  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(values.domain) || values.domain.length > 253) {
+  // Tiap bagian domain diawali dan diakhiri huruf atau angka. Tanda hubung hanya boleh di tengah.
+  const label = '[a-z0-9]([a-z0-9-]*[a-z0-9])?'
+  if (!new RegExp(`^${label}(\\.${label})+$`).test(values.domain) || values.domain.length > 253) {
     errors.domain = 'Domain berbentuk seperti nama-bank.co.id: huruf, angka, tanda hubung, dan titik.'
   }
   if (values.kata_terima.length > MAX_WORDS) errors.kata_terima = `Paling banyak ${MAX_WORDS} huruf.`

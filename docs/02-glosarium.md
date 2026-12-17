@@ -68,7 +68,7 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **Cloudflare Access.** Gerbang login di depan aplikasi. Kamu login dengan email, Cloudflare yang memeriksa, aplikasimu tidak perlu kode auth.
 
-**OAuth dan scope.** Cara memberi sebuah aplikasi izin terbatas ke akunmu tanpa memberi password. Scope adalah daftar izinnya. Scope Gmail tergolong "restricted", salah satu alasan cara D ditolak.
+**OAuth dan scope.** Cara memberi sebuah aplikasi izin terbatas ke akunmu tanpa memberi password. Scope adalah daftar izinnya. Scope Gmail tergolong "restricted": aplikasi publik yang memintanya harus diperiksa Google dulu. Itu dulu salah satu alasan cara D ditolak. Pada 18 Desember 2026 pemilik memutuskan memakainya juga, untuk pemakaian pribadi yang dikecualikan dari pemeriksaan itu.
 
 **Pub/Sub.** Layanan antrean pesan Google. Dipakai Gmail API untuk push. Tidak kita pakai.
 
@@ -237,5 +237,3 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 **Prinsip Gestalt.** Kumpulan pengamatan tentang cara mata mengelompokkan benda. Dua yang dipakai di Wragad: kedekatan (yang berdekatan terbaca sebagai satu kelompok) dan bidang bersama (yang berada dalam satu bingkai atau latar terbaca sebagai satu kelompok).
 
 **Hierarki visual.** Urutan baca yang dibentuk ukuran, ketebalan, warna, dan letak. Di tiap layar Wragad urutannya: judul halaman, isi atau blok kosong, lalu satu tombol utama.
-
-**Scope OAuth.** Daftar izin yang diminta aplikasi saat orang login lewat Google. Izin membaca Gmail termasuk golongan terbatas, yang untuk aplikasi publik harus diperiksa Google dulu.

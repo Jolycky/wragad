@@ -102,7 +102,7 @@ Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `tran
 | `isi_teks`, `isi_html` | teks, boleh kosong | Dikosongkan kalau gabungannya di atas 1.000.000 karakter |
 | `header_json` | teks, boleh kosong | Dikosongkan kalau di atas 100.000 karakter |
 | `ukuran` | integer | Jumlah karakter isi |
-| `status` | teks, bawaan `baru` | Nilai lain dipakai mulai fase 2 |
+| `status` | teks, bawaan `baru` | `baru` atau `diabaikan`, ditentukan aturan penyedia saat email masuk. `terparse` dan `gagal` dipakai mulai ada pembaca isi email |
 
 **transaksi**
 

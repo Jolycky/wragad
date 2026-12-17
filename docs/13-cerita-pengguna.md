@@ -14,7 +14,7 @@ Status "Jalan" berarti ada uji otomatis yang membuktikannya. "Sebagian" berarti 
 | CP-02 | Mendapat transaksi tercatat sendiri dari email akun yang sudah login | Belum | Butuh tiga hal: cara membaca Gmail, pembaca isi email, dan layar Tinjau. Dua yang pertama menunggu keputusan di bawah |
 | CP-03 | Mengandalkan sistem untuk memilah email mana yang transaksi | Sebagian | Aturan pengirim dan subjek jalan (SP-01 sampai SP-05). Pengenal dari isi email belum ada |
 | CP-04 | Mencatat dari foto struk | Belum | Menunggu keputusan pembaca gambar |
-| CP-05 | Memakainya di berbagai perangkat | Sebagian | Tampilan diperiksa dari 320 sampai 1280 px. Aplikasinya masih hanya bisa dibuka dari komputer tempat ia jalan. Membukanya dari HP butuh login lebih dulu |
+| CP-05 | Memakainya di berbagai perangkat | Sebagian | Layar email diperiksa dari 320 sampai 1280 px. Layar transaksi, ringkasan, Sumber, dan Pengaturan baru diperiksa di 375 dan 1280 px. Aplikasinya masih hanya bisa dibuka dari komputer tempat ia jalan. Membukanya dari HP butuh login lebih dulu |
 | CP-06 | Memilih LLM yang dipakai, atau menyambungkan lewat MCP | Belum | Menunggu keputusan penyedia AI. Server MCP ada di PR berikutnya |
 | CP-07 | Mengatur email pengirim mana yang dibaca | Jalan | SP-01 sampai SP-09 |
 | CP-08 | Memakainya tanpa belajar dulu | Sebagian | Alurnya mengikuti pola di bagian rujukan. Uji lima detik pada pemilik belum dijalankan |
