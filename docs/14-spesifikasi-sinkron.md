@@ -18,21 +18,21 @@ Pemilik memilih dua jalan, OAuth dan IMAP (lihat [dokumen 13](13-cerita-pengguna
 
 | No | Syarat | Dibuktikan oleh |
 |---|---|---|
-| SK-01 | Kotak surat dibuka dalam mode baca saja (perintah `EXAMINE`), jadi server menolak perubahan apa pun | Dicoba dengan server IMAP tiruan, lihat bagian "Yang dicoba dengan tangan" |
-| SK-02 | Isi email diambil tanpa menandainya sudah dibaca (`BODY.PEEK[]`) | Sama dengan SK-01 |
-| SK-03 | Penarik tidak punya perintah menghapus, memindah, atau menandai email | Dibaca dari `src/imap.ts`: yang dipanggil hanya `list`, `search`, `fetch`, dan `fetchOne` |
+| SK-01 | Kotak surat dibuka dalam mode baca saja (perintah `EXAMINE`), jadi server menolak perubahan apa pun | WB-182 memeriksa `readOnly`. Perintah `EXAMINE` terlihat di server IMAP tiruan, lihat "Yang dicoba dengan tangan" |
+| SK-02 | Isi email diambil tanpa menandainya sudah dibaca (`BODY.PEEK[]`) | WB-182 memeriksa bahwa yang diminta adalah `source`. Perintah `BODY.PEEK[]` terlihat di server IMAP tiruan |
+| SK-03 | Penarik tidak punya perintah menghapus, memindah, atau menandai email | Dibaca dari `src/imap.ts`: selain menyambung, mengunci kotak surat, dan pamit, yang dipanggil hanya operasi baca, yaitu `list`, `search`, `fetch`, dan `fetchOne` |
 
 ### Apa yang ditarik
 
 | No | Syarat | Dibuktikan oleh |
 |---|---|---|
-| SK-10 | Yang diminta ke server hanya email dari domain penyedia yang aktif di halaman Sumber | WB-170 |
+| SK-10 | Yang diminta ke server hanya email dari domain penyedia yang aktif di halaman Sumber. Pencarian di server mencocokkan potongan teks, jadi hasilnya disaring lagi: hanya alamat dengan domain itu atau subdomainnya yang diunduh | WB-170, WB-182 |
 | SK-11 | Tanpa penyedia yang aktif, sambungan tidak dibuka sama sekali | WB-172 |
 | SK-12 | Email dicari paling jauh `SYNC_SINCE_DAYS` hari ke belakang, bawaan 30 | WB-170 |
-| SK-13 | Email yang sudah tersimpan tidak diunduh lagi. Pengenalnya `Message-ID` | WB-171 |
-| SK-14 | Email tanpa `Message-ID` diberi sidik jari dari isinya, jadi tetap tidak tergandakan | WB-177 |
+| SK-13 | Email yang sudah tersimpan tidak diunduh lagi. Pengenalnya `Message-ID`. Email tanpa `Message-ID` diunduh lagi tiap penarikan, karena baru bisa dikenali setelah isinya dibaca | WB-171 |
+| SK-14 | Email tanpa `Message-ID` diberi sidik jari dari isinya, jadi tetap tidak tergandakan. Pengecualian: yang juga di atas 5 MB tidak diunduh, jadi pengenalnya pengirim dan waktu terima. Dua email besar tanpa `Message-ID` dari pengirim yang sama pada detik yang sama akan dianggap satu | WB-177, WB-173 |
 | SK-15 | Email di atas 5 MB tidak diunduh. Yang disimpan hanya pengirim dan subjeknya | WB-173 |
-| SK-16 | Satu penarikan mengunduh paling banyak 100 email, yang terbaru dulu. Sisanya ditarik berikutnya | WB-174 |
+| SK-16 | Satu penarikan memproses paling banyak 100 email baru, yang terbaru dulu, termasuk yang terlalu besar. Sisanya ditarik berikutnya | WB-174 |
 | SK-17 | Waktu masuk yang disimpan adalah waktu Gmail menerima email itu, bukan waktu ditarik | WB-170 |
 | SK-18 | Email yang ditarik melewati aturan penyedia yang sama dengan pintu lain | WB-170 |
 | SK-19 | Di Gmail yang dibuka adalah folder Semua Email, supaya email yang sudah diarsipkan atau diberi label ikut terbaca. Server tanpa folder itu memakai INBOX | Dicoba dengan server IMAP tiruan |
@@ -42,7 +42,7 @@ Pemilik memilih dua jalan, OAuth dan IMAP (lihat [dokumen 13](13-cerita-pengguna
 | No | Syarat | Dibuktikan oleh |
 |---|---|---|
 | SK-20 | Penarik hanya jalan kalau `GMAIL_USER` dan `GMAIL_APP_PASSWORD` diisi | WB-178, BB-28 |
-| SK-21 | Otomatis sekali saat aplikasi mulai, lalu tiap `SYNC_INTERVAL_MINUTES` menit, bawaan 15. Nilai 0 berarti hanya lewat tombol | Dibaca dari `src/node.ts`, belum diuji otomatis |
+| SK-21 | Otomatis sekali saat aplikasi mulai, lalu tiap `SYNC_INTERVAL_MINUTES` menit, bawaan 15, paling lama 1440. Nilai 0 berarti hanya lewat tombol. Nilai yang bukan angka diganti bawaannya | Dibaca dari `src/node.ts`, dan dicoba dengan tangan memakai nilai `abc`. Belum diuji otomatis |
 | SK-22 | Tombol "Tarik email sekarang" di halaman Email masuk menjalankan satu penarikan lalu kembali ke daftar | WB-179 |
 | SK-23 | Hanya satu penarikan dalam satu waktu. Penarikan otomatis dan tombol tidak saling menabrak | WB-176 |
 | SK-24 | Tombol dijaga pemeriksaan asal yang sama dengan formulir lain | WB-179 |
@@ -52,11 +52,12 @@ Pemilik memilih dua jalan, OAuth dan IMAP (lihat [dokumen 13](13-cerita-pengguna
 | No | Syarat | Dibuktikan oleh |
 |---|---|---|
 | SK-30 | Halaman Email masuk menulis kapan terakhir ditarik dan hasilnya: berapa baru, berapa sudah ada | WB-179 |
-| SK-31 | Penarikan yang gagal tampil dengan warna aksen, menyebut jenis penyebabnya dan apa yang harus dilakukan | WB-175, dilihat di browser |
+| SK-31 | Penarikan yang gagal tampil dengan warna aksen, menyebut jenis penyebabnya dan apa yang harus dilakukan. Login ditolak, sambungan gagal atau putus, dan pencarian ditolak server dibedakan dari kotak surat yang kosong | WB-175, WB-183, dilihat di browser |
 | SK-32 | Pesan asli dari server hanya masuk log aplikasi. Tidak disimpan di database dan tidak tampil di halaman | WB-175 |
 | SK-33 | Tanpa penarik tidak ada tombol, dan keadaan kosong menyebut apa yang perlu diisi | WB-31, WB-178 |
 | SK-34 | Saat daftar masih kosong, menarik email adalah satu-satunya tombol utama. Setelah ada isi, tombolnya menjadi tombol kedua | WB-179 |
-| SK-35 | Catatan penarikan yang rusak tidak merusak halaman | WB-180 |
+| SK-35 | Catatan penarikan yang rusak atau bentuknya salah tidak merusak halaman | WB-180 |
+| SK-36 | Gagal menutup sambungan tidak menggantikan hasil penarikan yang sudah tersimpan | WB-181 |
 
 ### Rahasia
 
@@ -66,7 +67,7 @@ Pemilik memilih dua jalan, OAuth dan IMAP (lihat [dokumen 13](13-cerita-pengguna
 
 ## Yang dicoba dengan tangan
 
-`src/imap.ts` tidak punya uji otomatis, karena butuh server surat. Ia dicoba terhadap server IMAP tiruan di komputer ini, dengan sertifikat buatan sendiri. Perintah yang diterima server itu dari penarik:
+Uji otomatis untuk `src/imap.ts` memakai klien tiruan (WB-182, WB-183), jadi yang terbukti di sana adalah panggilan ke pustaka, bukan percakapan dengan server. Untuk itu ia dicoba terhadap server IMAP tiruan di komputer ini, dengan sertifikat buatan sendiri. Perintah yang diterima server itu dari penarik:
 
 ```
 LOGIN

@@ -132,7 +132,6 @@ details > dl, details > pre { margin-top: 0.5rem; }
 .kabar + .ringkas { margin-top: 1rem; }
 .kabar.gagal { border-color: var(--aksen-batas); background: var(--aksen-latar); box-shadow: none; }
 .kabar.gagal p { color: var(--aksen); }
-.kabar a { color: inherit; }
 form.isian { display: grid; gap: 1.5rem; max-width: 30rem; margin-top: 1.5rem; }
 form.isian.kartu { padding: 1.25rem 1rem; overflow: visible; }
 .isian .aksi { margin-top: 0; }
@@ -314,7 +313,7 @@ export function EmptyState(props: {
 const SYNC_FAILURES = {
   login: 'Gmail menolak login. Periksa GMAIL_USER dan GMAIL_APP_PASSWORD di berkas .env, lalu jalankan ulang aplikasi.',
   koneksi: 'Server email tidak bisa dihubungi. Periksa sambungan internet, lalu tarik lagi.',
-  lain: 'Penyebabnya tercatat di log aplikasi.',
+  lain: 'Penyebabnya tercatat di log aplikasi. Periksa log itu, lalu tarik lagi.',
 }
 
 export type SyncView = { enabled: boolean; last: SyncResult | null }
@@ -333,7 +332,7 @@ function SyncBox(props: { sync: SyncView; primary: boolean }) {
       {last?.ok && (
         <p>
           Terakhir ditarik {when}: {last.added} email baru, {last.known} sudah ada.
-          {last.headerOnly > 0 && ` ${last.headerOnly} terlalu besar, jadi hanya pengirim dan subjeknya yang disimpan.`}
+          {last.headerOnly > 0 && ` ${last.headerOnly} email terlalu besar, jadi hanya pengirim dan subjeknya yang disimpan.`}
           {last.more && ' Masih ada email lama yang belum ditarik. Tarik lagi untuk melanjutkan.'}
         </p>
       )}

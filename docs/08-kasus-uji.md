@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 150 uji, 150 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, dan pintu MCP ditambahkan.
+18 Desember 2026: 153 uji, 153 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, pintu MCP, dan penarik Gmail ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -50,7 +50,7 @@ Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, 
 - **Docker**: image, `compose.yaml`, dan `compose.pantau.yaml` diuji dengan tangan, belum otomatis.
 - **Tampilan**: tidak ada uji otomatis di browser. Yang diperiksa uji hanya isi HTML. Lebar layar, tema, dan keyboard diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
 - **Pintu MCP**: diuji dengan JSON-RPC langsung dan sekali dengan klien dari SDK MCP. Belum dicoba dengan klien sungguhan seperti Claude Desktop. Penolakan token yang lebih pendek dari 32 huruf ada di `src/node.ts` dan hanya dicoba dengan tangan. Image Docker dengan dependensi baru belum dibangun.
-- **Sesi IMAP** (`src/imap.ts`): tidak punya uji otomatis, karena butuh server surat. Dicoba dengan tangan terhadap server IMAP tiruan, belum terhadap Gmail. Rinciannya di `14-spesifikasi-sinkron.md`. Penarikan otomatis tiap beberapa menit di `src/node.ts` juga belum diuji.
+- **Sesi IMAP** (`src/imap.ts`): uji otomatisnya memakai klien tiruan, jadi percakapan dengan server surat tidak ikut teruji. Itu dicoba dengan tangan terhadap server IMAP tiruan, belum terhadap Gmail. Rinciannya di `14-spesifikasi-sinkron.md`. Penarikan otomatis tiap beberapa menit di `src/node.ts` juga belum diuji.
 - **Beban**: tidak ada uji banyak permintaan sekaligus.
 
 ## Daftar kasus
@@ -211,7 +211,7 @@ Berkas: `test/wb-mcp.test.js`. Menguji `src/mcp.ts` dan rute `/mcp` di `src/app.
 
 ### White box: menarik email dari Gmail
 
-Berkas: `test/wb-sinkron.test.js`. Menguji `src/sync.ts` dengan kotak surat tiruan, dan tombol tarik di halaman Email masuk.
+Berkas: `test/wb-sinkron.test.js`. Menguji `src/sync.ts` dengan kotak surat tiruan, tombol tarik di halaman Email masuk, dan `src/imap.ts` dengan klien IMAP tiruan.
 
 | No | Yang diperiksa |
 |---|---|
@@ -226,6 +226,9 @@ Berkas: `test/wb-sinkron.test.js`. Menguji `src/sync.ts` dengan kotak surat tiru
 | WB-178 | Tanpa penarik tidak ada tombol dan alamat /sinkron tidak ada |
 | WB-179 | Tombol tarik menjalankan penarikan, kembali ke daftar, dan hasilnya tertulis di sana |
 | WB-180 | Catatan penarikan yang rusak dianggap belum pernah menarik |
+| WB-181 | Gagal menutup sambungan tidak menggantikan hasil penarikan |
+| WB-182 | Sesi IMAP membuka kotak surat baca saja, di folder Semua Email kalau ada |
+| WB-183 | Sesi IMAP membedakan login ditolak, sambungan gagal, pencarian ditolak, dan sambungan putus |
 
 ### Black box: server sungguhan lewat HTTP
 

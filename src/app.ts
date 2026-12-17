@@ -96,7 +96,9 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
 
   app.get('/', async (c) => {
     const { store, sync } = deps(c.env)
-    return c.html(listPage(await store.listEmails(), { enabled: sync !== undefined, last: await readLastSync(store) }))
+    // Tanpa penarik (misalnya di Cloudflare) kabarnya tidak tampil, jadi tidak perlu dibaca.
+    const last = sync ? await readLastSync(store) : null
+    return c.html(listPage(await store.listEmails(), { enabled: sync !== undefined, last }))
   })
 
   // Tombol "Tarik email sekarang". Hasilnya disimpan penarik, lalu halaman daftar menampilkannya.

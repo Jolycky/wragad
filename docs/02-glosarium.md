@@ -32,7 +32,7 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **IMAP.** Protokol untuk membaca kotak surat. Di jalur Docker, Wragad memakainya untuk menarik email dari Gmail tiap beberapa menit (polling). Dua perintahnya yang penting di sini: `EXAMINE` membuka kotak surat dalam mode baca saja, dan `BODY.PEEK[]` mengambil isi email tanpa menandainya sudah dibaca.
 
-**Amplop email (envelope).** Keterangan singkat satu email yang bisa diminta tanpa isinya: pengirim, subjek, `Message-ID`, waktu, dan ukuran. Penarik membaca amplop dulu untuk memilih email mana yang belum tersimpan, baru mengunduh isinya.
+**Ringkasan email (`ENVELOPE` di IMAP).** Kepala email yang bisa diminta tanpa isinya: pengirim, subjek, dan `Message-ID`. Penarik memintanya bersama waktu terima (`INTERNALDATE`) dan ukuran (`RFC822.SIZE`), memilih email mana yang belum tersimpan, baru mengunduh isinya. Ini berbeda dari amplop SMTP, yaitu pengirim di tingkat pengiriman yang disimpan di kolom `pengirim_amplop`.
 
 **MX record.** Catatan DNS yang bilang "email untuk domain ini dikirim ke server itu". Mengaktifkan Email Routing berarti mengarahkan MX domainmu ke Cloudflare.
 

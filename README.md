@@ -89,6 +89,8 @@ docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 
 ### Menarik email dari Gmail
 
+Bagian ini berlaku untuk jalur Docker dan Node. Di Cloudflare tidak ada penarik, karena email datang lewat Email Routing.
+
 Wragad membaca kotak suratmu lewat IMAP dalam mode baca saja. Ia tidak menghapus, tidak memindah, dan tidak menandai email sudah dibaca. Yang diminta ke Gmail hanya email dari penyedia yang aktif di halaman Sumber.
 
 1. Nyalakan verifikasi dua langkah di akun Google-mu, kalau belum.
@@ -100,7 +102,7 @@ GMAIL_USER=alamat-gmail-mu
 GMAIL_APP_PASSWORD=enam belas huruf dari langkah 2
 ```
 
-Setelah itu email ditarik saat aplikasi mulai, lalu tiap 15 menit. Di halaman Email masuk ada tombol "Tarik email sekarang" dan kabar penarikan terakhir. Jedanya diatur lewat `SYNC_INTERVAL_MINUTES` (0 berarti hanya lewat tombol), dan seberapa jauh ke belakang lewat `SYNC_SINCE_DAYS` (bawaan 30).
+Setelah itu email ditarik saat aplikasi mulai, lalu berulang dengan jeda `SYNC_INTERVAL_MINUTES` menit (bawaan 15, paling lama 1440, 0 berarti hanya lewat tombol). Seberapa jauh ke belakang email dicari diatur lewat `SYNC_SINCE_DAYS` (bawaan 30). Di halaman Email masuk ada tombol "Tarik email sekarang" dan kabar penarikan terakhir.
 
 Tiga hal yang perlu kamu tahu:
 

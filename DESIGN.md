@@ -56,7 +56,7 @@ Semua rasio diukur dengan `contrast-check.py` dari skill antislop-human, bukan d
 | `--batas` di `--kanvas` | 3,40 | 5,46 | 3 |
 | `--aksen-batas` di `--aksen-latar` | 4,32 | 5,37 | 3 |
 
-**Aksen: oranye tua.** Dipakai untuk satu hal saja: yang butuh tindakan pemilik. Sekarang itu berarti email berstatus gagal dan halaman error 500. Oranye terbaca sebagai "perhatikan ini" tanpa terasa seperti alarm. Tautan dan fokus sengaja tidak memakainya, supaya saat aksen muncul, ia berarti sesuatu.
+**Aksen: oranye tua.** Dipakai untuk satu hal saja: yang butuh tindakan pemilik. Sekarang itu berarti email berstatus gagal, penarikan Gmail yang gagal, dan halaman error 500. Oranye terbaca sebagai "perhatikan ini" tanpa terasa seperti alarm. Tautan dan fokus sengaja tidak memakainya, supaya saat aksen muncul, ia berarti sesuatu.
 
 Netralnya condong hangat, bukan abu-abu murni, supaya halaman putih tidak terasa seperti formulir kosong.
 
@@ -128,8 +128,8 @@ Navigasi adalah bilah atas. Ini ditinjau lagi pada 18 Desember 2026 saat menunya
 - **Isian** setinggi minimal 44 px, berbingkai `--batas`, dengan label yang selalu terlihat di atasnya. Petunjuk di bawah label, pesan salah di bawah petunjuk.
 - **Pesan salah** berupa teks yang diawali "Perlu diperbaiki:", berwarna `--aksen`, dan isiannya berbingkai lebih tebal. Artinya tidak dibawa warna saja.
 - **Jumlah uang** rata kanan dengan angka tabular. Arahnya dibawa tanda minus atau plus dan teks untuk pembaca layar, tanpa warna.
-- **Pemberitahuan** setelah menyimpan atau menghapus berlatar `--bg` dengan bayangan, seperti kartu kecil.
-- **Kabar penarikan** di halaman Email masuk selalu ada selama penarik diatur: kapan terakhir ditarik, hasilnya, dan tombol tarik. Garisnya setenang kartu. Kalau penarikan gagal, kabar itu memakai warna aksen, karena butuh tindakan. Saat daftar kosong tombol tariknya menjadi tombol utama halaman, dan blok kosong tidak membawa tombol sendiri. Setelah menghapus, tombol Urungkan ada di dalamnya.
+- **Pemberitahuan** setelah menyimpan atau menghapus berlatar `--bg` dengan bayangan, seperti kartu kecil. Setelah menghapus, tombol Urungkan ada di dalamnya.
+- **Kabar penarikan** di halaman Email masuk selalu ada selama penarik diatur: kapan terakhir ditarik, hasilnya, dan tombol tarik. Garisnya setenang kartu. Kalau penarikan gagal, kabar itu memakai warna aksen, karena butuh tindakan. Saat daftar kosong tombol tariknya menjadi tombol utama halaman, dan blok kosong tidak membawa tombol sendiri.
 
 ## Keadaan kosong
 

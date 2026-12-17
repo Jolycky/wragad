@@ -16,11 +16,11 @@ Status "Jalan" berarti ada uji otomatis yang membuktikannya. "Sebagian" berarti 
 | CP-04 | Mencatat dari foto struk | Belum | Menunggu keputusan pembaca gambar |
 | CP-05 | Memakainya di berbagai perangkat | Sebagian | Layar email diperiksa dari 320 sampai 1280 px. Layar transaksi, ringkasan, Sumber, dan Pengaturan baru diperiksa di 375 dan 1280 px. Aplikasinya masih hanya bisa dibuka dari komputer tempat ia jalan. Membukanya dari HP butuh login lebih dulu |
 | CP-06 | Memilih LLM yang dipakai, atau menyambungkan lewat MCP | Sebagian | Lewat MCP jalan untuk klien yang berbicara MCP lewat HTTP dengan header Bearer (WB-161 sampai WB-164). Baru dicoba dengan klien dari SDK MCP, belum dengan Claude Desktop atau klien lain. Isi email yang dibaca klien ikut terkirim ke penyedia model klien itu. Lapisan penyedia AI di dalam Wragad sendiri belum ada |
-| CP-07 | Mengatur email pengirim mana yang dibaca | Jalan | SP-01 sampai SP-09. Aturan yang sama menentukan email mana yang diminta ke Gmail (SK-10) |
+| CP-07 | Mengatur email pengirim mana yang dibaca | Jalan | SP-01 sampai SP-09. Domain penyedia yang aktif juga menentukan email mana yang diminta ke Gmail (SK-10). Kata kunci subjek baru berlaku setelah email diunduh |
 | CP-08 | Memakainya tanpa belajar dulu | Sebagian | Alurnya mengikuti pola di bagian rujukan. Uji lima detik pada pemilik belum dijalankan |
 | CP-09 | Menyimpan data secara persisten | Jalan | BB-23, BB-26 |
 | CP-10 | Menekan tombol untuk menyinkronkan email sekarang juga | Jalan | SK-22, SK-23, SK-30 di [dokumen 14](14-spesifikasi-sinkron.md). Tombolnya menarik email, belum mencatat transaksi |
-| CP-11 | Menyinkronkan dan membaca transaksi lewat MCP | Sebagian | Membaca email yang sudah masuk dan mencatatnya jalan (WB-160 sampai WB-167). Email yang dicatat ditandai terbaca dan tidak bisa dicatat dua kali. Menarik email baru dari Gmail lewat MCP belum ada, karena penariknya belum dibuat |
+| CP-11 | Menyinkronkan dan membaca transaksi lewat MCP | Sebagian | Membaca email yang sudah masuk dan mencatatnya jalan (WB-160 sampai WB-167). Email yang dicatat ditandai terbaca dan tidak bisa dicatat dua kali. Menarik email baru dari Gmail lewat MCP belum ada: penariknya sudah ada, tetapi belum dibuka sebagai alat MCP |
 | CP-12 | Mengandalkan model pembelajaran mesin untuk mengenali email transaksi, dengan notebook yang bisa dijalankan ulang | Belum | Sudah diputuskan: notebook dan skrip ekspor, dijalankan pemilik pada emailnya sendiri. Belum ditulis |
 | CP-13 | Memasangnya untuk diri sendiri walaupun bukan pemilik proyek | Sebagian | Jalan dengan satu perintah Docker, satu pemakai per pemasangan (sudah diputuskan). Yang belum: panduan memasang bagi orang lain, termasuk membuat OAuth client sendiri |
 
@@ -64,7 +64,7 @@ Pola yang dipakai kebanyakan aplikasi pencatat keuangan, dan sikap Wragad terhad
 | Empat sampai enam bagian utama: beranda atau ringkasan, daftar transaksi, pengaturan | Bankless Budget, FinArt, YNAB | Diikuti. Lima menu |
 | Kategori disarankan sistem, lalu dibetulkan di transaksinya | Bankless Budget, FinArt | Direncanakan bersama pembaca email |
 | Hasil impor tetap bisa diubah | Bankless Budget, FinArt, [Equilibrio](https://workspace.google.com/marketplace/app/equilibrio/1022979622650) | Diikuti. Formulir ubah sama untuk semua sumber |
-| Impor melaporkan jumlahnya, misalnya berapa email dibaca dan berapa transaksi ditambah | Bankless Budget, [YNAB](https://support.ynab.com/en_us/linked-accounts-in-ynab-B1991f2Cc) | Direncanakan untuk tombol sinkron (CP-10) |
+| Impor melaporkan jumlahnya, misalnya berapa email dibaca dan berapa transaksi ditambah | Bankless Budget, [YNAB](https://support.ynab.com/en_us/linked-accounts-in-ynab-B1991f2Cc) | Jalan di tombol tarik: berapa email baru dan berapa yang sudah ada (SK-30). Jumlah transaksi belum, karena pembaca isi belum ada |
 | Antrean konfirmasi sebelum transaksi dihitung | Hanya YNAB dan Equilibrio | Dipakai sebagian: hanya untuk hasil baca yang meragukan (status `perlu_ditinjau`) |
 | Foto struk sebagai jalan masuk kedua | Money Lover, Finma | Direncanakan (CP-04) |
 

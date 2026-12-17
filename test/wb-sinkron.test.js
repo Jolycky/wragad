@@ -1,9 +1,10 @@
-// White box: penarik email (src/sync.ts) dengan sesi surat tiruan, dan tombol tarik di halaman Email masuk.
-// Sesi IMAP yang sungguhan (src/imap.ts) tidak diuji di sini, karena butuh server surat.
+// White box: penarik email (src/sync.ts) dengan sesi surat tiruan, tombol tarik di halaman Email masuk,
+// dan sesi IMAP (src/imap.ts) dengan klien tiruan. Jawaban server surat yang sungguhan tidak diuji di sini.
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { createApp } from '../dist/app.js'
+import { openImap } from '../dist/imap.js'
 import { loadProviders } from '../dist/providers.js'
 import { sqliteStore } from '../dist/store-sqlite.js'
 import { createSync, MAX_PER_PULL, readLastSync, SyncError } from '../dist/sync.js'
@@ -44,6 +45,7 @@ function mailbox(messages, fail = {}) {
       },
       async close() {
         log.closed++
+        if (fail.close) throw fail.close
       },
     }
   }
@@ -71,10 +73,14 @@ function page(store, sync) {
 test('WB-170 penarikan menyimpan email baru dengan waktu dari kotak surat, dan hanya meminta penyedia yang aktif', async () => {
   const { store, sync, log } = await setup([
     message(),
-    message({ uid: 2, id: '<m2@lain.test>', address: 'promo@lain.test', receivedAt: '2026-01-29T01:00:00.000Z' }),
+    message({ uid: 2, id: '<m2@mail.bank.test>', address: 'info@mail.bank.test', subject: '[UJI] Subdomain', receivedAt: '2026-01-29T01:00:00.000Z' }),
+    // Pencarian di server mencocokkan potongan teks. Dua ini ikut ditemukan, tetapi bukan dari penyedia.
+    message({ uid: 3, id: '<m3@bankbank.test>', address: 'promo@bankbank.test' }),
+    message({ uid: 4, id: '<m4@lain.test>', address: null }),
   ])
   const result = await sync()
   assert.deepEqual(result, { ok: true, at: NOW.toISOString(), added: 2, known: 0, headerOnly: 0, more: false })
+  assert.deepEqual(log.fetched, [1, 2], 'email dari domain yang hanya mirip tidak diunduh')
 
   assert.deepEqual(log.listed[0].domains, ['bank.test'], 'penyedia yang mati tidak diminta')
   assert.equal(log.listed[0].since.getTime(), NOW.getTime() - 30 * DAY_MS)
@@ -83,8 +89,7 @@ test('WB-170 penarikan menyimpan email baru dengan waktu dari kotak surat, dan h
   const emails = await store.listEmails()
   assert.deepEqual(emails.map((e) => [e.messageId, e.receivedAt, e.status, e.text.trim()]), [
     ['<m1@bank.test>', '2026-01-30T01:00:00.000Z', 'baru', '[UJI] isi email'],
-    // Sesi yang mengembalikan email di luar permintaan tetap disaring aturan penyedia.
-    ['<m2@lain.test>', '2026-01-29T01:00:00.000Z', 'diabaikan', '[UJI] isi email'],
+    ['<m2@mail.bank.test>', '2026-01-29T01:00:00.000Z', 'baru', '[UJI] isi email'],
   ])
   assert.deepEqual(await readLastSync(store), result)
 })
@@ -114,6 +119,12 @@ test('WB-173 email di atas 5 MB tidak diunduh, hanya pengirim dan subjeknya yang
   const [email] = await store.listEmails()
   assert.deepEqual([email.sender, email.subject, email.text, email.html], ['info@bank.test', '[UJI] Transaksi', null, null])
   assert.deepEqual([(await sync()).headerOnly, (await store.listEmails()).length], [0, 1], 'tidak tercatat dua kali')
+
+  // Tanpa Message-ID dan terlalu besar: pengenalnya pengirim dan waktu terima, dan tetap tidak tergandakan.
+  const noId = await setup([message({ id: null, size: 5_000_001 })])
+  await noId.sync()
+  await noId.sync()
+  assert.deepEqual((await noId.store.listEmails()).map((e) => e.messageId), ['tanpa-id:info@bank.test:2026-01-30T01:00:00.000Z'])
 })
 
 test('WB-174 satu penarikan dibatasi, yang terbaru dulu, sisanya ditarik berikutnya', async () => {
@@ -130,6 +141,11 @@ test('WB-174 satu penarikan dibatasi, yang terbaru dulu, sisanya ditarik berikut
   const second = await sync()
   assert.deepEqual([second.added, second.known, second.more], [3, MAX_PER_PULL, false])
   assert.equal((await store.listEmails(500)).length, MAX_PER_PULL + 3)
+
+  // Email yang terlalu besar ikut dihitung ke batas, walau isinya tidak diunduh.
+  const big = await setup(many.map((m) => ({ ...m, size: 5_000_001 })))
+  const capped = await big.sync()
+  assert.deepEqual([capped.headerOnly, capped.more], [MAX_PER_PULL, true])
 })
 
 test('WB-175 kegagalan dicatat dengan jenisnya, masuk log, dan tampil di halaman tanpa pesan aslinya', async (t) => {
@@ -143,6 +159,7 @@ test('WB-175 kegagalan dicatat dengan jenisnya, masuk log, dan tampil di halaman
   const html = await (await page(login.store, login.sync).get('/')).text()
   assert.match(html, /<div class="kabar tarik gagal" role="status">/)
   assert.match(html, /gagal\. Gmail menolak login\. Periksa GMAIL_USER dan GMAIL_APP_PASSWORD/)
+  assert.doesNotMatch(html, /undefined/)
   assert.match(html, /Coba tarik lagi/)
   assert.doesNotMatch(html, /rincian-dari-server/)
   assert.doesNotMatch(await login.store.getSetting('sinkron_terakhir'), /rincian-dari-server/)
@@ -151,6 +168,7 @@ test('WB-175 kegagalan dicatat dengan jenisnya, masuk log, dan tampil di halaman
   const broken = await setup([message()], { fetch: new Error('putus') })
   assert.equal((await broken.sync()).reason, 'lain')
   assert.equal(broken.log.closed, 1)
+  assert.match(await (await page(broken.store, broken.sync).get('/')).text(), /tercatat di log aplikasi\. Periksa log itu, lalu tarik lagi\./)
   assert.equal((await setup([message()], { open: new SyncError('koneksi', 'x') }).then((s) => s.sync())).reason, 'koneksi')
 })
 
@@ -210,4 +228,101 @@ test('WB-180 catatan penarikan yang rusak dianggap belum pernah menarik', async 
     assert.equal(await readLastSync(store), null, broken)
   }
   assert.match(await (await page(store, sync).get('/')).text(), /belum pernah ditarik/)
+})
+
+test('WB-181 gagal menutup sambungan tidak menggantikan hasil penarikan', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {})
+  const { store, sync } = await setup([message()], { close: new Error('putus saat pamit') })
+  const result = await sync()
+  assert.deepEqual([result.ok, result.added], [true, 1])
+  assert.equal((await store.listEmails()).length, 1)
+  assert.match(String(logged.mock.calls[0].arguments[0]), /tidak tertutup rapi/)
+})
+
+// Klien IMAP tiruan dengan bentuk yang dipakai src/imap.ts. Mencatat tiap panggilan.
+function imapClient(over = {}) {
+  const calls = []
+  const client = {
+    usable: true,
+    on() {},
+    async connect() {
+      if (over.connect) throw over.connect
+    },
+    async list() {
+      return over.boxes ?? [{ path: 'INBOX' }, { path: '[Gmail]/Semua Email', specialUse: '\\All' }]
+    },
+    async getMailboxLock(path, options) {
+      calls.push(['lock', path, options])
+      return { path, release: () => calls.push(['release']) }
+    },
+    async search(query, options) {
+      calls.push(['search', query, options])
+      return 'search' in over ? over.search : [11]
+    },
+    async *fetch(range, query, options) {
+      calls.push(['fetch', range, query, options])
+      yield {
+        uid: 11, size: 10, internalDate: new Date('2026-01-30T01:00:00.000Z'),
+        envelope: { messageId: '<m1@bank.test>', subject: '[UJI] Transaksi', from: [{ address: 'info@bank.test' }] },
+      }
+    },
+    async fetchOne(uid, query, options) {
+      calls.push(['fetchOne', uid, query, options])
+      if (over.fetchOne) {
+        client.usable = false
+        throw over.fetchOne
+      }
+      return { uid, source: Buffer.from('[UJI] mentah') }
+    },
+    async logout() {
+      calls.push(['logout'])
+    },
+    close: () => calls.push(['close']),
+  }
+  return { client, calls }
+}
+const IMAP = { host: 'surat.test', port: 993, user: 'uji@contoh.test', password: 'kunci-uji' }
+
+test('WB-182 sesi IMAP membuka kotak surat baca saja, di folder Semua Email kalau ada', async () => {
+  const { client, calls } = imapClient()
+  let options
+  const session = await openImap(IMAP, (o) => {
+    options = o
+    return client
+  })
+  assert.deepEqual([options.host, options.port, options.secure, options.logger], ['surat.test', 993, true, false])
+  assert.deepEqual(calls[0], ['lock', '[Gmail]/Semua Email', { readOnly: true }])
+
+  const since = new Date('2026-01-01T00:00:00.000Z')
+  assert.deepEqual(await session.list(['bank.test', 'dompet.test'], since), [
+    { uid: 11, messageId: '<m1@bank.test>', from: 'info@bank.test', subject: '[UJI] Transaksi', receivedAt: '2026-01-30T01:00:00.000Z', size: 10 },
+  ])
+  assert.deepEqual(calls[1], ['search', { since, or: [{ from: 'bank.test' }, { from: 'dompet.test' }] }, { uid: true }])
+  assert.deepEqual(calls[2], ['fetch', [11], { uid: true, envelope: true, internalDate: true, size: true }, { uid: true }])
+
+  assert.equal(Buffer.from(await session.fetchRaw(11)).toString(), '[UJI] mentah')
+  assert.deepEqual(calls[3], ['fetchOne', 11, { source: true }, { uid: true }])
+
+  await session.close()
+  assert.deepEqual(calls.slice(4), [['release'], ['logout']])
+  // Server tanpa folder Semua Email memakai INBOX, tetap baca saja.
+  const plain = imapClient({ boxes: [{ path: 'INBOX' }] })
+  await openImap(IMAP, () => plain.client)
+  assert.deepEqual(plain.calls[0], ['lock', 'INBOX', { readOnly: true }])
+})
+
+test('WB-183 sesi IMAP membedakan login ditolak, sambungan gagal, pencarian ditolak, dan sambungan putus', async () => {
+  const reasonOf = (work) => work.then(() => 'berhasil', (err) => (err instanceof SyncError ? err.reason : `lain: ${err.message}`))
+  const denied = Object.assign(new Error('Invalid credentials'), { authenticationFailed: true })
+  assert.equal(await reasonOf(openImap(IMAP, () => imapClient({ connect: denied }).client)), 'login')
+  assert.equal(await reasonOf(openImap(IMAP, () => imapClient({ connect: new Error('ECONNREFUSED') }).client)), 'koneksi')
+
+  // Pencarian yang ditolak server bukan kotak surat kosong.
+  const refused = await openImap(IMAP, () => imapClient({ search: false }).client)
+  assert.equal(await reasonOf(refused.list(['bank.test'], new Date())), 'lain: Server surat menolak pencarian email')
+  const empty = await openImap(IMAP, () => imapClient({ search: [] }).client)
+  assert.deepEqual(await empty.list(['bank.test'], new Date()), [])
+
+  const dropped = await openImap(IMAP, () => imapClient({ fetchOne: new Error('socket hang up') }).client)
+  assert.equal(await reasonOf(dropped.fetchRaw(11)), 'koneksi')
 })

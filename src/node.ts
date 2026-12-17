@@ -33,7 +33,10 @@ function numberFrom(value: string | undefined, fallback: number, min: number): n
 const imapPort = numberFrom(process.env.IMAP_PORT, 993, 1)
 // Seberapa jauh ke belakang email dicari, dan jeda penarikan otomatis. Jeda 0 berarti hanya lewat tombol.
 const syncSinceDays = numberFrom(process.env.SYNC_SINCE_DAYS, 30, 1)
-const syncIntervalMinutes = numberFrom(process.env.SYNC_INTERVAL_MINUTES, 15, 0)
+// Paling lama sehari. Pewaktu Node hanya menampung sekitar 24 hari dalam milidetik, dan di atas itu
+// ia diam-diam menjadi 1 milidetik.
+const MAX_INTERVAL_MINUTES = 1440
+const syncIntervalMinutes = Math.min(numberFrom(process.env.SYNC_INTERVAL_MINUTES, 15, 0), MAX_INTERVAL_MINUTES)
 // Nama host yang diterima. Tambah lewat ALLOWED_HOSTS kalau aplikasi dibuka dengan nama lain.
 const allowedHosts = [
   'localhost',
