@@ -102,7 +102,7 @@ GMAIL_USER=alamat-gmail-mu
 GMAIL_APP_PASSWORD=enam belas huruf dari langkah 2
 ```
 
-Setelah itu email ditarik saat aplikasi mulai, lalu berulang dengan jeda `SYNC_INTERVAL_MINUTES` menit (bawaan 15, paling lama 1440, 0 berarti hanya lewat tombol). Seberapa jauh ke belakang email dicari diatur lewat `SYNC_SINCE_DAYS` (bawaan 30). Di halaman Email masuk ada tombol "Tarik email sekarang" dan kabar penarikan terakhir.
+Setelah itu email ditarik saat aplikasi mulai, lalu berulang dengan jeda `SYNC_INTERVAL_MINUTES` menit (bawaan 15, paling lama 1440). Kalau nilainya 0, tidak ada penarikan otomatis sama sekali, termasuk saat mulai: email hanya ditarik lewat tombol. Seberapa jauh ke belakang email dicari diatur lewat `SYNC_SINCE_DAYS` (bawaan 30). Di halaman Email masuk ada tombol "Tarik email sekarang" dan kabar penarikan terakhir.
 
 Tiga hal yang perlu kamu tahu:
 
