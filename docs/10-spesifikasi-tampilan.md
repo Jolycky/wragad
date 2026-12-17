@@ -46,20 +46,20 @@ Pemilik bisa tahu dalam lima detik, di HP, apakah ada email yang perlu perhatian
 |---|---|---|
 | TP-20 | Di atas: subjek, lencana status, pengirim, waktu diterima | WB-84 |
 | TP-21 | Message-ID, pengirim dari server, dan ukuran isi ada di dalam "Rincian teknis" yang terlipat | WB-84 |
-| TP-22 | Tiga keadaan isi tetap ada: ada teks, tanpa versi teks, tidak disimpan karena di atas 1 MB | WB-35 |
+| TP-22 | Tiga keadaan isi tetap ada: ada teks, tanpa versi teks, tidak disimpan karena terlalu besar | WB-34 (ada teks), WB-35 (dua lainnya) |
 
 ### Halaman pesan
 
 | No | Syarat | Diperiksa dengan |
 |---|---|---|
 | TP-30 | Halaman 500 memakai lencana aksen "Butuh tindakan". Halaman 404 tidak | WB-85 |
-| TP-31 | Teks 404 dan 500 tidak berubah | WB-37, WB-38, WB-60, WB-61 |
+| TP-31 | Judul dan kalimat pertama halaman 404 dan 500 tidak berubah | WB-37, WB-38, WB-60, WB-61. Kalimat langkah berikutnya tidak punya uji |
 
 ### Keamanan dan data
 
 | No | Syarat | Diperiksa dengan |
 |---|---|---|
-| TP-40 | Tidak ada JavaScript, font, atau gambar dari luar. CSP tidak dilonggarkan | WB-52 |
+| TP-40 | Tidak ada JavaScript, font, atau gambar dari luar. CSP tidak dilonggarkan | WB-52 untuk CSP, WB-86 untuk isi halaman |
 | TP-41 | Isi email tetap di-escape | WB-36 |
 | TP-42 | Tidak ada angka, nama, atau transaksi karangan di tampilan | Tinjauan kode |
 

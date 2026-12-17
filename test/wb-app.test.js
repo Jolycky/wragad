@@ -40,7 +40,9 @@ test('WB-30 /sehat menjawab "hidup"', async () => {
 
 test('WB-31 daftar kosong menampilkan state kosong', async () => {
   const html = await (await setup().get('/')).text()
-  assert.match(html, /Belum ada email/)
+  assert.match(html, /Belum ada email yang masuk\./)
+  assert.match(html, /Kirim satu email uji lewat pintu webhook/)
+  assert.match(html, /README, bagian &quot;Mengirim email uji&quot;|README, bagian "Mengirim email uji"/)
   assert.doesNotMatch(html, /class="daftar"/)
 })
 
@@ -265,11 +267,14 @@ test('WB-74 /metrics ditolak untuk nama host asing', async () => {
 test('WB-80 kerangka: nama Wragad, satu menu, tautan lompat, landmark, catatan draf di kaki (TP-01..05)', async () => {
   const html = await (await setup().get('/')).text()
   assert.match(html, /<p class="situs">Wragad<\/p>/)
-  assert.equal(html.match(/<nav[^>]*>.*?<\/nav>/s)[0].match(/<a /g).length, 1)
+  const nav = html.match(/<nav[^>]*>.*?<\/nav>/s)[0]
+  assert.equal(nav.match(/<a /g).length, 1)
+  assert.match(nav, /<a href="\/"[^>]*>\s*Email masuk\s*<\/a>/)
   assert.match(html, /<html lang="id">/)
   assert.equal(html.match(/<h1/g).length, 1)
   for (const tag of ['<header', '<nav', '<main id="isi"', '<footer']) assert.ok(html.includes(tag), tag)
-  assert.ok(html.indexOf('href="#isi"') < html.indexOf('<header'), 'tautan lompat sebelum kepala halaman')
+  const firstFocusable = html.slice(html.indexOf('<body')).match(/<(a|button|input|select|textarea|summary)\b[^>]*>/)[0]
+  assert.match(firstFocusable, /^<a [^>]*href="#isi"/, 'tautan lompat adalah elemen pertama yang bisa difokus')
   assert.ok(html.indexOf('masih draf') > html.indexOf('</main>'), 'catatan draf di kaki halaman')
 })
 
@@ -297,6 +302,7 @@ test('WB-82 baris memuat subjek, pengirim, jam, dan status untuk manusia, dengan
   assert.match(html, /<span class="jam">00\.30 WIB<\/span>/)
   assert.match(html, /<span class="lencana">Belum diproses<\/span>/)
   assert.match(html, /Menampilkan 1 email terbaru\. Yang terakhir masuk Jumat, 2 Jan 2026 pukul 00\.30 WIB\./)
+  assert.ok(html.indexOf('Menampilkan 1 email') < html.indexOf('class="daftar"'), 'ringkasan di atas daftar')
 })
 
 test('WB-83 hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya (TP-14, TP-15)', async () => {
@@ -318,7 +324,9 @@ test('WB-84 rincian: yang dibaca manusia di atas, rincian teknis terlipat (TP-20
   store.rows.push(row({ envelopeSender: 'pantul@contoh.test' }))
   const html = await (await get('/email/1')).text()
   const [top, technical] = html.split('<summary>Rincian teknis</summary>')
+  assert.match(top, /<h1>Subjek uji<\/h1>/)
   assert.match(top, /Belum diproses/)
+  assert.ok(top.trimEnd().endsWith('<details>'), 'Rincian teknis berada di dalam details yang tertutup')
   assert.match(top, /bank@contoh\.test/)
   assert.match(top, /2 Jan 2026/)
   assert.doesNotMatch(top, /Message-ID|pantul@contoh\.test/)
@@ -331,5 +339,16 @@ test('WB-85 halaman 500 berlencana "Butuh tindakan", halaman 404 tidak (TP-30)',
   assert.match(broken, /<span class="lencana tindakan">Butuh tindakan<\/span>/)
   for (const path of ['/tidak-ada', '/email/999']) {
     assert.doesNotMatch(await (await setup().get(path)).text(), /Butuh tindakan/, path)
+  }
+})
+
+test('WB-86 halaman tidak memuat skrip, gambar, font, atau lembar gaya dari luar (TP-40)', async () => {
+  const { store, get } = setup()
+  store.rows.push(row())
+  for (const path of ['/', '/email/1', '/tidak-ada']) {
+    const html = await (await get(path)).text()
+    assert.doesNotMatch(html, /<script|<img|<link|<iframe|<object|<embed/i, path)
+    assert.doesNotMatch(html, /url\(|@import|@font-face/i, path)
+    assert.doesNotMatch(html, /(src|href)="(https?:)?\/\//i, path)
   }
 })

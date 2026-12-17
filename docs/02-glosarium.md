@@ -208,7 +208,7 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 ## Desain antarmuka
 
-**Spesifikasi, kerja berbasis spesifikasi (spec-driven).** Menulis dulu apa yang harus benar, sebagai syarat bernomor yang masing-masing punya cara memeriksanya, baru menulis kodenya. Contoh di proyek ini: `10-spesifikasi-tampilan.md`, yang tiap syaratnya menunjuk ke satu uji atau satu pemeriksaan di browser.
+**Spesifikasi, kerja berbasis spesifikasi (spec-driven).** Menulis dulu apa yang harus benar, sebagai syarat bernomor yang masing-masing punya cara memeriksanya, baru menulis kodenya. Contoh di proyek ini: `10-spesifikasi-tampilan.md`, yang tiap syaratnya menunjuk ke uji atau pemeriksaan di browser yang membuktikannya.
 
 **Token desain.** Nilai desain yang diberi nama dan dipakai ulang, misalnya `--aksen` untuk warna aksen. Mengubah satu token mengubah semua tempat yang memakainya. Daftarnya ada di `DESIGN.md`.
 

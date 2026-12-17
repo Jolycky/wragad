@@ -38,10 +38,14 @@ Isi `WEBHOOK_SECRET` kalau ingin mencoba pintu webhook. Tanpa nilai itu webhook 
 
 ### Mengirim email uji
 
-Setelah `WEBHOOK_SECRET` diisi dan aplikasi jalan, satu email uji bisa dikirim dengan `curl`. Ganti `RAHASIAMU` dengan isi `WEBHOOK_SECRET`:
+Setelah `WEBHOOK_SECRET` diisi dan aplikasi jalan, satu email uji bisa dikirim dengan `curl`. Perintah pertama membaca secret dari `.env` ke dalam variabel, supaya nilainya tidak tertulis di riwayat terminal. Contoh ini memakai port Docker, 8787. Kalau aplikasinya dijalankan dengan `npm run dev`, ganti menjadi 8788.
 
 ```bash
-curl -X POST http://localhost:8787/webhooks/email -H "Authorization: Bearer RAHASIAMU" -H "Content-Type: application/json" -d '{"messageId":"uji-1","from":"pengirim@contoh.test","subject":"[UJI] Email pertama","text":"Isi uji"}'
+RAHASIA=$(grep '^WEBHOOK_SECRET=' .env | cut -d= -f2)
+```
+
+```bash
+curl -X POST http://localhost:8787/webhooks/email -H "Authorization: Bearer $RAHASIA" -H "Content-Type: application/json" -d '{"messageId":"uji-1","from":"pengirim@contoh.test","subject":"[UJI] Email pertama","text":"Isi uji"}'
 ```
 
 Jawaban `{"status":"baru"}` berarti email tersimpan dan muncul di halaman daftar. Mengirim perintah yang sama sekali lagi dijawab `{"status":"ganda"}`.
