@@ -142,6 +142,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
         'Halaman gagal dimuat',
         what,
         'Coba muat ulang. Kalau tetap gagal, kemungkinan migrasi belum dijalankan.',
+        true,
       ),
       500,
     )

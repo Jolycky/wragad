@@ -36,6 +36,16 @@ cp .env.example .env
 
 Isi `WEBHOOK_SECRET` kalau ingin mencoba pintu webhook. Tanpa nilai itu webhook menolak semua permintaan.
 
+### Mengirim email uji
+
+Setelah `WEBHOOK_SECRET` diisi dan aplikasi jalan, satu email uji bisa dikirim dengan `curl`. Ganti `RAHASIAMU` dengan isi `WEBHOOK_SECRET`:
+
+```bash
+curl -X POST http://localhost:8787/webhooks/email -H "Authorization: Bearer RAHASIAMU" -H "Content-Type: application/json" -d '{"messageId":"uji-1","from":"pengirim@contoh.test","subject":"[UJI] Email pertama","text":"Isi uji"}'
+```
+
+Jawaban `{"status":"baru"}` berarti email tersimpan dan muncul di halaman daftar. Mengirim perintah yang sama sekali lagi dijawab `{"status":"ganda"}`.
+
 Aplikasi hanya menjawab kalau dibuka lewat `localhost` atau `127.0.0.1`. Kalau kamu membukanya dengan nama lain, daftarkan nama itu di `ALLOWED_HOSTS`.
 
 ### Dua mode
@@ -120,6 +130,8 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md) | Arah saat ini: versi Docker, fitur per fase, pengaturan, alasan tiap pilihan teknologi |
 | [docs/08-kasus-uji.md](docs/08-kasus-uji.md) | Daftar uji white box dan black box, hasil terakhir, dan yang belum diuji |
 | [docs/09-pemantauan.md](docs/09-pemantauan.md) | Prometheus, Loki, Alloy, Grafana: cara jalan, kueri contoh, dan harga keamanannya |
+| [docs/10-spesifikasi-tampilan.md](docs/10-spesifikasi-tampilan.md) | Syarat bernomor untuk tampilan dasar dan cara memeriksa tiap syarat |
+| [DESIGN.md](DESIGN.md) | Arah visual: warna dengan rasio kontrasnya, huruf, bentuk, tata letak. Masih draf |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
 | [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |
 

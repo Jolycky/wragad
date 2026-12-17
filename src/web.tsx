@@ -2,57 +2,123 @@ import type { Child } from 'hono/jsx'
 import type { StoredEmail } from './store.js'
 import { MAX_BODY_BYTES } from './ingest.js'
 
-const SITE = 'Tracker pengeluaran'
+const SITE = 'Wragad'
 
-// Dua warna netral dan satu aksen. Aksen hanya untuk tautan dan fokus.
-// Font sistem: draf ini belum punya arah desain, dan angka harus cepat terbaca.
+// Arah visual dan alasan tiap nilai ada di DESIGN.md. Rasio kontras tiap pasangan diukur di sana.
+// --garis hanya hiasan. --batas membawa arti (tepi lencana dan kotak), jadi minimal 3:1.
+// --aksen hanya untuk yang butuh tindakan pemilik. Tautan dan fokus sengaja memakai --fg.
 const css = `
 :root {
   color-scheme: light dark;
-  --bg: #ffffff; --fg: #1a1a1a; --muted: #595959;
-  --line: #8a8a8a; --hover: #f2f2f2; --accent: #0b57a4;
+  --bg: #ffffff; --surface: #f6f5f2; --fg: #1c1b19; --muted: #5c5a55;
+  --garis: #e3e0d9; --batas: #85827a;
+  --aksen: #8a3c06; --aksen-latar: #fdebd9; --aksen-batas: #b4530b;
+  --sudut: 6px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121212; --fg: #ededed; --muted: #a8a8a8;
-    --line: #7a7a7a; --hover: #1f1f1f; --accent: #8ab4f8;
+    --bg: #161513; --surface: #211f1c; --fg: #eceae5; --muted: #a9a59c;
+    --garis: #33302c; --batas: #8c887f;
+    --aksen: #f5b783; --aksen-latar: #3a2312; --aksen-batas: #d98a47;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 system-ui, sans-serif; }
-header, main, footer { max-width: 44rem; margin: 0 auto; padding: 1rem; }
-header { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; align-items: baseline; border-bottom: 1px solid var(--line); }
-.situs { margin: 0; font-weight: 600; }
-footer { color: var(--muted); font-size: 0.875rem; }
-h1 { font-size: 1.5rem; line-height: 1.25; margin: 1rem 0; overflow-wrap: anywhere; }
-h2 { font-size: 1.125rem; margin: 2rem 0 0.5rem; }
+.lebar { max-width: 56rem; margin: 0 auto; padding: 0 1rem; }
 a, summary { cursor: pointer; }
-a { color: var(--accent); text-underline-offset: 0.15em; }
+a { color: var(--fg); text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 3px; }
 a:active, summary:active { opacity: 0.7; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-nav a, .kembali, summary { display: inline-block; min-height: 44px; padding: 0.625rem 0; }
-.draf { margin: 0 0 1.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
+:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; border-radius: 2px; }
+
+.lompat { position: absolute; left: -999rem; }
+.lompat:focus { position: static; display: inline-block; padding: 0.75rem 1rem; }
+
+.kepala { border-bottom: 1px solid var(--garis); }
+.kepala .lebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
+.situs { margin: 0; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
+nav a, .kembali { display: inline-flex; align-items: center; min-height: 44px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--fg); text-decoration: underline; text-decoration-thickness: 3px; }
+nav a[aria-current="page"] { color: var(--fg); font-weight: 600; box-shadow: inset 0 -3px 0 var(--fg); }
+
+main { padding-top: 1.5rem; padding-bottom: 2.5rem; }
+h1 { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.ringkas { margin: 0; color: var(--muted); }
+.kaki { border-top: 1px solid var(--garis); color: var(--muted); font-size: 0.875rem; }
+.kaki p { margin: 0; padding: 1rem 0 1.5rem; }
+
+/* Garis buku kas: tanggal, lalu satu garis tipis sampai tepi kanan. */
+.hari { display: flex; align-items: center; gap: 0.75rem; margin: 2.5rem 0 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+.hari::after { content: ""; flex: 1; border-top: 1px solid var(--garis); }
 .daftar { list-style: none; margin: 0; padding: 0; }
-.daftar li { border-top: 1px solid var(--line); }
-.daftar a { display: block; min-height: 44px; padding: 0.75rem 0.5rem; text-decoration: none; color: var(--fg); }
-.daftar a:hover { background: var(--hover); }
+.daftar a { display: grid; gap: 0.25rem 1rem; min-height: 44px; margin: 0 -0.5rem; padding: 0.75rem 0.5rem; border-radius: var(--sudut); text-decoration: none; }
+.daftar a:hover { background: var(--surface); }
 .daftar a:hover .subjek { text-decoration: underline; text-decoration-thickness: 3px; }
-.subjek { display: block; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
-.meta { display: block; color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
-dt { color: var(--muted); }
-dd { margin: 0; overflow-wrap: anywhere; }
-@media (max-width: 30rem) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 0.5rem; } }
-pre { margin: 0; padding: 0.75rem; border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; }
+.subjek { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.pengirim { display: block; color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.sisi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+.jam { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.lencana { display: inline-block; padding: 0.125rem 0.5rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--surface); color: var(--muted); font-size: 0.875rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.lencana.tindakan { border-color: var(--aksen-batas); background: var(--aksen-latar); color: var(--aksen); }
+
+.atas { margin: 0.75rem 0 1.5rem; }
+h2 { font-size: 1.125rem; margin: 2rem 0 0.5rem; }
+dl { display: grid; grid-template-columns: 1fr; gap: 0 1rem; margin: 0; }
+dt { color: var(--muted); font-size: 0.875rem; }
+dd { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+pre { margin: 0; padding: 1rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; }
+details { margin-top: 1.5rem; }
+/* list-item mempertahankan segitiga bawaan browser: tanda bahwa bagian ini bisa dibuka. */
+summary { display: list-item; padding: 0.625rem 0; font-weight: 600; }
+summary:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+details > dl, details > pre { margin-top: 0.5rem; }
+
+/* Mulai 34rem subjek dan jam muat berdampingan. */
+@media (min-width: 34rem) {
+  .lebar { padding: 0 1.5rem; }
+  .daftar a { grid-template-columns: 1fr auto; align-items: center; }
+  .sisi { flex-direction: row-reverse; }
+  dl { grid-template-columns: max-content 1fr; }
+  dt { font-size: 1rem; }
+  dd { margin-bottom: 0.25rem; }
+}
+@media (min-width: 56rem) {
+  .lebar { padding: 0 2.5rem; }
+  main { padding-top: 2.5rem; }
+}
 `
 
-const wib = new Intl.DateTimeFormat('id-ID', {
-  timeZone: 'Asia/Jakarta',
-  dateStyle: 'medium',
-  timeStyle: 'short',
+const WIB = 'Asia/Jakarta'
+const fullFormat = new Intl.DateTimeFormat('id-ID', { timeZone: WIB, dateStyle: 'medium', timeStyle: 'short' })
+const dayFormat = new Intl.DateTimeFormat('id-ID', {
+  timeZone: WIB,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
 })
-const formatWib = (iso: string) => `${wib.format(new Date(iso))} WIB`
+const timeFormat = new Intl.DateTimeFormat('id-ID', { timeZone: WIB, hour: '2-digit', minute: '2-digit' })
+
+const formatWib = (iso: string) => `${fullFormat.format(new Date(iso))} WIB`
+const formatDay = (iso: string) => dayFormat.format(new Date(iso))
+const formatTime = (iso: string) => `${timeFormat.format(new Date(iso))} WIB`
+
+// Status ditulis untuk manusia. Nilai yang tidak dikenal ditampilkan apa adanya,
+// supaya status baru di database tidak hilang diam-diam dari layar.
+const STATUS_LABELS: Record<string, string> = {
+  baru: 'Belum diproses',
+  terparse: 'Terbaca',
+  gagal: 'Gagal dibaca',
+  diabaikan: 'Diabaikan',
+}
+
+// Warna aksen hanya untuk yang butuh tindakan pemilik. Sekarang itu hanya status gagal.
+function StatusBadge(props: { status: string }) {
+  const needsAction = props.status === 'gagal'
+  return <span class={needsAction ? 'lencana tindakan' : 'lencana'}>{STATUS_LABELS[props.status] ?? props.status}</span>
+}
 
 function Layout(props: { title: string; onList?: boolean; children: Child }) {
   return (
@@ -64,22 +130,43 @@ function Layout(props: { title: string; onList?: boolean; children: Child }) {
         <style dangerouslySetInnerHTML={{ __html: css }} />
       </head>
       <body>
-        <header>
-          <p class="situs">{SITE}</p>
-          <nav aria-label="Utama">
-            <a href="/" aria-current={props.onList ? 'page' : undefined}>
-              Email masuk
-            </a>
-          </nav>
+        <a class="lompat" href="#isi">
+          Langsung ke isi
+        </a>
+        <header class="kepala">
+          <div class="lebar">
+            <p class="situs">{SITE}</p>
+            <nav aria-label="Utama">
+              <a href="/" aria-current={props.onList ? 'page' : undefined}>
+                Email masuk
+              </a>
+            </nav>
+          </div>
         </header>
-        <main>
-          <p class="draf">Draf tanpa arah desain. Tampilan akan berubah setelah DESIGN.md ditulis.</p>
+        <main id="isi" class="lebar">
           {props.children}
         </main>
-        <footer>Fase 1: halaman ini hanya menampilkan email mentah, belum ada transaksi.</footer>
+        <footer class="kaki">
+          <div class="lebar">
+            <p>Tampilan ini masih draf. Arahnya ditulis di DESIGN.md dan belum disetujui pemilik.</p>
+          </div>
+        </footer>
       </body>
     </html>
   )
+}
+
+// Email datang terurut dari yang terbaru. Di sini dipecah menjadi kelompok per hari WIB,
+// tanpa mengubah urutannya.
+function groupByDay(emails: StoredEmail[]) {
+  const groups: { day: string; emails: StoredEmail[] }[] = []
+  for (const email of emails) {
+    const day = formatDay(email.receivedAt)
+    const last = groups.at(-1)
+    if (last?.day === day) last.emails.push(email)
+    else groups.push({ day, emails: [email] })
+  }
+  return groups
 }
 
 export function listPage(emails: StoredEmail[]) {
@@ -87,20 +174,38 @@ export function listPage(emails: StoredEmail[]) {
     <Layout title="Email masuk" onList>
       <h1>Email masuk</h1>
       {emails.length === 0 ? (
-        <p>Belum ada email. Teruskan satu email dari Gmail ke alamat ingest untuk mencobanya.</p>
+        <p class="ringkas">
+          Belum ada email yang masuk. Kirim satu email uji lewat pintu webhook untuk mencobanya. Caranya ada di
+          README, bagian "Mengirim email uji".
+        </p>
       ) : (
-        <ul class="daftar">
-          {emails.map((e) => (
-            <li>
-              <a href={`/email/${e.id}`}>
-                <span class="subjek">{e.subject || '(tanpa subjek)'}</span>
-                <span class="meta">
-                  {e.sender}, {formatWib(e.receivedAt)}
-                </span>
-              </a>
-            </li>
+        <>
+          <p class="ringkas">
+            Menampilkan {emails.length} email terbaru. Yang terakhir masuk {formatDay(emails[0].receivedAt)} pukul{' '}
+            {formatTime(emails[0].receivedAt)}.
+          </p>
+          {groupByDay(emails).map((group) => (
+            <section>
+              <h2 class="hari">{group.day}</h2>
+              <ul class="daftar">
+                {group.emails.map((e) => (
+                  <li>
+                    <a href={`/email/${e.id}`}>
+                      <span>
+                        <span class="subjek">{e.subject || '(tanpa subjek)'}</span>
+                        <span class="pengirim">{e.sender}</span>
+                      </span>
+                      <span class="sisi">
+                        <span class="jam">{formatTime(e.receivedAt)}</span>
+                        <StatusBadge status={e.status} />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </>
       )}
     </Layout>
   )
@@ -114,19 +219,14 @@ export function emailPage(e: StoredEmail) {
         Kembali ke daftar email
       </a>
       <h1>{e.subject || '(tanpa subjek)'}</h1>
+      <p class="atas">
+        <StatusBadge status={e.status} />
+      </p>
       <dl>
         <dt>Pengirim</dt>
         <dd>{e.sender}</dd>
-        <dt>Pengirim amplop</dt>
-        <dd>{e.envelopeSender || 'tidak ada'}</dd>
         <dt>Diterima</dt>
         <dd>{formatWib(e.receivedAt)}</dd>
-        <dt>Message-ID</dt>
-        <dd>{e.messageId}</dd>
-        <dt>Ukuran isi</dt>
-        <dd>{e.size ?? 0} karakter</dd>
-        <dt>Status</dt>
-        <dd>{e.status}</dd>
       </dl>
 
       <h2>Isi teks</h2>
@@ -138,6 +238,18 @@ export function emailPage(e: StoredEmail) {
         <p>Email ini tidak punya versi teks.</p>
       )}
 
+      <details>
+        <summary>Rincian teknis</summary>
+        <dl>
+          <dt>Message-ID</dt>
+          <dd>{e.messageId}</dd>
+          <dt>Dikirim dari server</dt>
+          <dd>{e.envelopeSender || 'tidak tercatat'}</dd>
+          <dt>Ukuran isi</dt>
+          <dd>{e.size ?? 0} karakter</dd>
+        </dl>
+      </details>
+
       {e.html && (
         <details>
           <summary>Sumber HTML</summary>
@@ -148,11 +260,17 @@ export function emailPage(e: StoredEmail) {
   )
 }
 
-// Dipakai untuk 400, 404, dan 500. Menyebut apa yang gagal dan langkah berikutnya.
-export function messagePage(title: string, what: string, next: string) {
+// Dipakai untuk 404 dan 500. Menyebut apa yang gagal dan langkah berikutnya.
+// needsAction hanya untuk kegagalan yang harus diurus pemilik (500), bukan alamat salah ketik (404).
+export function messagePage(title: string, what: string, next: string, needsAction = false) {
   return (
     <Layout title={title}>
       <h1>{title}</h1>
+      {needsAction && (
+        <p class="atas">
+          <span class="lencana tindakan">Butuh tindakan</span>
+        </p>
+      )}
       <p>{what}</p>
       <p>{next}</p>
       <a class="kembali" href="/">
