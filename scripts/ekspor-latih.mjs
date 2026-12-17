@@ -5,7 +5,7 @@
 //
 // Kolom `tebakan` diisi skrip ini dan dihitung ulang tiap ekspor. Kolom `label` hanya diisi tangan,
 // dan isinya dari berkas lama tidak pernah ditimpa.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
@@ -106,9 +106,16 @@ export function exportTraining(dbPath, outPath) {
   mkdirSync(dirname(outPath), { recursive: true, mode: 0o700 })
   // Ditulis ke berkas sementara lalu ditukar. Kalau penulisan terputus, berkas lama dan label tangannya utuh.
   // Berkas sementara selalu baru, jadi izinnya pasti 0600 walau berkas lama lebih longgar.
-  const tempPath = `${outPath}.baru`
-  writeFileSync(tempPath, toCsv([COLUMNS, ...rows]), { mode: 0o600 })
-  renameSync(tempPath, outPath)
+  // Namanya memuat nomor proses dan dibuat dengan 'wx' (gagal kalau sudah ada), jadi dua ekspor
+  // yang jalan bersamaan tidak saling menimpa berkas sementaranya.
+  const tempPath = `${outPath}.${process.pid}.baru`
+  try {
+    writeFileSync(tempPath, toCsv([COLUMNS, ...rows]), { mode: 0o600, flag: 'wx' })
+    renameSync(tempPath, outPath)
+  } catch (err) {
+    rmSync(tempPath, { force: true })
+    throw err
+  }
   return { total: rows.length, labeled: rows.filter((r) => r[7] !== '').length, guessed: rows.filter((r) => r[6] !== '').length }
 }
 

@@ -1,7 +1,7 @@
 // White box: ekspor data latih (scripts/ekspor-latih.mjs) dan penjaga notebook.
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { chmodSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { sqliteStore } from '../dist/store-sqlite.js'
 import { COLUMNS, exportTraining, parseCsv, plainText, toCsv } from '../scripts/ekspor-latih.mjs'
@@ -91,5 +91,5 @@ test('WB-194 ekspor ulang menjaga label tangan dan menghitung ulang tebakan', as
   assert.deepEqual(exportTraining(dbPath, out), { total: 3, labeled: 2, guessed: 2 })
   assert.deepEqual(readRows(out).map((r) => [r.tebakan, r.label]), [['transaksi', 'bukan'], ['bukan', 'transaksi'], ['', '']])
   assert.equal(statSync(out).mode & 0o777, 0o600)
-  assert.equal(existsSync(`${out}.baru`), false, 'berkas sementara tidak tertinggal')
+  assert.deepEqual(readdirSync(dirname(out)), ['email.csv'], 'berkas sementara tidak tertinggal')
 })
