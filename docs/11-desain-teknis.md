@@ -17,7 +17,7 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
 | Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime` |
 | JavaScript di browser | Tidak ada |
-| Uji | 130, dengan pelari tes bawaan Node |
+| Uji | 135, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -80,6 +80,7 @@ Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu
 | `src/web-transaksi.tsx` | Halaman Transaksi, formulir, ringkasan bulan | Mengambil data sendiri |
 | `src/routes-transaksi.ts` | Rute transaksi dan ringkasan bulan | Menyentuh SQL |
 | `src/providers.ts` | Penyedia bawaan, `classify`, dan pemeriksa formulir penyedia | Menyentuh jaringan |
+| `src/mcp.ts` | Server MCP dan lima alatnya. Satu-satunya berkas yang memuat SDK MCP | Memanggil model AI apa pun |
 | `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Rute dan halaman Sumber serta Pengaturan | Menyimpan rahasia |
 | `src/transaksi-form.ts` | Memeriksa isi formulir. Fungsi murni | Menyentuh database |
 | `src/money.ts`, `src/waktu.ts` | Membaca dan menulis rupiah, mengubah WIB ke UTC, rentang bulan | Bergantung pada jam komputer |
@@ -165,6 +166,7 @@ Aturan data:
 | `GET /sumber`, `GET /sumber/baru`, `GET /sumber/:id` | Daftar penyedia, hitungan email per status, formulirnya | Host |
 | `POST /sumber`, `POST /sumber/:id`, `POST /sumber/bawaan` | Menambah, mengubah, dan memasang lagi penyedia bawaan | Host, asal formulir, batas 20 KB |
 | `GET /pengaturan` | Nama tampilan dan daftar kategori | Host |
+| `POST /mcp` | Pintu MCP untuk klien AI: lima alat untuk membaca dan mencatat. Hanya di jalur Node, dan hanya ada kalau `MCP_TOKEN` diisi | Host, batas 1 MB, token |
 | `POST /pengaturan/nama`, `/pengaturan/kategori`, `/pengaturan/kategori/:id` | Menyimpan nama, menambah kategori, mengganti namanya | Host, asal formulir, batas 20 KB |
 
 "Host" berarti nama di header Host harus `localhost`, `127.0.0.1`, `[::1]`, atau yang didaftarkan di `ALLOWED_HOSTS`.
@@ -239,6 +241,8 @@ Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keua
 | Halaman ditaruh di dalam bingkai situs lain | `frame-ancestors 'none'` | `app.ts` |
 | Badan permintaan raksasa | Batas 5 MB sebelum dibaca, batas per kolom saat disimpan | `app.ts`, `ingest.ts` |
 | Menebak secret lewat lama jawaban | Pembandingan lewat hash SHA-256 | `app.ts` |
+| Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `app.ts` |
+| Isi email memerintah klien AI (prompt injection) | Deskripsi alat `get_email` menyebut isi email sebagai data. Ini hanya anjuran bagi klien, bukan jaminan | `mcp.ts` |
 | Formulir dikirim dari situs lain (CSRF) | Header Origin atau Sec-Fetch-Site harus dari aplikasi sendiri | `app.ts` |
 | Rincian error bocor | Halaman 500 di production hanya berisi pesan umum | `app.ts` |
 | Container dibobol | Pengguna bukan root, sistem berkas baca-saja, semua hak Linux dicabut | `Dockerfile`, `compose.yaml` |
@@ -257,7 +261,7 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 103 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| White box | 108 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
 | Black box | 27 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.

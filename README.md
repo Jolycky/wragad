@@ -8,9 +8,9 @@ Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Ban
 
 Tahap awal. Transaksi sudah bisa dicatat dengan tangan. Membaca transaksi dari email belum ada.
 
-- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, jalan lewat Docker.
+- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, server MCP untuk klien AI, jalan lewat Docker.
 - Yang belum ada: penarik email dari Gmail dan parser.
-- Yang direncanakan: membaca Gmail, pembaca isi email, ekstraksi dengan AI sebagai pilihan, catat dari foto, dan server MCP.
+- Yang direncanakan: membaca Gmail, pembaca isi email, ekstraksi dengan AI sebagai pilihan, dan catat dari foto.
 
 Rencana lengkapnya ada di [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
 
@@ -86,6 +86,21 @@ Prometheus, Loki, Alloy, dan Grafana bisa dijalankan di samping aplikasi lewat b
 ```bash
 docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 ```
+
+### Server MCP (opsional)
+
+MCP adalah cara klien AI seperti Claude memanggil fungsi di program lain. Lewat pintu ini klien bisa membaca transaksi, membaca email yang masuk, dan mencatat transaksi. Model AI-nya milik klien itu. Wragad sendiri tidak memanggil model apa pun.
+
+Pintunya tidak ada sampai kamu mengisi `MCP_TOKEN` di `.env` (buat dengan `openssl rand -hex 32`), lalu menjalankan ulang aplikasi. Alamatnya `http://localhost:8787/mcp`, dan tiap permintaan harus membawa header `Authorization: Bearer` berisi token itu.
+
+Alatnya lima: `list_transactions`, `month_summary`, `list_emails`, `get_email`, dan `add_transaction`.
+
+Dua hal yang perlu kamu tahu sebelum menyalakannya:
+
+- Apa pun yang dibaca klien lewat pintu ini ikut dikirim ke penyedia model yang dipakai klien itu. Itu termasuk isi email bankmu kalau klien memanggil `get_email`.
+- Isi email ditulis orang lain. Email bisa memuat kalimat yang mencoba memerintah AI. Periksa transaksi yang dicatat lewat MCP di layar Transaksi, sumbernya tercatat sebagai `mcp`.
+
+Pintu MCP hanya ada di jalur Docker dan Node, tidak di Cloudflare Workers.
 
 ### Tanpa Docker
 

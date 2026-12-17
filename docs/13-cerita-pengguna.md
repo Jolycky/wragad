@@ -15,12 +15,12 @@ Status "Jalan" berarti ada uji otomatis yang membuktikannya. "Sebagian" berarti 
 | CP-03 | Mengandalkan sistem untuk memilah email mana yang transaksi | Sebagian | Aturan pengirim dan subjek jalan (SP-01 sampai SP-05). Pengenal dari isi email belum ada |
 | CP-04 | Mencatat dari foto struk | Belum | Menunggu keputusan pembaca gambar |
 | CP-05 | Memakainya di berbagai perangkat | Sebagian | Layar email diperiksa dari 320 sampai 1280 px. Layar transaksi, ringkasan, Sumber, dan Pengaturan baru diperiksa di 375 dan 1280 px. Aplikasinya masih hanya bisa dibuka dari komputer tempat ia jalan. Membukanya dari HP butuh login lebih dulu |
-| CP-06 | Memilih LLM yang dipakai, atau menyambungkan lewat MCP | Belum | Menunggu keputusan penyedia AI. Server MCP ada di PR berikutnya |
+| CP-06 | Memilih LLM yang dipakai, atau menyambungkan lewat MCP | Sebagian | Lewat MCP jalan: klien AI apa pun yang bisa MCP dapat membaca email dan mencatat transaksi (WB-161 sampai WB-164). Lapisan penyedia AI di dalam Wragad sendiri belum ada |
 | CP-07 | Mengatur email pengirim mana yang dibaca | Jalan | SP-01 sampai SP-09 |
 | CP-08 | Memakainya tanpa belajar dulu | Sebagian | Alurnya mengikuti pola di bagian rujukan. Uji lima detik pada pemilik belum dijalankan |
 | CP-09 | Menyimpan data secara persisten | Jalan | BB-23, BB-26 |
 | CP-10 | Menekan tombol untuk menyinkronkan email sekarang juga | Belum | Butuh penarik email (CP-02) |
-| CP-11 | Menyinkronkan dan membaca transaksi lewat MCP | Belum | PR berikutnya |
+| CP-11 | Menyinkronkan dan membaca transaksi lewat MCP | Jalan | WB-160 sampai WB-165. Email yang dicatat lewat MCP ditandai terbaca dan tidak bisa dicatat dua kali. Dicoba juga dengan klien dari SDK MCP resmi |
 | CP-12 | Mengandalkan model pembelajaran mesin untuk mengenali email transaksi, dengan notebook yang bisa dijalankan ulang | Belum | Menunggu keputusan data latih. Email asli bersifat pribadi dan tidak boleh masuk repo |
 | CP-13 | Memasangnya untuk diri sendiri walaupun bukan pemilik proyek | Sebagian | Jalan dengan satu perintah Docker. Menunggu keputusan: satu pemakai per pemasangan, atau banyak akun dalam satu server |
 
@@ -78,9 +78,11 @@ Batasan Gmail yang menentukan rancangan:
 
 Artinya untuk CP-13: orang lain yang memasang Wragad harus membuat OAuth client miliknya sendiri di Google Cloud, atau memakai app password. Tidak ada jalan "klik login lalu jalan" untuk orang banyak tanpa pemeriksaan Google.
 
-## Keputusan yang menunggu pemilik
+## Keputusan pemilik, 18 Desember 2026
 
-1. Cara Wragad membaca Gmail: OAuth dengan izin baca saja, atau IMAP dengan app password.
-2. Penyedia AI untuk membaca isi email dan foto struk, dan apakah data boleh keluar dari komputer.
-3. Data latih untuk model pengenal email transaksi.
-4. Satu pemakai per pemasangan, atau banyak akun dalam satu server.
+| Pertanyaan | Keputusan | Akibatnya |
+|---|---|---|
+| Cara membaca Gmail | Keduanya: OAuth dengan izin baca saja sebagai jalan utama, IMAP dengan app password sebagai pilihan | Satu dependensi IMAP. Dokumen 01 dan 07 yang dulu menolak OAuth Gmail perlu diselaraskan |
+| Penyedia AI | Bisa dipilih lewat `.env` (Claude, Gemini, OpenAI, atau Ollama lokal), mati secara bawaan | Dipakai hanya saat aturan gagal membaca email, dan untuk foto struk. Kalau penyedia awan dipilih, isi email dan foto dikirim ke sana |
+| Data latih model pengenal email | Notebook dan skrip ekspor. Pemilik menjalankannya sendiri pada emailnya | Data dan model tinggal di `privat/`. Notebook masuk repo tanpa keluaran |
+| Dipakai orang lain | Satu pemakai per pemasangan | Tidak ada kolom pemilik di tabel, tidak ada pendaftaran akun |

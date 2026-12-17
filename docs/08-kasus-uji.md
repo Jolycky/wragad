@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 130 uji, 130 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
+18 Desember 2026: 135 uji, 135 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -191,6 +191,19 @@ Berkas: `test/wb-pengaturan.test.js`. Menguji `src/providers.ts`, `src/routes-pe
 | WB-151 | Nama tampilan: tersimpan, tampil di ringkasan bulan, boleh dikosongkan lagi, terlalu panjang ditolak |
 | WB-152 | Kategori: tambah, kembar ditolak dengan pesan, ganti nama, nama kosong ditolak, nomor asing 404 |
 | WB-153 | Isi formulir Sumber dan Pengaturan ditampilkan sebagai huruf, bukan tag |
+
+### White box: pintu MCP
+
+Berkas: `test/wb-mcp.test.js`. Menguji `src/mcp.ts` dan rute `/mcp` di `src/app.ts`, dengan JSON-RPC seperti yang dikirim klien MCP.
+
+| No | Yang diperiksa |
+|---|---|
+| WB-160 | Pintu MCP tidak ada kalau token kosong, dan menolak token yang salah atau tidak dikirim |
+| WB-161 | Perkenalan menyebut nama server, dan daftar alatnya lima |
+| WB-162 | Mencatat lewat MCP: tersimpan dengan sumber mcp, lalu terbaca di daftar dan ringkasan |
+| WB-163 | Isian yang salah ditolak dengan pesan dan tidak tersimpan |
+| WB-164 | Membaca email lalu mencatatnya: email ditandai terbaca dan tidak bisa dicatat dua kali |
+| WB-165 | Isi email yang sangat panjang dipotong dan ditandai terpotong |
 
 ### Black box: server sungguhan lewat HTTP
 
