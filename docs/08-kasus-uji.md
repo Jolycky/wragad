@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 108 uji, 108 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
+18 Desember 2026: 129 uji, 129 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -118,18 +118,18 @@ Berkas: `test/wb-app.test.js`
 | WB-60 | Error database: production menyembunyikan rincian |
 | WB-61 | Error database: development menampilkan rincian |
 | WB-62 | Error di webhook dijawab JSON 500 tanpa rincian |
-| WB-70 | `render` memakai format teks Prometheus, status diurutkan |
-| WB-71 | Tanpa metrics, `/metrics` dijawab 404 |
-| WB-72 | Permintaan dihitung per status, termasuk 403 dan 500, kecuali `/metrics` sendiri |
+| WB-70 | Render memakai format teks Prometheus, status diurutkan |
+| WB-71 | Tanpa metrics, /metrics dijawab 404 |
+| WB-72 | Permintaan dihitung per status, termasuk 403 dan 500, kecuali /metrics sendiri |
 | WB-73 | Email dihitung sebagai baru atau ganda, yang ditolak tidak dihitung |
-| WB-74 | `/metrics` ditolak untuk nama host asing |
-| WB-80 | Kerangka: nama Wragad, satu menu, tautan lompat, landmark, catatan draf di kaki |
-| WB-81 | Daftar dikelompokkan per hari menurut WIB |
-| WB-82 | Baris memuat subjek, pengirim, jam, dan status untuk manusia, dengan ringkasan di atas |
-| WB-83 | Hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya |
-| WB-84 | Rincian: yang dibaca manusia di atas, rincian teknis terlipat |
-| WB-85 | Halaman 500 berlencana "Butuh tindakan", halaman 404 tidak |
-| WB-86 | Halaman tidak memuat skrip, gambar, font, atau lembar gaya dari luar |
+| WB-74 | /metrics ditolak untuk nama host asing |
+| WB-80 | Kerangka: nama Wragad, menu lima halaman, tautan lompat, landmark, catatan draf di kaki (TP-01..05) |
+| WB-81 | Daftar dikelompokkan per hari menurut WIB (TP-10, TP-11) |
+| WB-82 | Baris memuat subjek, pengirim, jam, dan status untuk manusia, dengan ringkasan di atas (TP-12, TP-13, TP-16) |
+| WB-83 | Hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya (TP-14, TP-15) |
+| WB-84 | Rincian: yang dibaca manusia di atas, rincian teknis terlipat (TP-20, TP-21) |
+| WB-85 | Halaman 500 berlencana "Butuh tindakan", halaman 404 tidak (TP-30) |
+| WB-86 | Halaman tidak memuat skrip, gambar, font, atau lembar gaya dari luar (TP-40) |
 
 ### White box: uang, waktu, formulir, dan transaksi
 
@@ -162,9 +162,34 @@ Berkas: `test/wb-transaksi.test.js`. Menguji `src/money.ts`, `src/waktu.ts`, `sr
 | WB-119 | Formulir dari situs lain atau tanpa Origin ditolak 403 dan tidak tersimpan |
 | WB-120 | Isi formulir ditampilkan sebagai huruf, bukan tag |
 | WB-121 | Badan formulir di atas batas ditolak 413 |
-| WB-122 | Layar Bulan ini kosong menyebut kenapa dan langkah berikutnya |
+| WB-122 | Layar Bulan ini kosong: dua jumlah nol, lalu blok yang menyebut kenapa dan langkah berikutnya |
 | WB-123 | Layar Bulan ini menjumlah keluar dan masuk, lalu merinci uang keluar per kategori |
 | WB-124 | Bulan yang hanya berisi uang masuk tidak menampilkan tabel kosong |
+
+### White box: aturan penyedia, Sumber, dan Pengaturan
+
+Berkas: `test/wb-pengaturan.test.js`. Menguji `src/providers.ts`, `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx`, dan bagian penyedia serta pengaturan di `src/store.ts`.
+
+| No | Yang diperiksa |
+|---|---|
+| WB-130 | SenderDomain mengambil domain dari alamat polos maupun yang bernama |
+| WB-131 | Classify: domain yang sama dan subdomainnya diterima, domain yang hanya mirip tidak |
+| WB-132 | Classify: penyedia mati diabaikan, kata tolak menang, kata terima wajib ada kalau diisi |
+| WB-133 | Formulir penyedia: alamat lengkap dipotong jadi domain, isian salah diberi pesan |
+| WB-134 | Bawaan dipasang sekali saja: penyedia yang diubah pemakai tidak ditimpa lagi |
+| WB-135 | Penyimpanan penyedia: domain unik saat menambah maupun mengubah, aktif kembali sebagai boolean |
+| WB-136 | Penyimpanan pengaturan dan kategori: nilai ditimpa, ganti nama menolak nama kembar |
+| WB-137 | Ingest memberi status menurut aturan, dan tanpa aturan semuanya baru |
+| WB-140 | Layar Sumber: menjelaskan aturannya, memuat penyedia bawaan, dan jujur bahwa penarik Gmail belum ada |
+| WB-141 | Layar Sumber menghitung email per status setelah ada yang masuk |
+| WB-142 | Menambah penyedia: tersimpan, muncul di daftar, dan domain kembar ditolak dengan pesan di kolomnya |
+| WB-143 | Mengubah penyedia: formulir terisi, centang yang dikosongkan mematikan, nomor asing dijawab 404 |
+| WB-144 | Penyedia bawaan yang hilang bisa dipasang lagi tanpa menyentuh yang lain |
+| WB-145 | Webhook memakai aturan penyedia yang tersimpan |
+| WB-150 | Layar Pengaturan kosong: nama, keadaan kosong kategori, dan penjelasan soal rahasia |
+| WB-151 | Nama tampilan: tersimpan, tampil di ringkasan bulan, boleh dikosongkan lagi, terlalu panjang ditolak |
+| WB-152 | Kategori: tambah, kembar ditolak dengan pesan, ganti nama, nama kosong ditolak, nomor asing 404 |
+| WB-153 | Isi formulir Sumber dan Pengaturan ditampilkan sebagai huruf, bukan tag |
 
 ### Black box: server sungguhan lewat HTTP
 
@@ -190,9 +215,12 @@ Berkas: `test/bb-server.test.js`
 | BB-16 | ALLOWED_HOSTS menambah nama host yang diterima |
 | BB-17 | Tanpa WEBHOOK_SECRET, webhook menolak semua dan memberi tahu di log |
 | BB-18 | NODE_ENV=development tercatat di log |
-| BB-19 | `/metrics` menyajikan hitungan dan angkanya naik setelah ada permintaan |
-| BB-20 | `/metrics` tidak memuat isi email |
+| BB-19 | /metrics menyajikan hitungan dan angkanya naik setelah ada permintaan |
+| BB-20 | /metrics tidak memuat isi email |
 | BB-21 | Mencatat transaksi lewat formulir, melihatnya di daftar dan di ringkasan bulan |
 | BB-22 | Formulir dari situs lain ditolak dan tidak mengubah data |
 | BB-23 | Transaksi bertahan setelah server dimatikan dan dinyalakan lagi, lalu bisa dihapus dan diurungkan |
-| BB-24 | Menu membawa ke tiga halaman yang semuanya ada |
+| BB-24 | Menu membawa ke lima halaman yang semuanya ada |
+| BB-25 | Email dari penyedia yang dikenali berstatus belum diproses, dari pengirim lain diabaikan |
+| BB-26 | Penyedia yang dimatikan lewat layar Sumber membuat emailnya diabaikan, dan aturan itu bertahan |
+| BB-27 | Kategori yang ditambah di Pengaturan muncul di formulir transaksi |

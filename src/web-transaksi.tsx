@@ -2,7 +2,7 @@ import { formatRupiah } from './money.js'
 import type { Category, SummaryRow, Transaction } from './store.js'
 import type { FormErrors, FormValues } from './transaksi-form.js'
 import { formatMonth, shiftMonth, wibParts } from './waktu.js'
-import { formatDay, formatTime, Layout } from './web.js'
+import { EmptyState, formatDay, formatTime, Layout } from './web.js'
 
 // Arah uang dibawa oleh tanda dan teks. Warna tidak dipakai, supaya tetap terbaca tanpa warna.
 function Amount(props: { t: Pick<Transaction, 'amount' | 'direction'> }) {
@@ -63,17 +63,25 @@ export function transactionsPage(props: { month: string; transactions: Transacti
   return (
     <Layout title={`Transaksi ${formatMonth(month)}`} current="transaksi">
       <h1>Transaksi {formatMonth(month)}</h1>
-      <p class="ringkas">
-        {transactions.length === 0
-          ? `Belum ada transaksi yang tercatat di ${formatMonth(month)}. Catat yang pertama lewat tombol di bawah.`
-          : `${transactions.length} transaksi tercatat.`}
-      </p>
-      <p class="aksi">
-        <a class="tombol" href="/transaksi/baru">
-          Catat transaksi
-        </a>
-      </p>
+      {transactions.length > 0 && (
+        <>
+          <p class="ringkas">{transactions.length} transaksi tercatat.</p>
+          <p class="aksi">
+            <a class="tombol" href="/transaksi/baru">
+              Catat transaksi
+            </a>
+          </p>
+        </>
+      )}
       {props.notice && <NoticeBox notice={props.notice} />}
+      {transactions.length === 0 && (
+        <EmptyState
+          title={`Belum ada transaksi di ${formatMonth(month)}`}
+          action={{ href: '/transaksi/baru', label: 'Catat transaksi' }}
+        >
+          <p>Yang kamu catat akan berbaris di sini per hari, lalu dijumlahkan di halaman Bulan ini.</p>
+        </EmptyState>
+      )}
       {groupByDay(transactions).map((group) => (
         <section>
           <h2 class="hari">{group.day}</h2>
@@ -105,8 +113,8 @@ export function transactionsPage(props: { month: string; transactions: Transacti
 
 // Satu kolom formulir: label, petunjuk, pesan salah, lalu kontrolnya.
 // Pesan salah disambungkan ke kontrol lewat aria-describedby supaya ikut dibacakan.
-function Field(props: {
-  name: keyof FormValues
+export function Field(props: {
+  name: string
   label: string
   hint?: string
   error?: string
@@ -263,7 +271,7 @@ export function formValuesOf(t: Transaction): FormValues {
 }
 
 // "Saya masih aman bulan ini?" Dua angka, lalu rincian uang keluar per kategori. Tanpa grafik.
-export function monthPage(props: { month: string; summary: SummaryRow[] }) {
+export function monthPage(props: { month: string; summary: SummaryRow[]; owner?: string | null }) {
   const { month, summary } = props
   const sum = (direction: string) =>
     summary.filter((r) => r.direction === direction).reduce((total, r) => total + r.total, 0)
@@ -272,19 +280,22 @@ export function monthPage(props: { month: string; summary: SummaryRow[] }) {
   return (
     <Layout title={heading} current="bulan">
       <h1>{heading}</h1>
+      {props.owner && <p class="ringkas">Catatan keuangan {props.owner}.</p>}
+      <dl class="total">
+        <dt>Uang keluar</dt>
+        <dd>{formatRupiah(sum('keluar'))}</dd>
+        <dt>Uang masuk</dt>
+        <dd>{formatRupiah(sum('masuk'))}</dd>
+      </dl>
       {summary.length === 0 ? (
-        <p class="ringkas">
-          Belum ada transaksi yang tercatat di {formatMonth(month)}, jadi belum ada yang bisa dijumlahkan. Catat transaksi
-          lewat halaman <a href="/transaksi/baru">Catat transaksi</a>.
-        </p>
+        <EmptyState
+          title={`Belum ada transaksi di ${formatMonth(month)}`}
+          action={{ href: '/transaksi/baru', label: 'Catat transaksi' }}
+        >
+          <p>Dua angka di atas masih nol. Rincian uang keluar per kategori muncul di sini setelah ada yang dicatat.</p>
+        </EmptyState>
       ) : (
         <>
-          <dl class="total">
-            <dt>Uang keluar</dt>
-            <dd>{formatRupiah(sum('keluar'))}</dd>
-            <dt>Uang masuk</dt>
-            <dd>{formatRupiah(sum('masuk'))}</dd>
-          </dl>
           <h2>Uang keluar per kategori</h2>
           {outgoing.length === 0 ? (
             <p class="ringkas">Tidak ada uang keluar yang tercatat di bulan ini.</p>

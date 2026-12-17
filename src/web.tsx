@@ -68,6 +68,13 @@ h1 { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); line-height: 1.2; letter-s
 
 .atas { margin: 0.75rem 0 1.5rem; }
 h2 { font-size: 1.125rem; margin: 2rem 0 0.5rem; }
+/* Keadaan kosong. Bingkai putus-putus menandai tempat yang menunggu isi, dan membedakannya dari
+   pemberitahuan yang bingkainya utuh. Judul, alasan, dan satu tombol dikumpulkan dalam satu bidang
+   supaya terbaca sebagai satu kelompok, dengan urutan baca dari atas: apa, kenapa, lalu langkahnya. */
+.kosong { max-width: 36rem; margin: 1.5rem 0 0; padding: 1.25rem 1.25rem 1.5rem; border: 1px dashed var(--batas); border-radius: var(--sudut); background: var(--surface); }
+.kosong h2, .kosong h3 { margin: 0; font-size: 1.125rem; }
+.kosong p { margin: 0.5rem 0 0; color: var(--muted); }
+.kosong .aksi { margin-top: 1rem; }
 dl { display: grid; grid-template-columns: 1fr; gap: 0 1rem; margin: 0; }
 dt { color: var(--muted); font-size: 0.875rem; }
 dd { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
@@ -144,7 +151,7 @@ export const formatTime = (iso: string) => `${timeFormat.format(new Date(iso))} 
 
 // Status ditulis untuk manusia. Nilai yang tidak dikenal ditampilkan apa adanya,
 // supaya status baru di database tidak hilang diam-diam dari layar.
-const STATUS_LABELS: Record<string, string> = {
+export const STATUS_LABELS: Record<string, string> = {
   baru: 'Belum diproses',
   terparse: 'Terbaca',
   gagal: 'Gagal dibaca',
@@ -162,6 +169,8 @@ const MENU = [
   { key: 'email', href: '/', label: 'Email masuk' },
   { key: 'transaksi', href: '/transaksi', label: 'Transaksi' },
   { key: 'bulan', href: '/bulan', label: 'Bulan ini' },
+  { key: 'sumber', href: '/sumber', label: 'Sumber' },
+  { key: 'pengaturan', href: '/pengaturan', label: 'Pengaturan' },
 ] as const
 
 export type MenuKey = (typeof MENU)[number]['key']
@@ -217,15 +226,41 @@ function groupByDay(emails: StoredEmail[]) {
   return groups
 }
 
+// Keadaan kosong dengan urutan tetap: apa yang kosong, kenapa, lalu paling banyak satu tombol.
+export function EmptyState(props: {
+  title: string
+  as?: 'h2' | 'h3'
+  action?: { href: string; label: string }
+  children: Child
+}) {
+  const Heading = props.as ?? 'h2'
+  return (
+    <div class="kosong">
+      <Heading>{props.title}</Heading>
+      {props.children}
+      {props.action && (
+        <p class="aksi">
+          <a class="tombol" href={props.action.href}>
+            {props.action.label}
+          </a>
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function listPage(emails: StoredEmail[]) {
   return (
     <Layout title="Email masuk" current="email">
       <h1>Email masuk</h1>
       {emails.length === 0 ? (
-        <p class="ringkas">
-          Belum ada email yang masuk. Kirim satu email uji lewat pintu webhook untuk mencobanya. Caranya ada di
-          README, bagian "Mengirim email uji".
-        </p>
+        <EmptyState title="Belum ada email yang masuk" action={{ href: '/sumber', label: 'Atur pengirim yang dikenali' }}>
+          <p>Email transaksi dari bank dan dompet akan berbaris di sini per hari, masing-masing dengan status bacanya.</p>
+          <p>
+            Penarik email dari Gmail belum dibuat. Untuk sekarang, kirim satu email uji lewat pintu webhook. Caranya ada
+            di README, bagian "Mengirim email uji".
+          </p>
+        </EmptyState>
       ) : (
         <>
           <p class="ringkas">

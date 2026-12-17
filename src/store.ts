@@ -18,9 +18,11 @@ export type RawEmail = {
   html: string | null
   headersJson: string | null
   size: number | null
+  // 'baru' atau 'diabaikan'. Ditentukan aturan penyedia saat email masuk.
+  status?: string
 }
 
-export type StoredEmail = RawEmail & { id: number; status: string }
+export type StoredEmail = Omit<RawEmail, 'status'> & { id: number; status: string }
 
 export type Direction = 'keluar' | 'masuk'
 
@@ -52,6 +54,19 @@ export type Transaction = TransactionFields & {
 
 export type Category = { id: number; name: string }
 
+// Satu aturan mengenali email: dari domain mana, dan subjek seperti apa yang diterima atau ditolak.
+export type ProviderFields = {
+  name: string
+  domain: string
+  acceptWords: string // dipisah koma. Kosong berarti semua subjek diterima
+  rejectWords: string // dipisah koma
+  active: boolean
+}
+
+export type Provider = ProviderFields & { id: number }
+
+export type EmailStat = { status: string; count: number; latest: string }
+
 export type SummaryRow = { direction: Direction; category: string | null; total: number; count: number }
 
 export interface Store {
@@ -74,6 +89,20 @@ export interface Store {
   listCategories(): Promise<Category[]>
   // Mengembalikan false kalau nama itu sudah ada.
   addCategory(name: string): Promise<boolean>
+  // Mengembalikan false kalau nama itu dipakai kategori lain, atau nomornya tidak ada.
+  renameCategory(id: number, name: string): Promise<boolean>
+
+  listProviders(): Promise<Provider[]>
+  getProvider(id: number): Promise<Provider | null>
+  // Mengembalikan false kalau domain itu sudah terdaftar.
+  addProvider(p: ProviderFields): Promise<boolean>
+  updateProvider(id: number, p: ProviderFields): Promise<boolean>
+
+  getSetting(key: string): Promise<string | null>
+  setSetting(key: string, value: string): Promise<void>
+
+  // Jumlah email per status dan kapan yang terakhir masuk.
+  emailStats(): Promise<EmailStat[]>
 }
 
 const EMAIL_COLUMNS = `
@@ -87,14 +116,16 @@ const TRANSACTION_COLUMNS = `
   t.merchant, t.akun AS account, t.kategori_id AS categoryId, k.nama AS category,
   t.catatan AS note, t.sumber AS source, t.email_mentah_id AS emailId, t.status`
 
+const PROVIDER_COLUMNS = 'id, nama AS name, domain, kata_terima AS acceptWords, kata_tolak AS rejectWords, aktif AS active'
+
 const TRANSACTION_FROM = 'FROM transaksi t LEFT JOIN kategori k ON k.id = t.kategori_id'
 
 export const SQL = {
   saveEmail: `
     INSERT INTO email_mentah
       (message_id, diterima_pada, pengirim, pengirim_amplop, subjek,
-       isi_teks, isi_html, header_json, ukuran)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       isi_teks, isi_html, header_json, ukuran, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(message_id) DO NOTHING`,
   listEmails: `SELECT ${EMAIL_COLUMNS} FROM email_mentah ORDER BY diterima_pada DESC LIMIT ?`,
   getEmail: `SELECT ${EMAIL_COLUMNS} FROM email_mentah WHERE id = ?`,
@@ -123,6 +154,20 @@ export const SQL = {
 
   listCategories: 'SELECT id, nama AS name FROM kategori ORDER BY nama COLLATE NOCASE',
   addCategory: 'INSERT INTO kategori (nama) VALUES (?) ON CONFLICT(nama) DO NOTHING',
+  renameCategory: 'UPDATE OR IGNORE kategori SET nama = ? WHERE id = ?',
+
+  listProviders: `SELECT ${PROVIDER_COLUMNS} FROM penyedia ORDER BY nama COLLATE NOCASE, domain`,
+  getProvider: `SELECT ${PROVIDER_COLUMNS} FROM penyedia WHERE id = ?`,
+  addProvider: `
+    INSERT INTO penyedia (nama, domain, kata_terima, kata_tolak, aktif) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(domain) DO NOTHING`,
+  updateProvider: `
+    UPDATE OR IGNORE penyedia SET nama = ?, domain = ?, kata_terima = ?, kata_tolak = ?, aktif = ? WHERE id = ?`,
+
+  getSetting: 'SELECT nilai FROM pengaturan WHERE kunci = ?',
+  setSetting: 'INSERT INTO pengaturan (kunci, nilai) VALUES (?, ?) ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai',
+
+  emailStats: 'SELECT status, COUNT(*) AS count, MAX(diterima_pada) AS latest FROM email_mentah GROUP BY status',
 }
 
 // Satu implementasi Store untuk semua database. Hasil query dipercaya berbentuk sesuai kolom di atas.
@@ -132,11 +177,16 @@ export function createStore(db: Db): Store {
     t.occurredAt, t.amount, t.direction, t.merchant, t.account, t.categoryId, t.note,
   ]
 
+  // SQLite menyimpan benar dan salah sebagai 1 dan 0. Hanya di sini angka itu diubah menjadi boolean.
+  type ProviderRow = Omit<Provider, 'active'> & { active: number }
+  const toProvider = (p: ProviderRow): Provider => ({ ...p, active: p.active === 1 })
+  const providerValues = (p: ProviderFields) => [p.name, p.domain, p.acceptWords, p.rejectWords, p.active ? 1 : 0]
+
   return {
     async saveEmail(e) {
       const result = await db.run(SQL.saveEmail, [
         e.messageId, e.receivedAt, e.sender, e.envelopeSender, e.subject,
-        e.text, e.html, e.headersJson, e.size,
+        e.text, e.html, e.headersJson, e.size, e.status ?? 'baru',
       ])
       return result.changes === 1
     },
@@ -163,5 +213,18 @@ export function createStore(db: Db): Store {
 
     listCategories: () => rows<Category>(SQL.listCategories, []),
     addCategory: async (name) => (await db.run(SQL.addCategory, [name])).changes === 1,
+    renameCategory: async (id, name) => (await db.run(SQL.renameCategory, [name, id])).changes === 1,
+
+    listProviders: async () => (await rows<ProviderRow>(SQL.listProviders, [])).map(toProvider),
+    getProvider: async (id) => (await rows<ProviderRow>(SQL.getProvider, [id])).map(toProvider)[0] ?? null,
+    addProvider: async (p) => (await db.run(SQL.addProvider, providerValues(p))).changes === 1,
+    updateProvider: async (id, p) => (await db.run(SQL.updateProvider, [...providerValues(p), id])).changes === 1,
+
+    getSetting: async (key) => (await rows<{ nilai: string }>(SQL.getSetting, [key]))[0]?.nilai ?? null,
+    async setSetting(key, value) {
+      await db.run(SQL.setSetting, [key, value])
+    },
+
+    emailStats: () => rows<EmailStat>(SQL.emailStats, []),
   }
 }

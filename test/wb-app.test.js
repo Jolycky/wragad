@@ -40,8 +40,10 @@ test('WB-30 /sehat menjawab "hidup"', async () => {
 
 test('WB-31 daftar kosong menampilkan state kosong', async () => {
   const html = await (await setup().get('/')).text()
-  assert.match(html, /Belum ada email yang masuk\./)
-  assert.match(html, /Kirim satu email uji lewat pintu webhook/)
+  assert.match(html, /<div class="kosong"><h2>Belum ada email yang masuk<\/h2>/)
+  assert.match(html, /<a class="tombol" href="\/sumber">\s*Atur pengirim yang dikenali\s*<\/a>/)
+  assert.equal(html.match(/class="tombol"/g).length, 1, 'satu tombol utama')
+  assert.match(html, /kirim satu email uji lewat pintu webhook/)
   assert.match(html, /README, bagian &quot;Mengirim email uji&quot;|README, bagian "Mengirim email uji"/)
   assert.doesNotMatch(html, /class="daftar"/)
 })
@@ -264,12 +266,18 @@ test('WB-74 /metrics ditolak untuk nama host asing', async () => {
 
 // Tampilan dasar. Nomor syarat (TP-xx) merujuk ke docs/10-spesifikasi-tampilan.md.
 
-test('WB-80 kerangka: nama Wragad, menu tiga halaman, tautan lompat, landmark, catatan draf di kaki (TP-01..05)', async () => {
+test('WB-80 kerangka: nama Wragad, menu lima halaman, tautan lompat, landmark, catatan draf di kaki (TP-01..05)', async () => {
   const html = await (await setup().get('/')).text()
   assert.match(html, /<p class="situs">Wragad<\/p>/)
   const nav = html.match(/<nav[^>]*>.*?<\/nav>/s)[0]
   const links = [...nav.matchAll(/<a href="([^"]+)"[^>]*>\s*([^<]+?)\s*<\/a>/g)].map((m) => [m[1], m[2]])
-  assert.deepEqual(links, [['/', 'Email masuk'], ['/transaksi', 'Transaksi'], ['/bulan', 'Bulan ini']])
+  assert.deepEqual(links, [
+    ['/', 'Email masuk'],
+    ['/transaksi', 'Transaksi'],
+    ['/bulan', 'Bulan ini'],
+    ['/sumber', 'Sumber'],
+    ['/pengaturan', 'Pengaturan'],
+  ])
   assert.match(html, /<html lang="id">/)
   assert.equal(html.match(/<h1/g).length, 1)
   for (const tag of ['<header', '<nav', '<main id="isi"', '<footer']) assert.ok(html.includes(tag), tag)

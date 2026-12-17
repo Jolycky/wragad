@@ -88,7 +88,7 @@ HP dulu. Tiga keadaan, ditentukan oleh kapan isinya berhenti muat:
 | 34rem ke atas | Dua kolom: subjek dan pengirim di kiri, lencana dan jam di kanan |
 | 56rem ke atas | Sama, dengan lebar isi berhenti di 56rem dan jarak tepi lebih lega |
 
-Navigasi adalah bilah atas. Ini ditinjau lagi pada 18 Desember 2026 saat menunya bertambah, dan pemilik memilih tetap bilah atas: di layar sempit barisnya digeser ke samping, isi halaman tetap selebar layar.
+Navigasi adalah bilah atas. Ini ditinjau lagi pada 18 Desember 2026 saat menunya bertambah, dan pemilik memilih tetap bilah atas: di layar sempit barisnya digeser ke samping, isi halaman tetap selebar layar. Menunya lima: Email masuk, Transaksi, Bulan ini, Sumber, Pengaturan.
 
 ## Formulir dan tombol
 
@@ -98,6 +98,17 @@ Navigasi adalah bilah atas. Ini ditinjau lagi pada 18 Desember 2026 saat menunya
 - **Pesan salah** berupa teks yang diawali "Perlu diperbaiki:", berwarna `--aksen`, dan isiannya berbingkai lebih tebal. Artinya tidak dibawa warna saja.
 - **Jumlah uang** rata kanan dengan angka tabular. Arahnya dibawa tanda minus atau plus dan teks untuk pembaca layar, tanpa warna.
 - **Pemberitahuan** setelah menyimpan atau menghapus berlatar `--surface`. Setelah menghapus, tombol Urungkan ada di dalamnya.
+
+## Keadaan kosong
+
+Layar yang belum punya isi tidak dibiarkan berupa satu kalimat abu-abu. Tiap daftar kosong diganti satu blok yang sama bentuknya di semua layar.
+
+- **Satu bidang, satu kelompok.** Judul, alasan, dan tombol ditaruh dalam satu bidang berlatar `--surface`. Jaraknya ke dalam lebih rapat daripada jaraknya ke isi lain, jadi ketiganya terbaca sebagai satu hal (kedekatan dan bidang bersama dalam prinsip Gestalt).
+- **Bingkai putus-putus** berarti tempat ini menunggu isi. Pemberitahuan memakai bingkai utuh, supaya keduanya tidak tertukar.
+- **Urutan baca tetap:** apa yang kosong (judul, tebal), kenapa atau apa yang nanti muncul (satu sampai dua kalimat, `--muted`), lalu paling banyak satu tombol utama. Kalau langkah berikutnya adalah isian yang sudah ada tepat di bawah blok, seperti menambah kategori, blok tidak membawa tombol dan kalimatnya menunjuk ke isian itu.
+- **Satu tombol utama per layar.** Saat kosong, tombol di luar blok disembunyikan. Tombol di dalam blok menjadi satu-satunya ajakan.
+- **Kerangka tetap tampil kalau isinya memang benar.** Ringkasan bulan yang kosong tetap menampilkan dua jumlah sebagai Rp0, karena nol adalah jumlah yang benar. Data contoh karangan tidak pernah dipakai untuk mengisi layar.
+- Blok yang berada di dalam bagian berjudul memakai judul satu tingkat di bawahnya, supaya urutan judul tidak melompat.
 
 ## Tema
 
