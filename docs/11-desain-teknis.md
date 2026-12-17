@@ -241,7 +241,7 @@ Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keua
 | Halaman ditaruh di dalam bingkai situs lain | `frame-ancestors 'none'` | `app.ts` |
 | Badan permintaan raksasa | Batas 5 MB sebelum dibaca, batas per kolom saat disimpan | `app.ts`, `ingest.ts` |
 | Menebak secret lewat lama jawaban | Pembandingan lewat hash SHA-256 | `app.ts` |
-| Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, paling pendek 32 huruf, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `app.ts` |
+| Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, paling pendek 32 huruf, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `node.ts` (panjang token), `app.ts` (pembandingan) |
 | Isi email memerintah klien AI (prompt injection) | Deskripsi alat `get_email` menyebut isi email sebagai data. Ini hanya anjuran bagi klien, bukan jaminan | `mcp.ts` |
 | Formulir dikirim dari situs lain (CSRF) | Header Origin atau Sec-Fetch-Site harus dari aplikasi sendiri | `app.ts` |
 | Rincian error bocor | Halaman 500 di production hanya berisi pesan umum | `app.ts` |
