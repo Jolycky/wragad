@@ -144,7 +144,7 @@ test('WB-141 layar Sumber menghitung email per status setelah ada yang masuk', a
   const html = await (await get('/sumber')).text()
   const rows = [...html.matchAll(/<tr><td>([^<]+)<\/td><td class="kanan">(\d+)<\/td>/g)].map((m) => [m[1], m[2]]).sort()
   assert.deepEqual(rows, [['Belum diproses', '1'], ['Diabaikan', '1']])
-  assert.equal(html.match(/<td class="kanan">\d{1,2} \S+ \d{4}, \d{2}\.\d{2} WIB<\/td>/g).length, 2, 'kapan terakhir masuk')
+  assert.equal(html.match(/<td class="kanan lentur">\d{1,2} \S+ \d{4}, \d{2}\.\d{2} WIB<\/td>/g).length, 2, 'kapan terakhir masuk')
 })
 
 test('WB-142 menambah penyedia: tersimpan, muncul di daftar, dan domain kembar ditolak dengan pesan di kolomnya', async () => {

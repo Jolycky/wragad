@@ -35,6 +35,9 @@ const fields = (over = {}) => ({
   merchant: '[UJI] Tempat A', account: null, categoryId: null, note: null, ...over,
 })
 const NOW = '2026-01-05T00:00:00.000Z'
+// Tiga angka di kepala halaman Bulan ini, sebagai pasangan label dan isi tanpa tag.
+const numbers = (html) =>
+  [...html.matchAll(/<div class="angka[^"]*"><dt>([^<]+)<\/dt><dd>(.*?)<\/dd><\/div>/g)].map((m) => [m[1], m[2].replace(/<[^>]+>/g, '')])
 
 test('WB-90 parseRupiah menerima angka polos, titik ribuan, dan awalan Rp', () => {
   for (const [input, expected] of [
@@ -207,7 +210,7 @@ test('WB-113 menyimpan transaksi: dialihkan ke bulannya, lalu tampil dengan tand
   assert.equal(res.headers.get('location'), '/transaksi?bulan=2026-01&tersimpan')
   const html = await (await get(res.headers.get('location'))).text()
   assert.match(html, /role="status"><p>Transaksi tersimpan\.<\/p>/)
-  assert.match(html, /<h2 class="hari">Jumat, 2 Jan 2026<\/h2>/)
+  assert.match(html, /<section class="kartu"><header class="kartu-kepala"><h2 class="hari">Jumat, 2 Jan 2026<\/h2><span class="jam">Keluar Rp25\.000<\/span><\/header>/, 'kartu per hari dengan jumlah keluarnya')
   assert.match(html, /<span class="subjek">\[UJI\] Tempat A<\/span>/)
   assert.match(html, /<span class="pengirim">\[UJI\] Kategori A, Tunai<\/span>/)
   assert.match(html, /<span class="sr">Keluar <\/span>−Rp25\.000/)
@@ -313,8 +316,8 @@ test('WB-121 badan formulir di atas batas ditolak 413', async () => {
 test('WB-122 layar Bulan ini kosong: dua jumlah nol, lalu blok yang menyebut kenapa dan langkah berikutnya', async () => {
   const html = await (await setup().get('/bulan?bulan=2026-01')).text()
   assert.match(html, /<h1>Ringkasan Januari 2026<\/h1>/)
-  assert.match(html, /<dt>Uang keluar<\/dt><dd>Rp0<\/dd><dt>Uang masuk<\/dt><dd>Rp0<\/dd>/)
-  assert.match(html, /<div class="kosong"><h2>Belum ada transaksi di Januari 2026<\/h2><p>Dua angka di atas masih nol\./)
+  assert.deepEqual(numbers(html), [['Uang keluar', 'Rp0'], ['Uang masuk', 'Rp0'], ['Selisih', 'Rp0']])
+  assert.match(html, /<div class="kosong"><h2>Belum ada transaksi di Januari 2026<\/h2><p>Tiga angka di atas masih nol\./)
   assert.match(html, /<a class="tombol" href="\/transaksi\/baru">/)
   assert.doesNotMatch(html, /<table/)
 })
@@ -328,10 +331,24 @@ test('WB-123 layar Bulan ini menjumlah keluar dan masuk, lalu merinci uang kelua
   await post('/transaksi', form({ jumlah: '90000', arah: 'masuk' }))
   await post('/transaksi', form({ jumlah: '1', tanggal: '2026-02-01' }))
   const html = await (await get('/bulan?bulan=2026-01')).text()
-  assert.match(html, /<dt>Uang keluar<\/dt><dd>Rp22\.000<\/dd><dt>Uang masuk<\/dt><dd>Rp90\.000<\/dd>/)
-  const rows = [...html.matchAll(/<tr><td>([^<]+)<\/td><td class="kanan">(\d+)<\/td><td class="kanan">([^<]+)<\/td><\/tr>/g)].map((m) => m.slice(1))
-  assert.deepEqual(rows, [['[UJI] Kategori A', '2', 'Rp15.000'], ['Tanpa kategori', '1', 'Rp7.000']])
+  assert.deepEqual(numbers(html), [['Uang keluar', 'Rp22.000'], ['Uang masuk', 'Rp90.000'], ['Selisih', 'Lebih +Rp68.000']])
+  assert.match(html, /<div class="angka utama"><dt>Uang keluar<\/dt>/, 'uang keluar adalah angka utama')
+  const rows = [...html.matchAll(/<li><span class="rinci-atas"><span class="subjek">([^<]+)<\/span><span class="jumlah">([^<]+)<\/span><\/span><span class="batang" aria-hidden="true"><span style="width: (\d+)%"><\/span><\/span><span class="pengirim">(\d+) transaksi, (\d+)% dari uang keluar<\/span><\/li>/g)].map((m) => m.slice(1))
+  assert.deepEqual(rows, [['[UJI] Kategori A', 'Rp15.000', '68', '2', '68'], ['Tanpa kategori', 'Rp7.000', '32', '1', '32']])
+  assert.equal((html.match(/<a href="\/transaksi\/\d+">/g) ?? []).length, 4, 'transaksi terakhir bulan itu saja')
   assert.match(html, /href="\/transaksi\?bulan=2026-01">Lihat semua transaksi Januari 2026<\/a>/)
+})
+
+test('WB-125 dasbor bulan menampilkan lima transaksi terakhir saja, dan hari tanpa uang keluar tetap punya jumlah', async () => {
+  const { post, get } = setup()
+  for (let day = 1; day <= 6; day++) await post('/transaksi', form({ tanggal: `2026-01-0${day}`, merchant: `[UJI] Hari ${day}` }))
+  const month = await (await get('/bulan?bulan=2026-01')).text()
+  const shown = [...month.matchAll(/<span class="subjek">\[UJI\] Hari (\d)<\/span>/g)].map((m) => m[1])
+  assert.deepEqual(shown, ['6', '5', '4', '3', '2'], 'lima terbaru, yang paling lama tidak ikut')
+
+  await post('/transaksi', form({ arah: 'masuk', tanggal: '2026-02-03' }))
+  const list = await (await get('/transaksi?bulan=2026-02')).text()
+  assert.match(list, /<span class="jam">Keluar Rp0<\/span>/, 'hari yang hanya berisi uang masuk')
 })
 
 test('WB-124 bulan yang hanya berisi uang masuk tidak menampilkan tabel kosong', async () => {
