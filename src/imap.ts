@@ -15,6 +15,10 @@ export async function openImap(config: ImapConfig): Promise<MailSession> {
     secure: true,
     auth: { user: config.user, pass: config.password },
     logger: false,
+    // Bawaan pustaka menunggu sampai 90 detik untuk tersambung dan 5 menit saat server diam.
+    // Tombol tarik membuat halaman menunggu, jadi batasnya dipendekkan.
+    connectionTimeout: 15_000,
+    socketTimeout: 60_000,
   })
   // imapflow memancarkan 'error' saat sambungan putus. Tanpa pendengar, Node menghentikan seluruh aplikasi.
   client.on('error', (err: Error) => console.error('Sambungan IMAP putus:', err.message))

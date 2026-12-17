@@ -204,7 +204,10 @@ test('WB-179 tombol tarik menjalankan penarikan, kembali ke daftar, dan hasilnya
 
 test('WB-180 catatan penarikan yang rusak dianggap belum pernah menarik', async () => {
   const { store, sync } = await setup()
-  await store.setSetting('sinkron_terakhir', '{rusak')
-  assert.equal(await readLastSync(store), null)
+  // JSON yang rusak, lalu JSON yang sah tetapi bentuknya salah.
+  for (const broken of ['{rusak', '{"at":"2026-01-31T03:00:00.000Z"}', '{"ok":false,"at":"2026-01-31T03:00:00.000Z","reason":"<b>x</b>"}', '{"ok":true,"at":"kapan","added":1,"known":0,"headerOnly":0,"more":false}']) {
+    await store.setSetting('sinkron_terakhir', broken)
+    assert.equal(await readLastSync(store), null, broken)
+  }
   assert.match(await (await page(store, sync).get('/')).text(), /belum pernah ditarik/)
 })

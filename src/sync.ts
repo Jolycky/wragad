@@ -58,12 +58,24 @@ export async function readLastSync(store: Store): Promise<SyncResult | null> {
   const saved = await store.getSetting(LAST_SYNC_KEY)
   if (!saved) return null
   try {
-    const value = JSON.parse(saved) as SyncResult
-    return typeof value === 'object' && value !== null && typeof value.at === 'string' ? value : null
+    const value: unknown = JSON.parse(saved)
+    return isSyncResult(value) ? value : null
   } catch {
     // Nilai yang rusak diperlakukan seperti belum pernah menarik. Penarikan berikutnya menimpanya.
     return null
   }
+}
+
+const FAILURES: readonly string[] = ['login', 'koneksi', 'tanpa-penyedia', 'lain']
+const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0
+
+// Catatan di database bisa saja ditulis versi lama atau diubah tangan, jadi bentuknya diperiksa penuh.
+function isSyncResult(value: unknown): value is SyncResult {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  if (typeof v.at !== 'string' || Number.isNaN(Date.parse(v.at))) return false
+  if (v.ok === false) return typeof v.reason === 'string' && FAILURES.includes(v.reason)
+  return v.ok === true && [v.added, v.known, v.headerOnly].every(isCount) && typeof v.more === 'boolean'
 }
 
 export function createSync(
@@ -85,7 +97,7 @@ export function createSync(
       const since = new Date(now().getTime() - options.sinceDays * DAY_MS)
       const envelopes = await session.list(domains, since)
       // Yang terbaru dulu. Kalau terpotong batas, yang tertinggal adalah yang lama.
-      envelopes.sort((a, b) => (a.receivedAt < b.receivedAt ? 1 : -1))
+      envelopes.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
 
       let added = 0
       let known = 0

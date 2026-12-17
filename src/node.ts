@@ -25,10 +25,15 @@ const mcpToken = mcpTokenGiven.length >= MIN_MCP_TOKEN ? mcpTokenGiven : undefin
 const gmailUser = (process.env.GMAIL_USER ?? '').trim()
 const gmailPassword = (process.env.GMAIL_APP_PASSWORD ?? '').replace(/\s/g, '')
 const imapHost = process.env.IMAP_HOST || 'imap.gmail.com'
-const imapPort = Number(process.env.IMAP_PORT ?? 993)
+// Angka dari environment. Yang kosong, bukan angka, atau di bawah batas diganti bawaannya.
+function numberFrom(value: string | undefined, fallback: number, min: number): number {
+  const n = Number(value)
+  return value !== undefined && value.trim() !== '' && Number.isFinite(n) && n >= min ? n : fallback
+}
+const imapPort = numberFrom(process.env.IMAP_PORT, 993, 1)
 // Seberapa jauh ke belakang email dicari, dan jeda penarikan otomatis. Jeda 0 berarti hanya lewat tombol.
-const syncSinceDays = Number(process.env.SYNC_SINCE_DAYS ?? 30)
-const syncIntervalMinutes = Number(process.env.SYNC_INTERVAL_MINUTES ?? 15)
+const syncSinceDays = numberFrom(process.env.SYNC_SINCE_DAYS, 30, 1)
+const syncIntervalMinutes = numberFrom(process.env.SYNC_INTERVAL_MINUTES, 15, 0)
 // Nama host yang diterima. Tambah lewat ALLOWED_HOSTS kalau aplikasi dibuka dengan nama lain.
 const allowedHosts = [
   'localhost',
@@ -71,8 +76,11 @@ const server = serve({ fetch: app.fetch, port, hostname }, () => {
 // Penarikan otomatis: sekali saat mulai, lalu tiap jeda. Kegagalannya dicatat penarik dan tampil di halaman.
 // unref supaya pewaktu ini tidak menahan aplikasi saat dimatikan.
 if (sync && syncIntervalMinutes > 0) {
-  void sync()
-  setInterval(() => void sync(), syncIntervalMinutes * 60_000).unref()
+  // Penarik menangkap kegagalan menarik sendiri. Yang sampai ke sini hanya kegagalan menyimpan hasilnya,
+  // dan itu tidak boleh menjatuhkan aplikasi.
+  const pull = () => sync().catch((err) => console.error('Hasil penarikan otomatis tidak tersimpan:', err))
+  void pull()
+  setInterval(pull, syncIntervalMinutes * 60_000).unref()
 }
 
 // docker stop mengirim SIGTERM. Tanpa ini container baru mati setelah 10 detik.
