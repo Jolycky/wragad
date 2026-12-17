@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 137 uji, 137 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, dan pintu MCP ditambahkan.
+18 Desember 2026: 138 uji, 138 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, dan pintu MCP ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 

@@ -17,7 +17,7 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
 | Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime`, lalu `@modelcontextprotocol/sdk` dan `zod` untuk pintu MCP (hanya dimuat di jalur Node) |
 | JavaScript di browser | Tidak ada |
-| Uji | 137, dengan pelari tes bawaan Node |
+| Uji | 138, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -261,7 +261,7 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 110 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| White box | 111 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
 | Black box | 27 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
