@@ -13,17 +13,20 @@ const css = `
   --bg: #ffffff; --surface: #f6f5f2; --fg: #1c1b19; --muted: #5c5a55;
   --garis: #e3e0d9; --batas: #85827a;
   --aksen: #8a3c06; --aksen-latar: #fdebd9; --aksen-batas: #b4530b;
-  --sudut: 6px;
+  --sudut: 6px; --sudut-kartu: 10px;
+  /* Dua lapis permukaan: kanvas di belakang, kartu di depan. Bayangan hanya untuk kartu. */
+  --kanvas: #f3f1ec; --bayang: 0 1px 2px rgb(28 27 25 / 0.07), 0 8px 20px -12px rgb(28 27 25 / 0.18);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #161513; --surface: #211f1c; --fg: #eceae5; --muted: #a9a59c;
     --garis: #33302c; --batas: #8c887f;
+    --kanvas: #0f0e0d; --bayang: none;
     --aksen: #f5b783; --aksen-latar: #3a2312; --aksen-batas: #d98a47;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 system-ui, sans-serif; }
+body { margin: 0; background: var(--kanvas); color: var(--fg); font: 1rem/1.5 system-ui, sans-serif; }
 .lebar { max-width: 56rem; margin: 0 auto; padding: 0 1rem; }
 a, summary { cursor: pointer; }
 a { color: var(--fg); text-underline-offset: 0.2em; }
@@ -34,10 +37,11 @@ a:active, summary:active { opacity: 0.7; }
 .lompat { position: absolute; left: -999rem; }
 .lompat:focus { position: static; display: inline-block; padding: 0.75rem 1rem; }
 
-.kepala { border-bottom: 1px solid var(--garis); }
+.kepala { border-bottom: 1px solid var(--garis); background: var(--bg); }
 .kepala .lebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
 /* Di layar sempit menu digeser ke samping, supaya halaman sendiri tidak ikut melebar. */
-nav { display: flex; gap: 1.25rem; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 0 3px; }
+nav { display: flex; gap: 1.25rem; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 0 3px; scrollbar-width: none; }
+nav::-webkit-scrollbar { display: none; }
 nav a:focus-visible { outline-offset: -3px; }
 .situs { margin: 0; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
 nav a, .kembali { display: inline-flex; align-items: center; min-height: 44px; }
@@ -51,11 +55,22 @@ h1 { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); line-height: 1.2; letter-s
 .kaki { border-top: 1px solid var(--garis); color: var(--muted); font-size: 0.875rem; }
 .kaki p { margin: 0; padding: 1rem 0 1.5rem; }
 
-/* Garis buku kas: tanggal, lalu satu garis tipis sampai tepi kanan. */
-.hari { display: flex; align-items: center; gap: 0.75rem; margin: 2.5rem 0 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.hari::after { content: ""; flex: 1; border-top: 1px solid var(--garis); }
+/* Kartu: satu kelompok isi di atas kanvas. Kepalanya berlatar lebih gelap sedikit, seperti kepala
+   kolom di buku kas, dan memuat judul di kiri serta ringkasan kelompok itu di kanan. */
+.kartu { margin-top: 1rem; border: 1px solid var(--garis); border-radius: var(--sudut-kartu); background: var(--bg); box-shadow: var(--bayang); overflow: hidden; }
+.kartu-kepala { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.125rem 1rem; padding: 0.625rem 1rem; border-bottom: 1px solid var(--garis); background: var(--surface); }
+.kartu-kepala h2 { margin: 0; font-size: 1rem; }
+.kartu-kepala a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; }
+.isi { padding: 1.25rem; }
+.isi > :first-child { margin-top: 0; }
+.isi > form.isian + form.isian { padding-top: 1.5rem; border-top: 1px solid var(--garis); }
+.isi > form.isian:first-of-type { margin-top: 1rem; }
+.kartu .hari { font-size: 0.875rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .daftar { list-style: none; margin: 0; padding: 0; }
-.daftar a { display: grid; gap: 0.25rem 1rem; min-height: 44px; margin: 0 -0.5rem; padding: 0.75rem 0.5rem; border-radius: var(--sudut); text-decoration: none; }
+.daftar a { display: grid; gap: 0.25rem 1rem; min-height: 44px; padding: 0.75rem 1rem; text-decoration: none; }
+.daftar li + li { border-top: 1px solid var(--garis); }
+/* Kartu memotong apa pun yang keluar dari tepinya, jadi cincin fokus baris digambar ke dalam. */
+.daftar a:focus-visible { outline-offset: -3px; }
 .daftar a:hover { background: var(--surface); }
 .daftar a:hover .subjek { text-decoration: underline; text-decoration-thickness: 3px; }
 .subjek { display: block; font-weight: 600; overflow-wrap: anywhere; }
@@ -71,7 +86,9 @@ h2 { font-size: 1.125rem; margin: 2rem 0 0.5rem; }
 /* Keadaan kosong. Bingkai putus-putus menandai tempat yang menunggu isi, dan membedakannya dari
    pemberitahuan yang bingkainya utuh. Judul, alasan, dan satu tombol dikumpulkan dalam satu bidang
    supaya terbaca sebagai satu kelompok, dengan urutan baca dari atas: apa, kenapa, lalu langkahnya. */
-.kosong { max-width: 36rem; margin: 1.5rem 0 0; padding: 1.25rem 1.25rem 1.5rem; border: 1px dashed var(--batas); border-radius: var(--sudut); background: var(--surface); }
+.kosong { max-width: 36rem; margin: 1.5rem 0 0; padding: 1.25rem 1.25rem 1.5rem; border: 1px dashed var(--batas); border-radius: var(--sudut-kartu); }
+/* Di dalam kartu, blok kosong tidak perlu bingkai kedua. */
+.isi > .kosong { max-width: none; margin: 0; padding: 0; border: 0; }
 .kosong h2, .kosong h3 { margin: 0; font-size: 1.125rem; }
 .kosong p { margin: 0.5rem 0 0; color: var(--muted); }
 .kosong .aksi { margin-top: 1rem; }
@@ -91,13 +108,15 @@ details > dl, details > pre { margin-top: 0.5rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; }
 .aksi a:not(.tombol) { display: inline-flex; align-items: center; min-height: 44px; }
-.tombol { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--fg); border-radius: var(--sudut); background: var(--fg); color: var(--bg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.tombol { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--fg); border-radius: var(--sudut); background: var(--fg); color: var(--bg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: var(--bayang); }
 .tombol:hover { text-decoration: underline; text-decoration-thickness: 3px; }
 .tombol:active { opacity: 0.7; }
 .tombol.kedua { border-color: var(--batas); background: var(--bg); color: var(--fg); }
-.kabar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--surface); }
+.kabar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); box-shadow: var(--bayang); }
 .kabar p, .kabar form { margin: 0; }
 form.isian { display: grid; gap: 1.5rem; max-width: 30rem; margin-top: 1.5rem; }
+form.isian.kartu { padding: 1.25rem; overflow: visible; }
+.isian .aksi { margin-top: 0; }
 .isian label, .isian legend { display: block; font-weight: 600; padding: 0; }
 .petunjuk { display: block; color: var(--muted); font-size: 0.875rem; }
 .salah { display: block; color: var(--aksen); font-size: 0.875rem; font-weight: 600; }
@@ -109,12 +128,34 @@ form.isian { display: grid; gap: 1.5rem; max-width: 30rem; margin-top: 1.5rem; }
 .pilihan input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--fg); cursor: pointer; }
 .berdua { display: grid; gap: 1.5rem; }
 table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
-th, td { padding: 0.5rem 0; border-bottom: 1px solid var(--garis); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.kartu table { margin: 0; }
+.kartu tbody tr:last-child td { border-bottom: 0; }
+/* Batang bagian: panjangnya sebanding dengan bagian kategori itu dari seluruh uang keluar. */
+.rinci { display: grid; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+.rinci-atas { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.batang { display: block; height: 6px; margin: 0.375rem 0 0.25rem; border-radius: 3px; background: var(--garis); overflow: hidden; }
+.batang span { display: block; height: 100%; border-radius: 3px; background: var(--fg); }
+th, td { padding: 0.5rem 0; border-bottom: 1px solid var(--garis); text-align: left; vertical-align: top; overflow-wrap: break-word; }
 th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .kanan { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 1rem; }
-.total { display: grid; gap: 0.25rem 2.5rem; margin: 1.5rem 0 0; }
-.total dt { font-size: 0.875rem; }
-.total dd { margin: 0 0 0.75rem; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Kolom yang boleh turun baris di layar sempit, supaya kolom pertama tidak terjepit. */
+.kanan.lentur { white-space: normal; }
+/* Tiga angka bulan ini. Uang keluar adalah titik fokus halaman: kartunya berwarna tinta dan angkanya paling besar. */
+.total { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1.5rem 0 0; }
+.angka { min-width: 0; padding: 1rem; border: 1px solid var(--garis); border-radius: var(--sudut-kartu); background: var(--bg); box-shadow: var(--bayang); }
+.angka dt { font-size: 0.875rem; }
+.angka dd { margin: 0.125rem 0 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.angka.utama { grid-column: 1 / -1; border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.angka.utama dt { color: inherit; font-weight: 600; }
+.angka.utama dd { font-size: clamp(1.75rem, 1.3rem + 2.4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
+.dua { display: grid; gap: 0 1.5rem; }
+/* Kolom di dalam .dua sempit, jadi barisnya selalu ditumpuk: nama di atas, waktu dan jumlah di bawahnya. */
+.dua .daftar a { grid-template-columns: 1fr; }
+.dua .sisi { flex-direction: row; }
+.dua .jumlah { margin-left: auto; order: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .tombol, .daftar a { transition: background-color 0.12s, box-shadow 0.12s; }
+}
 
 /* Mulai 34rem subjek dan jam muat berdampingan. */
 @media (min-width: 34rem) {
@@ -124,13 +165,15 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   .jumlah { margin-left: 0; order: 0; }
   dl { grid-template-columns: max-content 1fr; }
   .berdua { grid-template-columns: 1fr 1fr; }
-  .total { grid-template-columns: max-content max-content; grid-auto-flow: column; grid-template-rows: auto auto; }
+  .total { grid-template-columns: 1.4fr 1fr 1fr; }
+  .angka.utama { grid-column: auto; }
   dt { font-size: 1rem; }
   dd { margin-bottom: 0.25rem; }
 }
 @media (min-width: 56rem) {
   .lebar { padding: 0 2.5rem; }
   main { padding-top: 2.5rem; }
+  .dua { grid-template-columns: 3fr 2fr; align-items: start; }
 }
 `
 
@@ -268,8 +311,11 @@ export function listPage(emails: StoredEmail[]) {
             {formatTime(emails[0].receivedAt)}.
           </p>
           {groupByDay(emails).map((group) => (
-            <section>
-              <h2 class="hari">{group.day}</h2>
+            <section class="kartu">
+              <header class="kartu-kepala">
+                <h2 class="hari">{group.day}</h2>
+                <span class="jam">{group.emails.length} email</span>
+              </header>
               <ul class="daftar">
                 {group.emails.map((e) => (
                   <li>
@@ -305,12 +351,14 @@ export function emailPage(e: StoredEmail) {
       <p class="atas">
         <StatusBadge status={e.status} />
       </p>
-      <dl>
-        <dt>Pengirim</dt>
-        <dd>{e.sender}</dd>
-        <dt>Diterima</dt>
-        <dd>{formatWib(e.receivedAt)}</dd>
-      </dl>
+      <div class="kartu isi">
+        <dl>
+          <dt>Pengirim</dt>
+          <dd>{e.sender}</dd>
+          <dt>Diterima</dt>
+          <dd>{formatWib(e.receivedAt)}</dd>
+        </dl>
+      </div>
 
       <h2>Isi teks</h2>
       {bodyDropped ? (

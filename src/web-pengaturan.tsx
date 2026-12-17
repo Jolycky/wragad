@@ -22,63 +22,73 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
         </div>
       )}
 
-      <h2>Email yang sudah masuk</h2>
-      {stats.length === 0 ? (
-        <EmptyState title="Belum ada email yang masuk" as="h3">
-          <p>
-            Penarik email dari Gmail belum dibuat, jadi untuk sekarang email hanya masuk lewat pintu webhook. Caranya ada
-            di README, bagian "Mengirim email uji".
-          </p>
-        </EmptyState>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Status</th>
-              <th scope="col" class="kanan">
-                Jumlah
-              </th>
-              <th scope="col" class="kanan">
-                Terakhir masuk
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {stats.map((s) => (
-              <tr>
-                <td>{STATUS_LABELS[s.status] ?? s.status}</td>
-                <td class="kanan">{s.count}</td>
-                <td class="kanan">{formatWib(s.latest)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <section class="kartu">
+        <header class="kartu-kepala">
+          <h2>Email yang sudah masuk</h2>
+        </header>
+        <div class="isi">
+          {stats.length === 0 ? (
+            <EmptyState title="Belum ada email yang masuk" as="h3">
+              <p>
+                Penarik email dari Gmail belum dibuat, jadi untuk sekarang email hanya masuk lewat pintu webhook. Caranya ada
+                di README, bagian "Mengirim email uji".
+              </p>
+            </EmptyState>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="kanan">
+                    Jumlah
+                  </th>
+                  <th scope="col" class="kanan lentur">
+                    Terakhir masuk
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.map((s) => (
+                  <tr>
+                    <td>{STATUS_LABELS[s.status] ?? s.status}</td>
+                    <td class="kanan">{s.count}</td>
+                    <td class="kanan lentur">{formatWib(s.latest)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
 
-      <h2>Penyedia yang dikenali</h2>
-      <ul class="daftar">
-          {providers.map((p) => (
-            <li>
-              <a href={`/sumber/${p.id}`}>
-                <span>
-                  <span class="subjek">{p.name}</span>
-                  <span class="pengirim">
-                    {[
-                      p.domain,
-                      listWords(p.acceptWords) && `hanya subjek berisi: ${p.acceptWords}`,
-                      listWords(p.rejectWords) && `menolak subjek berisi: ${p.rejectWords}`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+      <section class="kartu">
+        <header class="kartu-kepala">
+          <h2>Penyedia yang dikenali</h2>
+        </header>
+        <ul class="daftar">
+            {providers.map((p) => (
+              <li>
+                <a href={`/sumber/${p.id}`}>
+                  <span>
+                    <span class="subjek">{p.name}</span>
+                    <span class="pengirim">
+                      {[
+                        p.domain,
+                        listWords(p.acceptWords) && `hanya subjek berisi: ${p.acceptWords}`,
+                        listWords(p.rejectWords) && `menolak subjek berisi: ${p.rejectWords}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
                   </span>
-                </span>
-                <span class="sisi">
-                  <span class="lencana">{p.active ? 'Aktif' : 'Mati'}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-      </ul>
+                  <span class="sisi">
+                    <span class="lencana">{p.active ? 'Aktif' : 'Mati'}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+        </ul>
+      </section>
       <p class="aksi">
         <a class="tombol" href="/sumber/baru">
           Tambah penyedia
@@ -113,7 +123,7 @@ export function providerFormPage(props: { id?: number; values: ProviderFormValue
           Belum tersimpan. Ada {errorCount} isian yang perlu diperbaiki.
         </p>
       )}
-      <form class="isian" method="post" action={editing ? `/sumber/${id}` : '/sumber'}>
+      <form class="isian kartu" method="post" action={editing ? `/sumber/${id}` : '/sumber'}>
         <Field name="nama" label="Nama penyedia" hint="Nama bank atau dompetnya, untuk kamu kenali di daftar." error={errors.nama}>
           {(attrs) => <input type="text" autocomplete="off" required maxlength={100} value={values.nama} {...attrs} />}
         </Field>
@@ -176,59 +186,63 @@ export function settingsPage(props: {
         </div>
       )}
 
-      <h2>Nama tampilan</h2>
-      <form class="isian" method="post" action="/pengaturan/nama">
-        <Field name="nama" label="Nama" hint="Ditulis di halaman ringkasan bulan. Boleh kosong." error={errors.nama}>
-          {(attrs) => <input type="text" autocomplete="name" maxlength={60} value={props.owner} {...attrs} />}
-        </Field>
-        <p class="aksi">
-          <button class="tombol kedua" type="submit">
-            Simpan nama
-          </button>
-        </p>
-      </form>
-
-      <h2>Kategori</h2>
-      {props.categories.length === 0 ? (
-        <EmptyState title="Belum ada kategori" as="h3">
-          <p>
-            Setelah ada, pilihan kategori muncul di formulir transaksi dan ringkasan bulan dirinci per kategori. Tambahkan
-            lewat isian di bawah.
+      <section class="kartu isi">
+        <h2>Nama tampilan</h2>
+        <form class="isian" method="post" action="/pengaturan/nama">
+          <Field name="nama" label="Nama" hint="Ditulis di halaman ringkasan bulan. Boleh kosong." error={errors.nama}>
+            {(attrs) => <input type="text" autocomplete="name" maxlength={60} value={props.owner} {...attrs} />}
+          </Field>
+          <p class="aksi">
+            <button class="tombol kedua" type="submit">
+              Simpan nama
+            </button>
           </p>
-        </EmptyState>
-      ) : (
-        <p class="ringkas">Kategori belum bisa dihapus, karena transaksi lama masih menunjuk ke sana. Namanya bisa diganti.</p>
-      )}
-      {props.categories.map((c) => {
-        const failed = errors.ganti?.id === c.id ? errors.ganti : undefined
-        const error = failed?.message
-        return (
-          <form class="isian" method="post" action={`/pengaturan/kategori/${c.id}`}>
-            <Field name={`nama-${c.id}`} label={`Nama kategori ${c.name}`} error={error}>
-              {(attrs) => (
-                <input type="text" autocomplete="off" required maxlength={60} value={failed?.value ?? c.name} {...attrs} name="nama" />
-              )}
-            </Field>
-            <p class="aksi">
-              <button class="tombol kedua" type="submit">
-                Ganti nama
-              </button>
+        </form>
+      </section>
+
+      <section class="kartu isi">
+        <h2>Kategori</h2>
+        {props.categories.length === 0 ? (
+          <EmptyState title="Belum ada kategori" as="h3">
+            <p>
+              Setelah ada, pilihan kategori muncul di formulir transaksi dan ringkasan bulan dirinci per kategori. Tambahkan
+              lewat isian di bawah.
             </p>
-          </form>
-        )
-      })}
-      <form class="isian" method="post" action="/pengaturan/kategori">
-        <Field name="kategori" label="Kategori baru" error={errors.kategori}>
-          {(attrs) => (
-            <input type="text" autocomplete="off" required maxlength={60} value={props.newCategory ?? ''} {...attrs} name="nama" />
-          )}
-        </Field>
-        <p class="aksi">
-          <button class="tombol" type="submit">
-            Tambah kategori
-          </button>
-        </p>
-      </form>
+          </EmptyState>
+        ) : (
+          <p class="ringkas">Kategori belum bisa dihapus, karena transaksi lama masih menunjuk ke sana. Namanya bisa diganti.</p>
+        )}
+        {props.categories.map((c) => {
+          const failed = errors.ganti?.id === c.id ? errors.ganti : undefined
+          const error = failed?.message
+          return (
+            <form class="isian" method="post" action={`/pengaturan/kategori/${c.id}`}>
+              <Field name={`nama-${c.id}`} label={`Nama kategori ${c.name}`} error={error}>
+                {(attrs) => (
+                  <input type="text" autocomplete="off" required maxlength={60} value={failed?.value ?? c.name} {...attrs} name="nama" />
+                )}
+              </Field>
+              <p class="aksi">
+                <button class="tombol kedua" type="submit">
+                  Ganti nama
+                </button>
+              </p>
+            </form>
+          )
+        })}
+        <form class="isian" method="post" action="/pengaturan/kategori">
+          <Field name="kategori" label="Kategori baru" error={errors.kategori}>
+            {(attrs) => (
+              <input type="text" autocomplete="off" required maxlength={60} value={props.newCategory ?? ''} {...attrs} name="nama" />
+            )}
+          </Field>
+          <p class="aksi">
+            <button class="tombol" type="submit">
+              Tambah kategori
+            </button>
+          </p>
+        </form>
+      </section>
 
       <h2>Yang tidak diatur di sini</h2>
       <p class="ringkas">

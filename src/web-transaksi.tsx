@@ -58,6 +58,29 @@ function groupByDay(transactions: Transaction[]) {
   return groups
 }
 
+// Jumlah uang keluar dalam sekelompok transaksi. Dipakai di kepala kartu tiap hari.
+const spent = (items: Transaction[]) =>
+  items.filter((t) => t.direction === 'keluar').reduce((total, t) => total + t.amount, 0)
+
+// Satu baris transaksi. Dipakai di daftar per hari dan di kartu "Transaksi terakhir".
+function Row(props: { t: Transaction; withDay?: boolean }) {
+  const { t } = props
+  return (
+    <li>
+      <a href={`/transaksi/${t.id}`}>
+        <span>
+          <span class="subjek">{t.merchant}</span>
+          <span class="pengirim">{[t.category ?? 'Tanpa kategori', t.account, t.note].filter(Boolean).join(', ')}</span>
+        </span>
+        <span class="sisi">
+          <Amount t={t} />
+          <span class="jam">{props.withDay ? `${formatDay(t.occurredAt)}, ${formatTime(t.occurredAt)}` : formatTime(t.occurredAt)}</span>
+        </span>
+      </a>
+    </li>
+  )
+}
+
 export function transactionsPage(props: { month: string; transactions: Transaction[]; notice?: Notice }) {
   const { month, transactions } = props
   return (
@@ -83,24 +106,14 @@ export function transactionsPage(props: { month: string; transactions: Transacti
         </EmptyState>
       )}
       {groupByDay(transactions).map((group) => (
-        <section>
-          <h2 class="hari">{group.day}</h2>
+        <section class="kartu">
+          <header class="kartu-kepala">
+            <h2 class="hari">{group.day}</h2>
+            {spent(group.items) > 0 && <span class="jam">Keluar {formatRupiah(spent(group.items))}</span>}
+          </header>
           <ul class="daftar">
             {group.items.map((t) => (
-              <li>
-                <a href={`/transaksi/${t.id}`}>
-                  <span>
-                    <span class="subjek">{t.merchant}</span>
-                    <span class="pengirim">
-                      {[t.category ?? 'Tanpa kategori', t.account, t.note].filter(Boolean).join(', ')}
-                    </span>
-                  </span>
-                  <span class="sisi">
-                    <Amount t={t} />
-                    <span class="jam">{formatTime(t.occurredAt)}</span>
-                  </span>
-                </a>
-              </li>
+              <Row t={t} />
             ))}
           </ul>
         </section>
@@ -166,7 +179,7 @@ export function transactionFormPage(props: {
           Belum tersimpan. Ada {errorCount} isian yang perlu diperbaiki.
         </p>
       )}
-      <form class="isian" method="post" action={editing ? `/transaksi/${id}` : '/transaksi'}>
+      <form class="isian kartu" method="post" action={editing ? `/transaksi/${id}` : '/transaksi'}>
         <fieldset aria-describedby={errors.arah ? 'f-arah-salah' : undefined}>
           <legend>Arah uang</legend>
           {errors.arah && (
@@ -270,63 +283,94 @@ export function formValuesOf(t: Transaction): FormValues {
   }
 }
 
-// "Saya masih aman bulan ini?" Dua angka, lalu rincian uang keluar per kategori. Tanpa grafik.
-export function monthPage(props: { month: string; summary: SummaryRow[]; owner?: string | null }) {
+// "Saya masih aman bulan ini?" Uang keluar sebagai angka utama, lalu rincian per kategori dan
+// beberapa transaksi terakhir. Batang kategori digambar dengan CSS, tanpa JavaScript.
+export function monthPage(props: {
+  month: string
+  summary: SummaryRow[]
+  owner?: string | null
+  recent?: Transaction[]
+}) {
   const { month, summary } = props
   const sum = (direction: string) =>
     summary.filter((r) => r.direction === direction).reduce((total, r) => total + r.total, 0)
   const outgoing = summary.filter((r) => r.direction === 'keluar')
+  const out = sum('keluar')
+  const net = sum('masuk') - out
   const heading = `Ringkasan ${formatMonth(month)}`
   return (
     <Layout title={heading} current="bulan">
       <h1>{heading}</h1>
       {props.owner && <p class="ringkas">Catatan keuangan {props.owner}.</p>}
       <dl class="total">
-        <dt>Uang keluar</dt>
-        <dd>{formatRupiah(sum('keluar'))}</dd>
-        <dt>Uang masuk</dt>
-        <dd>{formatRupiah(sum('masuk'))}</dd>
+        <div class="angka utama">
+          <dt>Uang keluar</dt>
+          <dd>{formatRupiah(out)}</dd>
+        </div>
+        <div class="angka">
+          <dt>Uang masuk</dt>
+          <dd>{formatRupiah(sum('masuk'))}</dd>
+        </div>
+        <div class="angka">
+          <dt>Selisih</dt>
+          <dd>
+            <span class="sr">{net < 0 ? 'Kurang ' : net > 0 ? 'Lebih ' : ''}</span>
+            {net < 0 ? '\u2212' : net > 0 ? '+' : ''}
+            {formatRupiah(Math.abs(net))}
+          </dd>
+        </div>
       </dl>
       {summary.length === 0 ? (
         <EmptyState
           title={`Belum ada transaksi di ${formatMonth(month)}`}
           action={{ href: '/transaksi/baru', label: 'Catat transaksi' }}
         >
-          <p>Dua angka di atas masih nol. Rincian uang keluar per kategori muncul di sini setelah ada yang dicatat.</p>
+          <p>Tiga angka di atas masih nol. Rincian per kategori dan transaksi terakhir muncul di sini setelah ada yang dicatat.</p>
         </EmptyState>
       ) : (
-        <>
-          <h2>Uang keluar per kategori</h2>
-          {outgoing.length === 0 ? (
-            <p class="ringkas">Tidak ada uang keluar yang tercatat di bulan ini.</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Kategori</th>
-                  <th scope="col" class="kanan">
-                    Transaksi
-                  </th>
-                  <th scope="col" class="kanan">
-                    Jumlah
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {outgoing.map((r) => (
-                  <tr>
-                    <td>{r.category ?? 'Tanpa kategori'}</td>
-                    <td class="kanan">{r.count}</td>
-                    <td class="kanan">{formatRupiah(r.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <p class="aksi">
-            <a href={`/transaksi?bulan=${month}`}>Lihat semua transaksi {formatMonth(month)}</a>
-          </p>
-        </>
+        <div class="dua">
+          <section class="kartu">
+            <header class="kartu-kepala">
+              <h2>Uang keluar per kategori</h2>
+            </header>
+            <div class="isi">
+              {outgoing.length === 0 ? (
+                <p class="ringkas">Tidak ada uang keluar yang tercatat di bulan ini.</p>
+              ) : (
+                <ul class="rinci">
+                  {outgoing.map((r) => {
+                    const share = Math.round((r.total / out) * 100)
+                    return (
+                      <li>
+                        <span class="rinci-atas">
+                          <span class="subjek">{r.category ?? 'Tanpa kategori'}</span>
+                          <span class="jumlah">{formatRupiah(r.total)}</span>
+                        </span>
+                        <span class="batang" aria-hidden="true">
+                          <span style={`width: ${share}%`}></span>
+                        </span>
+                        <span class="pengirim">
+                          {r.count} transaksi, {share}% dari uang keluar
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          </section>
+          <section class="kartu">
+            <header class="kartu-kepala">
+              <h2>Transaksi terakhir</h2>
+              <a href={`/transaksi?bulan=${month}`}>Lihat semua transaksi {formatMonth(month)}</a>
+            </header>
+            <ul class="daftar">
+              {(props.recent ?? []).map((t) => (
+                <Row t={t} withDay />
+              ))}
+            </ul>
+          </section>
+        </div>
       )}
       <h2>Bulan lain</h2>
       <MonthLinks base="/bulan" month={month} />

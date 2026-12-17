@@ -125,6 +125,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
       monthPage({
         month,
         summary: await deps(c.env).store.summarize(from, to),
+        recent: (await deps(c.env).store.listTransactions(from, to)).slice(0, 5),
         owner: await deps(c.env).store.getSetting('nama'),
       }),
     )
