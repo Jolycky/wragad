@@ -222,3 +222,4 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **Uji lima detik.** Melihat satu layar selama lima detik, menutupnya, lalu menjawab satu pertanyaan tentang isinya. Kalau tidak bisa dijawab, urutan penting di layar itu gagal.
 
+**Dokumen desain teknis (technical design document).** Satu dokumen yang menjelaskan sistem dari sisi teknis: bagiannya apa saja, data mengalir ke mana, antarmukanya, dan alasan tiap keputusan besar beserta harganya. Di proyek ini: `11-desain-teknis.md`.

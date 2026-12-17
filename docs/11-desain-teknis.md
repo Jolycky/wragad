@@ -1,0 +1,250 @@
+# Dokumen desain teknis
+
+Status: 18 Desember 2026. Menggambarkan sistem yang sudah ada kodenya di `main`. Yang masih rencana ditandai (rencana) dan rinciannya ada di `07-rencana-lokal.md`.
+
+Dokumen ini untuk orang yang akan membaca atau mengubah kodenya. Ia menjawab: sistemnya terdiri dari apa, data mengalir ke mana, dan kenapa dibuat begitu.
+
+## 1. Ringkasan
+
+Wragad menerima email transaksi, menyimpannya utuh, lalu menampilkannya di halaman web. Mengurai email menjadi transaksi belum ada (rencana, fase 2).
+
+Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jalan di Cloudflare Workers dengan D1.
+
+| Hal | Nilai |
+|---|---|
+| Bahasa | TypeScript, dijalankan Node 26 |
+| Kerangka web | Hono, HTML dirender di server dengan `hono/jsx` |
+| Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
+| Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime` |
+| JavaScript di browser | Tidak ada |
+| Uji | 75, dengan pelari tes bawaan Node |
+
+## 2. Tujuan dan bukan tujuan
+
+**Tujuan**
+
+- Email yang masuk tidak pernah hilang, walau nanti parsernya salah.
+- Email yang sama masuk dua kali tetap satu baris.
+- Bisa dijalankan orang lain dengan satu perintah Docker.
+- Kodenya bisa dibaca habis dan dirawat satu orang.
+
+**Bukan tujuan**
+
+- Banyak pemakai, login, atau peran.
+- Antrean pesan, layanan terpisah, atau API khusus untuk tampilan.
+- Aman dibuka ke internet. Aplikasi ini tidak punya login dan hanya untuk `127.0.0.1`.
+
+## 3. Susunan
+
+```mermaid
+flowchart LR
+    subgraph masuk[Pintu masuk]
+        node[node.ts: Docker dan laptop]
+        worker[worker.ts: Cloudflare]
+    end
+    subgraph inti[Inti, tidak tahu ia jalan di mana]
+        app[app.ts: rute dan penjaga]
+        ingest[ingest.ts: periksa dan simpan]
+        web[web.tsx: halaman]
+        metrics[metrics.ts: hitungan]
+    end
+    subgraph simpan[Penyimpanan]
+        store[store.ts: bentuk dan SQL]
+        sqlite[store-sqlite.ts]
+        d1[store-d1.ts]
+    end
+    node --> app
+    worker --> app
+    worker --> ingest
+    app --> ingest
+    app --> web
+    app --> metrics
+    ingest --> store
+    app --> store
+    store --- sqlite
+    store --- d1
+```
+
+Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu database mana yang dipakai. Pintu masuk yang membaca pengaturan, membuka penyimpanan, lalu menyerahkannya ke `createApp` sebagai `Deps`.
+
+| Berkas | Tugas | Tidak boleh |
+|---|---|---|
+| `src/node.ts` | Baca environment, buka SQLite, jalankan server, tangani SIGTERM | Berisi aturan bisnis |
+| `src/worker.ts` | Pintu `fetch` dan `email` untuk Workers, mengurai MIME | Dipakai di jalur Docker |
+| `src/app.ts` | Rute, pemeriksaan host, header keamanan, batas ukuran, secret, halaman error | Menyentuh SQL |
+| `src/ingest.ts` | Memeriksa bentuk email, memotong kolom, menyimpan | Tahu soal HTTP |
+| `src/store.ts` | Tipe `Store` dan semua SQL | Tahu database mana yang jalan |
+| `src/store-sqlite.ts` | Implementasi SQLite dan pelari migrasi | |
+| `src/store-d1.ts` | Implementasi D1 | |
+| `src/web.tsx` | Tiga halaman dan satu lembar gaya | Mengambil data sendiri |
+| `src/metrics.ts` | Hitungan di memori, format teks Prometheus | Menyimpan isi email |
+
+## 4. Data
+
+Satu tabel, dibuat oleh `migrations/0001_email_mentah.sql`.
+
+| Kolom | Jenis | Isi |
+|---|---|---|
+| `id` | integer, kunci utama | |
+| `message_id` | teks, unik | Kunci idempotensi |
+| `diterima_pada` | teks | UTC, ISO 8601 |
+| `pengirim` | teks | Dari header From |
+| `pengirim_amplop` | teks, boleh kosong | Pengirim di tingkat SMTP |
+| `subjek` | teks, boleh kosong | |
+| `isi_teks`, `isi_html` | teks, boleh kosong | Dikosongkan kalau di atas 1 MB |
+| `header_json` | teks, boleh kosong | Dikosongkan kalau di atas 100.000 karakter |
+| `ukuran` | integer | Jumlah karakter isi |
+| `status` | teks, bawaan `baru` | Nilai lain dipakai mulai fase 2 |
+
+Aturan data:
+
+- Waktu disimpan UTC dan ditampilkan WIB.
+- Uang nanti disimpan sebagai integer rupiah (rencana).
+- Skema hanya berubah lewat berkas baru di `migrations/`. Di SQLite tiap berkas jalan dalam satu transaksi dan dicatat di tabel `_migrasi`. Di D1 migrasi dijalankan `wrangler`.
+
+## 5. Antarmuka
+
+| Rute | Isi | Penjaga |
+|---|---|---|
+| `GET /` | Daftar 50 email terbaru, dikelompokkan per hari | Host |
+| `GET /email/:id` | Rincian satu email | Host |
+| `GET /sehat` | Teks `hidup` | Host |
+| `GET /metrics` | Hitungan untuk Prometheus. Hanya di jalur Node | Host |
+| `POST /webhooks/email` | Menerima satu email sebagai JSON | Host, batas 5 MB, secret |
+
+"Host" berarti nama di header Host harus `localhost`, `127.0.0.1`, `[::1]`, atau yang didaftarkan di `ALLOWED_HOSTS`.
+
+**Kontrak webhook**
+
+Permintaan: header `Authorization: Bearer <WEBHOOK_SECRET>` dan badan JSON.
+
+| Kolom | Wajib | Catatan |
+|---|---|---|
+| `messageId` | Ya | Dipotong ke 1000 karakter |
+| `from` | Ya | Dipotong ke 1000 karakter |
+| `envelopeFrom`, `subject` | Tidak | Teks |
+| `text`, `html` | Tidak | Teks |
+| `headers` | Tidak | Objek berisi teks saja |
+
+| Jawaban | Arti |
+|---|---|
+| 200 `{"status":"baru"}` | Tersimpan |
+| 200 `{"status":"ganda"}` | Sudah pernah masuk, tidak disimpan lagi |
+| 400 | Bentuk JSON salah |
+| 401 | Secret salah, kosong, atau belum dipasang di server |
+| 413 | Badan di atas 5 MB |
+| 500 | Gagal menyimpan. Rinciannya hanya di log |
+
+## 6. Alur email masuk
+
+```mermaid
+sequenceDiagram
+    participant P as Pengirim
+    participant A as app.ts
+    participant I as ingest.ts
+    participant S as Store
+    P->>A: POST /webhooks/email
+    A->>A: periksa host, ukuran, secret
+    A->>I: parseIncoming(badan)
+    I-->>A: email atau null
+    A->>I: ingest(store, email)
+    I->>I: potong kolom, buang isi yang terlalu besar
+    I->>S: saveEmail
+    S-->>I: true kalau baris baru
+    I-->>A: baru atau ganda
+    A->>A: hitung di metrics
+    A-->>P: 200 dengan status
+```
+
+Di Cloudflare ada jalur kedua: handler `email` di `worker.ts` mengurai MIME dengan `postal-mime` lalu memanggil `ingest` yang sama. Email tanpa Message-ID diberi sidik jari SHA-256 dari isinya supaya tetap idempoten.
+
+## 7. Pengaturan
+
+| Variabel | Bawaan | Guna |
+|---|---|---|
+| `NODE_ENV` | production | `development` menampilkan pesan error asli di halaman 500 |
+| `HOST` | `127.0.0.1` | Alamat yang didengar |
+| `PORT` | 8787 | |
+| `DB_PATH` | `./data/wragad.db` | |
+| `WEBHOOK_SECRET` | kosong | Kosong berarti webhook menolak semua |
+| `ALLOWED_HOSTS` | kosong | Nama host tambahan, dipisah koma |
+| `GRAFANA_ADMIN_PASSWORD` | kosong | Hanya untuk tumpukan pemantauan |
+
+Di Docker, `compose.yaml` menetapkan `NODE_ENV`, `HOST`, `PORT`, dan `DB_PATH` sendiri, jadi isi `.env` untuk keempatnya hanya berlaku di `npm run dev`.
+
+## 8. Keamanan
+
+Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keuangan.
+
+| Ancaman | Penangkal | Di mana |
+|---|---|---|
+| Dibuka dari jaringan | Port diikat ke `127.0.0.1` | `compose.yaml`, `node.ts` |
+| DNS rebinding | Nama host diperiksa | `app.ts` |
+| Skrip di dalam isi email | Escaping bawaan JSX, lalu CSP `default-src 'none'` sebagai lapis kedua | `web.tsx`, `app.ts` |
+| Halaman ditaruh di dalam bingkai situs lain | `frame-ancestors 'none'` | `app.ts` |
+| Badan permintaan raksasa | Batas 5 MB sebelum dibaca, batas per kolom saat disimpan | `app.ts`, `ingest.ts` |
+| Menebak secret lewat lama jawaban | Pembandingan lewat hash SHA-256 | `app.ts` |
+| Rincian error bocor | Halaman 500 di production hanya berisi pesan umum | `app.ts` |
+| Container dibobol | Pengguna bukan root, sistem berkas baca-saja, semua hak Linux dicabut | `Dockerfile`, `compose.yaml` |
+
+Yang belum ditangkal:
+
+- CSRF. Belum ada rute yang mengubah data dari browser. Wajib sebelum fase 2 menambah formulir.
+- Jawaban 403 dari pemeriksaan host tidak membawa header keamanan, karena pemeriksaan itu jalan lebih dulu.
+
+## 9. Pemantauan
+
+Opsional, lewat `compose.pantau.yaml`: Prometheus mengambil `/metrics`, Alloy mengirim log container ke Loki, Grafana menampilkan keduanya. Rincian dan harga keamanannya ada di `09-pemantauan.md`.
+
+Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak pernah dicatat.
+
+## 10. Pengujian
+
+| Jenis | Jumlah | Cara |
+|---|---|---|
+| White box | 55 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| Black box | 20 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
+
+CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
+
+Yang tidak punya uji otomatis: `worker.ts`, `store-d1.ts`, image Docker, dan tampilan di browser.
+
+## 11. Cara jalan
+
+| | Development | Production |
+|---|---|---|
+| Perintah | `npm run dev` | `docker compose up --build` |
+| Alamat | `http://localhost:8788` | `http://localhost:8787` |
+| Database | `./data/wragad.db` | Volume `wragad-data` |
+| Halaman error | Pesan asli | Pesan umum |
+
+Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu image jalan tanpa `npm`.
+
+## 12. Keputusan dan harganya
+
+| Keputusan | Alasan | Harga |
+|---|---|---|
+| Simpan email mentah sebelum mengurai | Parser pasti pernah salah. Data asli harus bisa diurai ulang | Database lebih besar |
+| HTML dirender server, tanpa JavaScript | Satu bahasa, sedikit berkas, CSP bisa sangat ketat | Tiap aksi memuat ulang halaman |
+| `Store` sebagai antarmuka dengan dua implementasi | Kode inti sama untuk Docker dan Cloudflare | Satu lapis tak langsung, dan SQL harus cocok untuk keduanya |
+| `node:sqlite` bawaan, bukan pustaka | Nol dependensi native | Butuh Node 26 |
+| `/metrics` tulisan tangan | Tiga angka tidak butuh pustaka | Tidak ada metrik proses Node |
+| Pelari tes bawaan Node | Nol dependensi, uji ditulis dalam JavaScript biasa | Uji mengimpor dari `dist/`, jadi harus build dulu |
+| Tanpa login | Satu pemakai di komputernya sendiri | Tidak boleh dibuka ke jaringan, dan pemeriksaan host menjadi wajib |
+| Hitungan metrik di memori | Sederhana | Kembali ke nol tiap mulai ulang, tidak berlaku di Workers |
+
+## 13. Batas yang diketahui
+
+- Daftar hanya menampilkan 50 email terbaru. Belum ada halaman berikutnya.
+- `/email/0x1` dianggap sama dengan `/email/1`, karena nomor dibaca dengan `Number()`.
+- Loki tidak menghapus log lama.
+- Jalur Cloudflare tidak diuji CI.
+- Semua tampilan masih draf sampai `DESIGN.md` disetujui.
+
+## 14. Yang berikutnya
+
+Urutannya di `07-rencana-lokal.md`. Yang paling dekat:
+
+1. Penarik IMAP, baca-saja, hanya dari domain pengirim yang terdaftar (rencana, fase 1 langkah 7).
+2. Parser pertama sebagai fungsi murni dengan fixture yang sudah disamarkan (rencana, fase 2).
+3. Pelindung CSRF sebelum ada formulir (rencana, fase 2).
