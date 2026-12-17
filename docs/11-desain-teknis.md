@@ -17,7 +17,7 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
 | Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime`, lalu `@modelcontextprotocol/sdk` dan `zod` untuk pintu MCP, dan `imapflow` untuk penarik Gmail (ketiganya hanya dimuat di jalur Node) |
 | JavaScript di browser | Tidak ada |
-| Uji | 153, dengan pelari tes bawaan Node |
+| Uji | 158, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -274,7 +274,7 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 125 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| White box | 130 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
 | Black box | 28 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
@@ -315,6 +315,7 @@ Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu i
 - Jalur Cloudflare tidak diuji CI.
 - Penarik Gmail baru dicoba terhadap server IMAP tiruan, belum terhadap Gmail yang sungguhan.
 - Tombol tarik membuat halaman menunggu sampai penarikan selesai. Batas 100 email baru per penarikan dimaksudkan menjaganya tetap singkat, tetapi lamanya belum pernah diukur terhadap Gmail, dan daftar ringkasan yang dibaca lebih dulu tidak dibatasi.
+- Notebook pengenal email (`notebooks/`) tidak dijalankan CI, karena butuh Python dan data pribadi. Yang dijaga CI hanya bahwa notebook tidak menyimpan keluaran.
 - Semua tampilan masih draf sampai `DESIGN.md` disetujui.
 
 ## 14. Yang berikutnya

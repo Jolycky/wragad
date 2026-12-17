@@ -1,0 +1,5 @@
+# Dicoba dengan versi ini pada 18 Desember 2026.
+pandas>=2.2
+scikit-learn>=1.6
+joblib>=1.4
+jupyter>=1.0

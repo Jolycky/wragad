@@ -12,7 +12,7 @@ Status "Jalan" berarti ada uji otomatis yang membuktikannya. "Sebagian" berarti 
 |---|---|---|---|
 | CP-01 | Mencatat transaksi dengan tangan | Jalan | TR-20 sampai TR-27 di [dokumen 12](12-spesifikasi-transaksi.md) |
 | CP-02 | Mendapat transaksi tercatat sendiri dari email akun yang sudah login | Sebagian | Email sudah ditarik sendiri dari Gmail lewat IMAP ([dokumen 14](14-spesifikasi-sinkron.md)), baru dicoba dengan server tiruan. Yang belum: pembaca isi email menjadi transaksi, layar Tinjau, dan jalan OAuth |
-| CP-03 | Mengandalkan sistem untuk memilah email mana yang transaksi | Sebagian | Aturan pengirim dan subjek jalan (SP-01 sampai SP-05). Pengenal dari isi email belum ada |
+| CP-03 | Mengandalkan sistem untuk memilah email mana yang transaksi | Sebagian | Aturan pengirim dan subjek jalan (SP-01 sampai SP-05). Pengenal dari isi email bisa dilatih lewat notebook (CP-12), tetapi belum dipakai aplikasi |
 | CP-04 | Mencatat dari foto struk | Belum | Menunggu keputusan pembaca gambar |
 | CP-05 | Memakainya di berbagai perangkat | Sebagian | Layar email diperiksa dari 320 sampai 1280 px. Layar transaksi, ringkasan, Sumber, dan Pengaturan baru diperiksa di 375 dan 1280 px. Aplikasinya masih hanya bisa dibuka dari komputer tempat ia jalan. Membukanya dari HP butuh login lebih dulu |
 | CP-06 | Memilih LLM yang dipakai, atau menyambungkan lewat MCP | Sebagian | Lewat MCP jalan untuk klien yang berbicara MCP lewat HTTP dengan header Bearer (WB-161 sampai WB-164). Baru dicoba dengan klien dari SDK MCP, belum dengan Claude Desktop atau klien lain. Isi email yang dibaca klien ikut terkirim ke penyedia model klien itu. Lapisan penyedia AI di dalam Wragad sendiri belum ada |
@@ -21,7 +21,7 @@ Status "Jalan" berarti ada uji otomatis yang membuktikannya. "Sebagian" berarti 
 | CP-09 | Menyimpan data secara persisten | Jalan | BB-23, BB-26 |
 | CP-10 | Menekan tombol untuk menyinkronkan email sekarang juga | Jalan | SK-22, SK-23, SK-30 di [dokumen 14](14-spesifikasi-sinkron.md). Tombolnya menarik email, belum mencatat transaksi |
 | CP-11 | Menyinkronkan dan membaca transaksi lewat MCP | Sebagian | Membaca email yang sudah masuk dan mencatatnya jalan (WB-160 sampai WB-167). Email yang dicatat ditandai terbaca dan tidak bisa dicatat dua kali. Menarik email baru dari Gmail lewat MCP belum ada: penariknya sudah ada, tetapi belum dibuka sebagai alat MCP |
-| CP-12 | Mengandalkan model pembelajaran mesin untuk mengenali email transaksi, dengan notebook yang bisa dijalankan ulang | Belum | Sudah diputuskan: notebook dan skrip ekspor, dijalankan pemilik pada emailnya sendiri. Belum ditulis |
+| CP-12 | Mengandalkan model pembelajaran mesin untuk mengenali email transaksi, dengan notebook yang bisa dijalankan ulang | Sebagian | Skrip ekspor dan notebook ada (WB-190 sampai WB-194). Notebook dijalankan sampai selesai dengan data karangan, belum dengan email asli. Aplikasi belum memakai modelnya: itu menunggu angka dari data pemilik |
 | CP-13 | Memasangnya untuk diri sendiri walaupun bukan pemilik proyek | Sebagian | Jalan dengan satu perintah Docker, satu pemakai per pemasangan (sudah diputuskan). Yang belum: panduan memasang bagi orang lain, termasuk membuat OAuth client sendiri |
 
 ## Syarat layar Sumber dan Pengaturan

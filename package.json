@@ -11,7 +11,8 @@
     "dev:cf": "wrangler dev",
     "deploy:cf": "wrangler deploy",
     "migrate:cf-local": "wrangler d1 migrations apply tracker --local",
-    "lint": "biome lint ."
+    "lint": "biome lint .",
+    "ekspor-latih": "node --env-file-if-exists=.env scripts/ekspor-latih.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
