@@ -45,7 +45,7 @@ Semua rasio diukur dengan `contrast-check.py` dari skill antislop-human, bukan d
 |---|---|---|---|
 | `--fg` di `--bg` | 17,21 | 15,18 | 4,5 |
 | `--fg` di `--surface` | 15,79 | 13,67 | 4,5 |
-| `--fg` di `--kanvas` | 15,25 | 15,9 | 4,5 |
+| `--fg` di `--kanvas` | 15,25 | 16,04 | 4,5 |
 | `--bg` di `--fg` (kartu angka utama) | 17,21 | 15,18 | 4,5 |
 | `--muted` di `--bg` | 6,89 | 7,43 | 4,5 |
 | `--muted` di `--surface` | 6,32 | 6,69 | 4,5 |
