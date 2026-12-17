@@ -17,7 +17,7 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
 | Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime` |
 | JavaScript di browser | Tidak ada |
-| Uji | 76, dengan pelari tes bawaan Node |
+| Uji | 108, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -73,15 +73,21 @@ Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu
 | `src/worker.ts` | Pintu `fetch` dan `email` untuk Workers, mengurai MIME | Dipakai di jalur Docker |
 | `src/app.ts` | Rute, pemeriksaan host, header keamanan, batas ukuran, secret, halaman error | Menyentuh SQL |
 | `src/ingest.ts` | Memeriksa bentuk email, memotong kolom, menyimpan | Tahu soal HTTP |
-| `src/store.ts` | Tipe `Store` dan semua SQL | Tahu database mana yang jalan |
-| `src/store-sqlite.ts` | Implementasi SQLite dan pelari migrasi | |
-| `src/store-d1.ts` | Implementasi D1 | |
-| `src/web.tsx` | Tiga halaman dan satu lembar gaya | Mengambil data sendiri |
+| `src/store.ts` | Tipe `Store`, semua SQL, dan satu implementasinya di atas tipe `Db` | Tahu database mana yang jalan |
+| `src/store-sqlite.ts` | Penghubung `Db` untuk SQLite dan pelari migrasi | Berisi SQL aplikasi |
+| `src/store-d1.ts` | Penghubung `Db` untuk D1 | Berisi SQL aplikasi |
+| `src/web.tsx` | Kerangka halaman, lembar gaya, halaman email | Mengambil data sendiri |
+| `src/web-transaksi.tsx` | Halaman Transaksi, formulir, ringkasan bulan | Mengambil data sendiri |
+| `src/routes-transaksi.ts` | Rute transaksi dan ringkasan bulan | Menyentuh SQL |
+| `src/transaksi-form.ts` | Memeriksa isi formulir. Fungsi murni | Menyentuh database |
+| `src/money.ts`, `src/waktu.ts` | Membaca dan menulis rupiah, mengubah WIB ke UTC, rentang bulan | Bergantung pada jam komputer |
 | `src/metrics.ts` | Hitungan di memori, format teks Prometheus | Menyimpan isi email |
 
 ## 4. Data
 
-Satu tabel, dibuat oleh `migrations/0001_email_mentah.sql`.
+Tiga tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `transaksi` dan `kategori` oleh `migrations/0002_transaksi.sql`.
+
+**email_mentah**
 
 | Kolom | Jenis | Isi |
 |---|---|---|
@@ -96,10 +102,33 @@ Satu tabel, dibuat oleh `migrations/0001_email_mentah.sql`.
 | `ukuran` | integer | Jumlah karakter isi |
 | `status` | teks, bawaan `baru` | Nilai lain dipakai mulai fase 2 |
 
+**transaksi**
+
+| Kolom | Jenis | Isi |
+|---|---|---|
+| `id` | integer, kunci utama | |
+| `email_mentah_id` | integer, boleh kosong | Email asalnya. Kosong untuk yang dicatat manual |
+| `terjadi_pada` | teks | UTC, ISO 8601 |
+| `jumlah` | integer, di atas nol | Rupiah bulat, selalu positif |
+| `arah` | teks | `keluar` atau `masuk` |
+| `merchant` | teks | Tempat atau orangnya |
+| `akun` | teks, boleh kosong | Dibayar dengan apa |
+| `kategori_id` | integer, boleh kosong | Menunjuk ke `kategori` |
+| `status` | teks, bawaan `dikonfirmasi` | `perlu_ditinjau` dipakai nanti oleh parser |
+| `catatan` | teks, boleh kosong | |
+| `sumber` | teks | `manual`, `mcp`, atau `email` |
+| `kunci_dedup` | teks, unik, boleh kosong | Mencegah transaksi yang sama tercatat dua kali |
+| `dibuat_pada` | teks | UTC |
+| `dihapus_pada` | teks, boleh kosong | Terisi berarti dihapus dan masih bisa dipulihkan |
+
+`kategori` hanya berisi `id` dan `nama` yang unik.
+
+Batasan `CHECK` dan kunci asing ditaruh di database, bukan hanya di formulir, supaya pintu lain seperti MCP tidak bisa memasukkan data yang salah bentuk.
+
 Aturan data:
 
 - Waktu disimpan UTC dan ditampilkan WIB.
-- Uang nanti disimpan sebagai integer rupiah (rencana).
+- Uang disimpan sebagai integer rupiah. `src/money.ts` menolak koma dan pecahan saat membaca ketikan orang.
 - Skema hanya berubah lewat berkas baru di `migrations/`. Di SQLite tiap berkas jalan dalam satu transaksi dan dicatat di tabel `_migrasi`. Di D1 migrasi dijalankan `wrangler`.
 
 ## 5. Antarmuka
@@ -111,6 +140,11 @@ Aturan data:
 | `GET /sehat` | Teks `hidup` | Host |
 | `GET /metrics` | Hitungan untuk Prometheus. Hanya di jalur Node | Host |
 | `POST /webhooks/email` | Menerima satu email sebagai JSON | Host, batas 5 MB, secret |
+| `GET /transaksi?bulan=` | Daftar transaksi satu bulan WIB | Host |
+| `GET /transaksi/baru`, `POST /transaksi` | Formulir catat dan penyimpanannya | Host, asal formulir, batas 20 KB |
+| `GET /transaksi/:id`, `POST /transaksi/:id` | Formulir ubah dan penyimpanannya | Sama |
+| `POST /transaksi/:id/hapus`, `/pulihkan` | Menandai dihapus dan mengembalikannya | Sama |
+| `GET /bulan?bulan=` | Jumlah keluar dan masuk, rincian per kategori | Host |
 
 "Host" berarti nama di header Host harus `localhost`, `127.0.0.1`, `[::1]`, atau yang didaftarkan di `ALLOWED_HOSTS`.
 
@@ -184,12 +218,12 @@ Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keua
 | Halaman ditaruh di dalam bingkai situs lain | `frame-ancestors 'none'` | `app.ts` |
 | Badan permintaan raksasa | Batas 5 MB sebelum dibaca, batas per kolom saat disimpan | `app.ts`, `ingest.ts` |
 | Menebak secret lewat lama jawaban | Pembandingan lewat hash SHA-256 | `app.ts` |
+| Formulir dikirim dari situs lain (CSRF) | Header Origin atau Sec-Fetch-Site harus dari aplikasi sendiri | `app.ts` |
 | Rincian error bocor | Halaman 500 di production hanya berisi pesan umum | `app.ts` |
 | Container dibobol | Pengguna bukan root, sistem berkas baca-saja, semua hak Linux dicabut | `Dockerfile`, `compose.yaml` |
 
 Yang belum ditangkal:
 
-- CSRF. Belum ada rute yang mengubah data dari browser. Wajib sebelum fase 2 menambah formulir.
 - Jawaban 403 dari pemeriksaan host tidak membawa header keamanan, karena pemeriksaan itu jalan lebih dulu.
 
 ## 9. Pemantauan
@@ -202,8 +236,8 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 56 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
-| Black box | 20 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
+| White box | 84 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| Black box | 24 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
 
@@ -226,7 +260,8 @@ Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu i
 |---|---|---|
 | Simpan email mentah sebelum mengurai | Parser pasti pernah salah. Data asli harus bisa diurai ulang | Database lebih besar |
 | HTML dirender server, tanpa JavaScript | Satu bahasa, sedikit berkas, CSP bisa sangat ketat | Tiap aksi memuat ulang halaman |
-| `Store` sebagai antarmuka dengan dua implementasi | Kode inti sama untuk Docker dan Cloudflare | Satu lapis tak langsung, dan SQL harus cocok untuk keduanya |
+| Satu `Store` di atas penghubung `Db` yang kecil | Logika penyimpanan ditulis sekali. Yang berbeda antara SQLite dan D1 hanya dua fungsi | SQL harus cocok untuk keduanya, dan jalur D1 tetap tanpa uji otomatis |
+| Hapus dengan menandai, bukan membuang baris | Salah hapus bisa diurungkan tanpa JavaScript | Baris yang dihapus tetap ada di berkas database |
 | `node:sqlite` bawaan, bukan pustaka | Nol dependensi native | Butuh Node 26 |
 | `/metrics` tulisan tangan | Tiga angka tidak butuh pustaka | Tidak ada metrik proses Node |
 | Pelari tes bawaan Node | Nol dependensi, uji ditulis dalam JavaScript biasa | Uji mengimpor dari `dist/`, jadi harus build dulu |
@@ -248,4 +283,4 @@ Urutannya di `07-rencana-lokal.md`. Yang paling dekat:
 
 1. Penarik IMAP, baca-saja, hanya dari domain pengirim yang terdaftar (rencana, fase 1 langkah 7).
 2. Parser pertama sebagai fungsi murni dengan fixture yang sudah disamarkan (rencana, fase 2).
-3. Pelindung CSRF sebelum ada formulir (rencana, fase 2).
+3. Layar Tinjau, setelah parser menghasilkan transaksi berstatus `perlu_ditinjau` (rencana, fase 3).

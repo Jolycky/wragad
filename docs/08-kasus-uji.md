@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 76 uji, 76 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
+18 Desember 2026: 108 uji, 108 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -131,6 +131,41 @@ Berkas: `test/wb-app.test.js`
 | WB-85 | Halaman 500 berlencana "Butuh tindakan", halaman 404 tidak |
 | WB-86 | Halaman tidak memuat skrip, gambar, font, atau lembar gaya dari luar |
 
+### White box: uang, waktu, formulir, dan transaksi
+
+Berkas: `test/wb-transaksi.test.js`. Menguji `src/money.ts`, `src/waktu.ts`, `src/transaksi-form.ts`, transaksi di `src/store.ts`, `src/routes-transaksi.ts`, dan `src/web-transaksi.tsx`, dengan SQLite sungguhan di folder sementara.
+
+| No | Yang diperiksa |
+|---|---|
+| WB-90 | ParseRupiah menerima angka polos, titik ribuan, dan awalan Rp |
+| WB-91 | ParseRupiah menolak koma, pecahan, nol, negatif, titik yang salah tempat, dan angka terlalu besar |
+| WB-92 | FormatRupiah memakai titik ribuan tanpa spasi |
+| WB-93 | WibToUtc menggeser tujuh jam dan menolak tanggal yang tidak ada |
+| WB-94 | Bulan: rentang mengikuti WIB, geser melewati pergantian tahun, nama dalam bahasa Indonesia |
+| WB-95 | Formulir yang sah menjadi kolom transaksi |
+| WB-96 | Formulir: tiap isian yang salah mendapat pesannya sendiri, dan isian lama dikembalikan |
+| WB-97 | Formulir menerima kategori yang ada |
+| WB-100 | Penyimpanan: tambah, baca, dan daftar dalam rentang, terbaru dulu |
+| WB-101 | Penyimpanan: kunci_dedup yang sama tidak tercatat dua kali, tanpa kunci boleh berulang |
+| WB-102 | Penyimpanan: ubah, hapus, pulihkan |
+| WB-103 | Penyimpanan: database menolak jumlah nol, arah asing, dan kategori yang tidak ada |
+| WB-104 | Penyimpanan: kategori unik dan terurut, ringkasan menjumlah per arah dan kategori |
+| WB-110 | Layar Transaksi kosong menyebut bulannya dan langkah berikutnya |
+| WB-111 | Bulan yang tidak sah diganti bulan sekarang, bukan error |
+| WB-112 | Formulir kosong berisi hari ini, arah keluar, dan tanpa pilihan kategori kalau belum ada kategori |
+| WB-113 | Menyimpan transaksi: dialihkan ke bulannya, lalu tampil dengan tanda, jumlah, hari, dan jam WIB |
+| WB-114 | Uang masuk diberi tanda tambah dan teks, tanpa kategori ditulis apa adanya |
+| WB-115 | Isian salah: dijawab 400, tidak tersimpan, pesan tersambung ke kolomnya, isian lama tetap ada |
+| WB-116 | Mengubah transaksi: formulir terisi nilai lama, lalu nilai baru tersimpan |
+| WB-117 | Hapus lalu urungkan: hilang dari daftar, tombol Urungkan muncul, lalu kembali |
+| WB-118 | Nomor transaksi yang tidak ada atau tidak sah dijawab 404 di semua rute |
+| WB-119 | Formulir dari situs lain atau tanpa Origin ditolak 403 dan tidak tersimpan |
+| WB-120 | Isi formulir ditampilkan sebagai huruf, bukan tag |
+| WB-121 | Badan formulir di atas batas ditolak 413 |
+| WB-122 | Layar Bulan ini kosong menyebut kenapa dan langkah berikutnya |
+| WB-123 | Layar Bulan ini menjumlah keluar dan masuk, lalu merinci uang keluar per kategori |
+| WB-124 | Bulan yang hanya berisi uang masuk tidak menampilkan tabel kosong |
+
 ### Black box: server sungguhan lewat HTTP
 
 Berkas: `test/bb-server.test.js`
@@ -157,3 +192,7 @@ Berkas: `test/bb-server.test.js`
 | BB-18 | NODE_ENV=development tercatat di log |
 | BB-19 | `/metrics` menyajikan hitungan dan angkanya naik setelah ada permintaan |
 | BB-20 | `/metrics` tidak memuat isi email |
+| BB-21 | Mencatat transaksi lewat formulir, melihatnya di daftar dan di ringkasan bulan |
+| BB-22 | Formulir dari situs lain ditolak dan tidak mengubah data |
+| BB-23 | Transaksi bertahan setelah server dimatikan dan dinyalakan lagi, lalu bisa dihapus dan diurungkan |
+| BB-24 | Menu membawa ke tiga halaman yang semuanya ada |

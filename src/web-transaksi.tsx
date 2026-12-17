@@ -1,0 +1,320 @@
+import { formatRupiah } from './money.js'
+import type { Category, SummaryRow, Transaction } from './store.js'
+import type { FormErrors, FormValues } from './transaksi-form.js'
+import { formatMonth, shiftMonth, wibParts } from './waktu.js'
+import { formatDay, formatTime, Layout } from './web.js'
+
+// Arah uang dibawa oleh tanda dan teks. Warna tidak dipakai, supaya tetap terbaca tanpa warna.
+function Amount(props: { t: Pick<Transaction, 'amount' | 'direction'> }) {
+  const out = props.t.direction === 'keluar'
+  return (
+    <span class="jumlah">
+      <span class="sr">{out ? 'Keluar ' : 'Masuk '}</span>
+      {out ? '−' : '+'}
+      {formatRupiah(props.t.amount)}
+    </span>
+  )
+}
+
+function MonthLinks(props: { base: string; month: string }) {
+  return (
+    <p class="aksi">
+      <a href={`${props.base}?bulan=${shiftMonth(props.month, -1)}`}>{formatMonth(shiftMonth(props.month, -1))}</a>
+      <a href={`${props.base}?bulan=${shiftMonth(props.month, 1)}`}>{formatMonth(shiftMonth(props.month, 1))}</a>
+    </p>
+  )
+}
+
+export type Notice = { kind: 'tersimpan' } | { kind: 'dipulihkan' } | { kind: 'dihapus'; id: number }
+
+function NoticeBox(props: { notice: Notice }) {
+  const n = props.notice
+  return (
+    <div class="kabar" role="status">
+      {n.kind === 'tersimpan' && <p>Transaksi tersimpan.</p>}
+      {n.kind === 'dipulihkan' && <p>Transaksi dikembalikan.</p>}
+      {n.kind === 'dihapus' && (
+        <>
+          <p>Transaksi dihapus.</p>
+          <form method="post" action={`/transaksi/${n.id}/pulihkan`}>
+            <button class="tombol kedua" type="submit">
+              Urungkan
+            </button>
+          </form>
+        </>
+      )}
+    </div>
+  )
+}
+
+function groupByDay(transactions: Transaction[]) {
+  const groups: { day: string; items: Transaction[] }[] = []
+  for (const t of transactions) {
+    const day = formatDay(t.occurredAt)
+    const last = groups.at(-1)
+    if (last?.day === day) last.items.push(t)
+    else groups.push({ day, items: [t] })
+  }
+  return groups
+}
+
+export function transactionsPage(props: { month: string; transactions: Transaction[]; notice?: Notice }) {
+  const { month, transactions } = props
+  return (
+    <Layout title={`Transaksi ${formatMonth(month)}`} current="transaksi">
+      <h1>Transaksi {formatMonth(month)}</h1>
+      <p class="ringkas">
+        {transactions.length === 0
+          ? `Belum ada transaksi yang tercatat di ${formatMonth(month)}. Catat yang pertama lewat tombol di bawah.`
+          : `${transactions.length} transaksi tercatat.`}
+      </p>
+      <p class="aksi">
+        <a class="tombol" href="/transaksi/baru">
+          Catat transaksi
+        </a>
+      </p>
+      {props.notice && <NoticeBox notice={props.notice} />}
+      {groupByDay(transactions).map((group) => (
+        <section>
+          <h2 class="hari">{group.day}</h2>
+          <ul class="daftar">
+            {group.items.map((t) => (
+              <li>
+                <a href={`/transaksi/${t.id}`}>
+                  <span>
+                    <span class="subjek">{t.merchant}</span>
+                    <span class="pengirim">
+                      {[t.category ?? 'Tanpa kategori', t.account, t.note].filter(Boolean).join(', ')}
+                    </span>
+                  </span>
+                  <span class="sisi">
+                    <Amount t={t} />
+                    <span class="jam">{formatTime(t.occurredAt)}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <h2>Bulan lain</h2>
+      <MonthLinks base="/transaksi" month={month} />
+    </Layout>
+  )
+}
+
+// Satu kolom formulir: label, petunjuk, pesan salah, lalu kontrolnya.
+// Pesan salah disambungkan ke kontrol lewat aria-describedby supaya ikut dibacakan.
+function Field(props: {
+  name: keyof FormValues
+  label: string
+  hint?: string
+  error?: string
+  children: (attrs: { id: string; name: string; 'aria-invalid'?: 'true'; 'aria-describedby'?: string }) => unknown
+}) {
+  const id = `f-${props.name}`
+  const describedBy = [props.hint && `${id}-petunjuk`, props.error && `${id}-salah`].filter(Boolean).join(' ')
+  return (
+    <div>
+      <label for={id}>{props.label}</label>
+      {props.hint && (
+        <span class="petunjuk" id={`${id}-petunjuk`}>
+          {props.hint}
+        </span>
+      )}
+      {props.error && (
+        <span class="salah" id={`${id}-salah`}>
+          Perlu diperbaiki: {props.error}
+        </span>
+      )}
+      {props.children({
+        id,
+        name: props.name,
+        'aria-invalid': props.error ? 'true' : undefined,
+        'aria-describedby': describedBy || undefined,
+      })}
+    </div>
+  )
+}
+
+export function transactionFormPage(props: {
+  id?: number
+  values: FormValues
+  errors: FormErrors
+  categories: Category[]
+}) {
+  const { id, values, errors, categories } = props
+  const editing = id !== undefined
+  const title = editing ? 'Ubah transaksi' : 'Catat transaksi'
+  const errorCount = Object.keys(errors).length
+  return (
+    <Layout title={title} current="transaksi">
+      <a class="kembali" href="/transaksi">
+        Kembali ke daftar transaksi
+      </a>
+      <h1>{title}</h1>
+      {errorCount > 0 && (
+        <p class="salah" role="alert">
+          Belum tersimpan. Ada {errorCount} isian yang perlu diperbaiki.
+        </p>
+      )}
+      <form class="isian" method="post" action={editing ? `/transaksi/${id}` : '/transaksi'}>
+        <fieldset>
+          <legend>Arah uang</legend>
+          {errors.arah && <span class="salah">Perlu diperbaiki: {errors.arah}</span>}
+          <div class="pilihan">
+            <label>
+              <input type="radio" name="arah" value="keluar" checked={values.arah !== 'masuk'} />
+              Uang keluar
+            </label>
+            <label>
+              <input type="radio" name="arah" value="masuk" checked={values.arah === 'masuk'} />
+              Uang masuk
+            </label>
+          </div>
+        </fieldset>
+
+        <Field name="jumlah" label="Jumlah (rupiah)" hint="Angka bulat. Titik boleh dipakai sebagai pemisah ribuan." error={errors.jumlah}>
+          {(attrs) => <input type="text" inputmode="numeric" autocomplete="off" required value={values.jumlah} {...attrs} />}
+        </Field>
+
+        <Field name="merchant" label="Tempat atau orang" hint="Tempat kamu membayar, atau orang yang mengirim uang." error={errors.merchant}>
+          {(attrs) => <input type="text" autocomplete="off" required maxlength={200} value={values.merchant} {...attrs} />}
+        </Field>
+
+        <div class="berdua">
+          <Field name="tanggal" label="Tanggal" error={errors.tanggal}>
+            {(attrs) => <input type="date" required value={values.tanggal} {...attrs} />}
+          </Field>
+          <Field name="jam" label="Jam (WIB)">
+            {(attrs) => <input type="time" required value={values.jam} {...attrs} />}
+          </Field>
+        </div>
+
+        {categories.length > 0 && (
+          <Field name="kategori" label="Kategori" hint="Boleh kosong." error={errors.kategori}>
+            {(attrs) => (
+              <select {...attrs}>
+                <option value="">Tanpa kategori</option>
+                {categories.map((c) => (
+                  <option value={String(c.id)} selected={values.kategori === String(c.id)}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
+
+        <Field name="akun" label="Dibayar dengan" hint="Tunai, nama bank, atau nama dompet. Boleh kosong." error={errors.akun}>
+          {(attrs) => <input type="text" autocomplete="off" maxlength={100} value={values.akun} {...attrs} />}
+        </Field>
+
+        <Field name="catatan" label="Catatan" hint="Boleh kosong." error={errors.catatan}>
+          {(attrs) => <input type="text" autocomplete="off" maxlength={500} value={values.catatan} {...attrs} />}
+        </Field>
+
+        <p class="aksi">
+          <button class="tombol" type="submit">
+            {editing ? 'Simpan perubahan' : 'Simpan transaksi'}
+          </button>
+        </p>
+      </form>
+
+      {editing && (
+        <>
+          <h2>Hapus</h2>
+          <p class="ringkas">Transaksi yang dihapus masih bisa dikembalikan lewat tombol Urungkan yang muncul sesudahnya.</p>
+          <form method="post" action={`/transaksi/${id}/hapus`}>
+            <p class="aksi">
+              <button class="tombol kedua" type="submit">
+                Hapus transaksi ini
+              </button>
+            </p>
+          </form>
+        </>
+      )}
+    </Layout>
+  )
+}
+
+// Isian awal formulir kosong: hari ini dan jam sekarang di WIB, arah keluar.
+export function emptyFormValues(nowIso: string): FormValues {
+  const now = wibParts(nowIso)
+  return { tanggal: now.date, jam: now.time, jumlah: '', arah: 'keluar', merchant: '', akun: '', kategori: '', catatan: '' }
+}
+
+export function formValuesOf(t: Transaction): FormValues {
+  const when = wibParts(t.occurredAt)
+  return {
+    tanggal: when.date,
+    jam: when.time,
+    jumlah: String(t.amount),
+    arah: t.direction,
+    merchant: t.merchant,
+    akun: t.account ?? '',
+    kategori: t.categoryId === null ? '' : String(t.categoryId),
+    catatan: t.note ?? '',
+  }
+}
+
+// "Saya masih aman bulan ini?" Dua angka, lalu rincian uang keluar per kategori. Tanpa grafik.
+export function monthPage(props: { month: string; summary: SummaryRow[] }) {
+  const { month, summary } = props
+  const sum = (direction: string) =>
+    summary.filter((r) => r.direction === direction).reduce((total, r) => total + r.total, 0)
+  const outgoing = summary.filter((r) => r.direction === 'keluar')
+  const heading = `Ringkasan ${formatMonth(month)}`
+  return (
+    <Layout title={heading} current="bulan">
+      <h1>{heading}</h1>
+      {summary.length === 0 ? (
+        <p class="ringkas">
+          Belum ada transaksi yang tercatat di {formatMonth(month)}, jadi belum ada yang bisa dijumlahkan. Catat transaksi
+          lewat halaman <a href="/transaksi/baru">Catat transaksi</a>.
+        </p>
+      ) : (
+        <>
+          <dl class="total">
+            <dt>Uang keluar</dt>
+            <dd>{formatRupiah(sum('keluar'))}</dd>
+            <dt>Uang masuk</dt>
+            <dd>{formatRupiah(sum('masuk'))}</dd>
+          </dl>
+          <h2>Uang keluar per kategori</h2>
+          {outgoing.length === 0 ? (
+            <p class="ringkas">Tidak ada uang keluar yang tercatat di bulan ini.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Kategori</th>
+                  <th scope="col" class="kanan">
+                    Transaksi
+                  </th>
+                  <th scope="col" class="kanan">
+                    Jumlah
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {outgoing.map((r) => (
+                  <tr>
+                    <td>{r.category ?? 'Tanpa kategori'}</td>
+                    <td class="kanan">{r.count}</td>
+                    <td class="kanan">{formatRupiah(r.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p class="aksi">
+            <a href={`/transaksi?bulan=${month}`}>Lihat semua transaksi {formatMonth(month)}</a>
+          </p>
+        </>
+      )}
+      <h2>Bulan lain</h2>
+      <MonthLinks base="/bulan" month={month} />
+    </Layout>
+  )
+}

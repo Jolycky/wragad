@@ -6,10 +6,10 @@ Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Ban
 
 ## Status
 
-Tahap awal. Pipa dasarnya jalan, tetapi belum ada yang dicatat sebagai pengeluaran.
+Tahap awal. Transaksi sudah bisa dicatat dengan tangan. Membaca transaksi dari email belum ada.
 
-- Yang sudah jalan: menyimpan email mentah, pintu webhook, halaman daftar dan detail email, jalan lewat Docker.
-- Yang belum ada: penarik email dari Gmail, parser, tabel transaksi, input manual.
+- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, jalan lewat Docker.
+- Yang belum ada: penarik email dari Gmail dan parser.
 - Yang direncanakan: pengaturan sumber dari halaman web, ekstraksi dengan AI sebagai pilihan, dan server MCP.
 
 Rencana lengkapnya ada di [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
@@ -136,6 +136,7 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | [docs/09-pemantauan.md](docs/09-pemantauan.md) | Prometheus, Loki, Alloy, Grafana: cara jalan, kueri contoh, dan harga keamanannya |
 | [docs/10-spesifikasi-tampilan.md](docs/10-spesifikasi-tampilan.md) | Syarat bernomor untuk tampilan dasar dan cara memeriksa tiap syarat |
 | [docs/11-desain-teknis.md](docs/11-desain-teknis.md) | Dokumen desain teknis: susunan, data, antarmuka, keamanan, keputusan dan harganya |
+| [docs/12-spesifikasi-transaksi.md](docs/12-spesifikasi-transaksi.md) | Syarat bernomor untuk transaksi, formulir, dan dua layarnya |
 | [DESIGN.md](DESIGN.md) | Arah visual: warna dengan rasio kontrasnya, huruf, bentuk, tata letak. Masih draf |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
 | [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |

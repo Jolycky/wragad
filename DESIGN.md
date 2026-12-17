@@ -88,7 +88,16 @@ HP dulu. Tiga keadaan, ditentukan oleh kapan isinya berhenti muat:
 | 34rem ke atas | Dua kolom: subjek dan pengirim di kiri, lencana dan jam di kanan |
 | 56rem ke atas | Sama, dengan lebar isi berhenti di 56rem dan jarak tepi lebih lega |
 
-Navigasi adalah bilah atas. Dengan satu menu, navigasi samping hanya akan jadi ruang kosong. Ditinjau lagi saat layarnya menjadi empat.
+Navigasi adalah bilah atas. Ini ditinjau lagi pada 18 Desember 2026 saat menunya bertambah, dan pemilik memilih tetap bilah atas: di layar sempit barisnya digeser ke samping, isi halaman tetap selebar layar.
+
+## Formulir dan tombol
+
+- **Tombol utama** berlatar `--fg` dengan teks `--bg`. Satu per layar. Tombol kedua berbingkai `--batas` di atas `--bg`.
+- Tombol tidak memakai aksen. Aksen tetap hanya untuk yang butuh tindakan, dan di formulir itu berarti pesan isian yang salah.
+- **Isian** setinggi minimal 44 px, berbingkai `--batas`, dengan label yang selalu terlihat di atasnya. Petunjuk di bawah label, pesan salah di bawah petunjuk.
+- **Pesan salah** berupa teks yang diawali "Perlu diperbaiki:", berwarna `--aksen`, dan isiannya berbingkai lebih tebal. Artinya tidak dibawa warna saja.
+- **Jumlah uang** rata kanan dengan angka tabular. Arahnya dibawa tanda minus atau plus dan teks untuk pembaca layar, tanpa warna.
+- **Pemberitahuan** setelah menyimpan atau menghapus berlatar `--surface`. Setelah menghapus, tombol Urungkan ada di dalamnya.
 
 ## Tema
 
