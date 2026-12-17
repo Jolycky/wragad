@@ -131,6 +131,7 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | [docs/08-kasus-uji.md](docs/08-kasus-uji.md) | Daftar uji white box dan black box, hasil terakhir, dan yang belum diuji |
 | [docs/09-pemantauan.md](docs/09-pemantauan.md) | Prometheus, Loki, Alloy, Grafana: cara jalan, kueri contoh, dan harga keamanannya |
 | [docs/10-spesifikasi-tampilan.md](docs/10-spesifikasi-tampilan.md) | Syarat bernomor untuk tampilan dasar dan cara memeriksa tiap syarat |
+| [docs/11-desain-teknis.md](docs/11-desain-teknis.md) | Dokumen desain teknis: susunan, data, antarmuka, keamanan, keputusan dan harganya |
 | [DESIGN.md](DESIGN.md) | Arah visual: warna dengan rasio kontrasnya, huruf, bentuk, tata letak. Masih draf |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
 | [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |
