@@ -1,6 +1,6 @@
 // White box: ekspor data latih (scripts/ekspor-latih.mjs) dan penjaga notebook.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { sqliteStore } from '../dist/store-sqlite.js'
@@ -34,7 +34,7 @@ test('WB-190 notebook di repo tidak menyimpan keluaran, karena keluarannya bisa 
 })
 
 test('WB-191 CSV bolak-balik utuh walau isinya memuat koma, tanda kutip, dan baris baru', () => {
-  const rows = [COLUMNS, ['1', 'a,b', 'kata "dikutip"', 'baris satu\nbaris dua', '', 'baru', '']]
+  const rows = [COLUMNS, ['1', 'a,b', 'kata "dikutip"', 'baris satu\nbaris dua', '', 'baru', '', '']]
   assert.deepEqual(parseCsv(toCsv(rows)), rows)
   // Berkas yang disimpan ulang oleh aplikasi lembar kerja: tanpa kutip dan dengan akhir baris Windows.
   assert.deepEqual(parseCsv('id,label\r\n7,transaksi\r\n8,\r\n'), [['id', 'label'], ['7', 'transaksi'], ['8', '']])
@@ -47,10 +47,11 @@ test('WB-192 teks untuk model: HTML dibuang tagnya, spasi dirapikan, dan dipoton
     'Transfer berhasil Rp1',
   )
   assert.equal(plainText(null, null), '')
+  assert.equal(plainText('  \n', '<p>[UJI] teks kosong, HTML dipakai</p>'), '[UJI] teks kosong, HTML dipakai')
   assert.equal(plainText('x'.repeat(5000), null).length, 4000)
 })
 
-test('WB-193 ekspor menulis satu baris per email dengan tebakan label dari yang sudah diketahui aplikasi', async () => {
+test('WB-193 ekspor menulis satu baris per email, dengan tebakan aplikasi terpisah dari label yang masih kosong', async () => {
   const { store, dbPath, out } = await setup()
   await store.saveEmail(email())
   await store.saveEmail(email({ messageId: 'm2', receivedAt: '2026-01-03T01:00:00.000Z', subject: '[UJI] Promo', status: 'diabaikan' }))
@@ -60,27 +61,32 @@ test('WB-193 ekspor menulis satu baris per email dengan tebakan label dari yang 
     '2026-01-05T00:00:00.000Z',
   )
 
-  assert.deepEqual(exportTraining(dbPath, out), { total: 3, labeled: 2, keptByHand: 0 })
+  assert.deepEqual(exportTraining(dbPath, out), { total: 3, labeled: 0, guessed: 2 })
+  assert.equal(statSync(out).mode & 0o777, 0o600, 'hanya pemilik berkas yang bisa membaca')
   assert.deepEqual(readRows(out), [
-    { id: '1', diterima: '2026-01-02T01:00:00.000Z', domain: 'bank.test', subjek: '[UJI] Transfer berhasil', teks: '[UJI] isi', status: 'baru', label: '' },
-    { id: '2', diterima: '2026-01-03T01:00:00.000Z', domain: 'bank.test', subjek: '[UJI] Promo', teks: '[UJI] isi', status: 'diabaikan', label: 'bukan' },
-    { id: '3', diterima: '2026-01-04T01:00:00.000Z', domain: 'bank.test', subjek: '[UJI] Transfer berhasil', teks: '[UJI] hanya html', status: 'baru', label: 'transaksi' },
+    { id: '1', diterima: '2026-01-02T01:00:00.000Z', domain: 'bank.test', subjek: '[UJI] Transfer berhasil', teks: '[UJI] isi', status: 'baru', tebakan: '', label: '' },
+    { id: '2', diterima: '2026-01-03T01:00:00.000Z', domain: 'bank.test', subjek: '[UJI] Promo', teks: '[UJI] isi', status: 'diabaikan', tebakan: 'bukan', label: '' },
+    { id: '3', diterima: '2026-01-04T01:00:00.000Z', domain: 'bank.test', subjek: '[UJI] Transfer berhasil', teks: '[UJI] hanya html', status: 'baru', tebakan: 'transaksi', label: '' },
   ])
 })
 
-test('WB-194 ekspor ulang tidak menimpa label yang diisi tangan', async () => {
+test('WB-194 ekspor ulang menjaga label tangan dan menghitung ulang tebakan', async () => {
   const { store, dbPath, out } = await setup()
   await store.saveEmail(email())
   await store.saveEmail(email({ messageId: 'm2', status: 'diabaikan' }))
   exportTraining(dbPath, out)
 
-  // Pemilik mengisi yang kosong dan membetulkan tebakan yang salah.
+  // Pemilik memberi label dua email. Yang kedua berlawanan dengan tebakan aplikasi.
   const rows = parseCsv(readFileSync(out, 'utf8'))
-  rows[1][6] = 'transaksi'
-  rows[2][6] = 'transaksi'
-  writeFileSync(out, toCsv(rows))
+  rows[1][7] = 'bukan'
+  rows[2][7] = ' transaksi '
+  // Berkas lama yang dibuat dengan izin longgar dirapatkan lagi saat ekspor berikutnya.
+  writeFileSync(out, toCsv(rows), { mode: 0o644 })
 
+  // Keadaan di aplikasi berubah: email pertama sekarang sudah dicatat.
+  await store.setEmailStatus(1, 'terparse')
   await store.saveEmail(email({ messageId: 'm3' }))
-  assert.deepEqual(exportTraining(dbPath, out), { total: 3, labeled: 2, keptByHand: 2 })
-  assert.deepEqual(readRows(out).map((r) => r.label), ['transaksi', 'transaksi', ''])
+  assert.deepEqual(exportTraining(dbPath, out), { total: 3, labeled: 2, guessed: 2 })
+  assert.deepEqual(readRows(out).map((r) => [r.tebakan, r.label]), [['transaksi', 'bukan'], ['bukan', 'transaksi'], ['', '']])
+  assert.equal(statSync(out).mode & 0o777, 0o600)
 })

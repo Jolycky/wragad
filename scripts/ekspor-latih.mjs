@@ -3,13 +3,14 @@
 //
 //   npm run ekspor-latih
 //
-// Label yang sudah diisi tangan di berkas lama tidak ditimpa saat ekspor diulang.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// Kolom `tebakan` diisi skrip ini dan dihitung ulang tiap ekspor. Kolom `label` hanya diisi tangan,
+// dan isinya dari berkas lama tidak pernah ditimpa.
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 
-export const COLUMNS = ['id', 'diterima', 'domain', 'subjek', 'teks', 'status', 'label']
+export const COLUMNS = ['id', 'diterima', 'domain', 'subjek', 'teks', 'status', 'tebakan', 'label']
 // Isi email dipotong. Kalimat yang membedakan kabar transaksi dari promo ada di bagian awal.
 const MAX_TEXT_CHARS = 4000
 
@@ -51,19 +52,21 @@ export const toCsv = (rows) => `${rows.map((r) => r.map(quote).join(',')).join('
 
 // Email yang hanya punya versi HTML: tag dibuang secukupnya untuk dibaca model, bukan untuk ditampilkan.
 export function plainText(text, html) {
-  const source =
-    text ??
-    (html ?? '')
-      .replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/g, ' ')
+  // Teks yang kosong atau hanya spasi dianggap tidak ada, supaya versi HTML-nya yang dipakai.
+  const source = text?.trim()
+    ? text
+    : (html ?? '')
+        .replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/g, ' ')
   return source.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT_CHARS)
 }
 
 const domainOf = (sender) => (sender.match(/@([^>\s]+)/)?.[1] ?? '').toLowerCase()
 
-// Tebakan awal dari apa yang sudah diketahui aplikasi. Kosong berarti harus diisi tangan.
-function firstGuess(row) {
+// Dugaan dari apa yang sudah diketahui aplikasi saat ini. Hanya petunjuk untuk yang mengisi label:
+// notebook tidak memakainya sebagai jawaban benar.
+function guess(row) {
   if (row.punya_transaksi || row.status === 'terparse') return 'transaksi'
   if (row.status === 'diabaikan') return 'bukan'
   return ''
@@ -86,7 +89,7 @@ export function exportTraining(dbPath, outPath) {
     const [header, ...rows] = parseCsv(readFileSync(outPath, 'utf8'))
     const idAt = header.indexOf('id')
     const labelAt = header.indexOf('label')
-    for (const r of rows) if (r[labelAt]) kept.set(r[idAt], r[labelAt])
+    for (const r of rows) if (r[labelAt]?.trim()) kept.set(r[idAt], r[labelAt].trim())
   }
 
   const rows = emails.map((e) => [
@@ -96,11 +99,15 @@ export function exportTraining(dbPath, outPath) {
     e.subjek ?? '',
     plainText(e.isi_teks, e.isi_html),
     e.status,
-    kept.get(String(e.id)) ?? firstGuess(e),
+    guess(e),
+    kept.get(String(e.id)) ?? '',
   ])
-  mkdirSync(dirname(outPath), { recursive: true })
-  writeFileSync(outPath, toCsv([COLUMNS, ...rows]))
-  return { total: rows.length, labeled: rows.filter((r) => r[6] !== '').length, keptByHand: kept.size }
+  // Isinya email bank, jadi hanya pemilik berkas yang boleh membacanya. chmod untuk berkas lama
+  // yang dibuat sebelum aturan ini ada.
+  mkdirSync(dirname(outPath), { recursive: true, mode: 0o700 })
+  writeFileSync(outPath, toCsv([COLUMNS, ...rows]), { mode: 0o600 })
+  chmodSync(outPath, 0o600)
+  return { total: rows.length, labeled: rows.filter((r) => r[7] !== '').length, guessed: rows.filter((r) => r[6] !== '').length }
 }
 
 // Dijalankan langsung, bukan diimpor oleh uji.
@@ -112,6 +119,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1)
   }
   const result = exportTraining(dbPath, outPath)
-  console.log(`${result.total} email ditulis ke ${outPath}. ${result.labeled} sudah berlabel, ${result.total - result.labeled} masih kosong.`)
-  console.log('Isi kolom label yang kosong dengan "transaksi" atau "bukan", lalu buka notebooks/pengenal-transaksi.ipynb.')
+  console.log(`${result.total} email ditulis ke ${outPath}. ${result.labeled} sudah kamu beri label, ${result.total - result.labeled} belum.`)
+  console.log(`Kolom tebakan terisi untuk ${result.guessed} email. Itu dugaan aplikasi, bukan jawaban: periksa, lalu tulis "transaksi" atau "bukan" di kolom label.`)
+  console.log('Setelah itu buka notebooks/pengenal-transaksi.ipynb.')
 }

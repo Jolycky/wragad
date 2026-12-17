@@ -118,13 +118,19 @@ Aturan di halaman Sumber memilah email menurut pengirim dan subjek. Untuk memila
 npm run ekspor-latih
 ```
 
-Perintah itu menulis `privat/latih/email.csv`, satu baris per email. Isi kolom `label` yang kosong dengan `transaksi` atau `bukan`, lalu buka `notebooks/pengenal-transaksi.ipynb`. Pustaka Python-nya ada di `notebooks/requirements.txt`.
+Perintah itu membaca database di `./data/wragad.db` (atau `DB_PATH`) dan menulis `privat/latih/email.csv`, satu baris per email. Kolom `tebakan` berisi dugaan aplikasi dari status email. Itu petunjuk, bukan jawaban: periksa tiap baris, lalu tulis `transaksi` atau `bukan` di kolom `label`. Ekspor ulang menghitung ulang `tebakan` dan tidak menyentuh `label`. Setelah itu buka `notebooks/pengenal-transaksi.ipynb`. Pustaka Python-nya ada di `notebooks/requirements.txt`.
+
+Kalau aplikasinya jalan lewat Docker, databasenya ada di dalam volume, bukan di folder ini. Salin dulu keluar, dengan aplikasi dihentikan sebentar supaya salinannya utuh:
+
+```bash
+docker compose stop && mkdir -p data && docker compose cp wragad:/data/wragad.db data/wragad.db && docker compose start
+```
 
 Notebook itu menjelaskan tiap langkah: pembanding dari aturan yang ada, TF-IDF dan regresi logistik, validasi silang, memilih ambang, dan membaca kesalahan. Butuh paling sedikit 20 email per label.
 
-- Data latih dan model tinggal di `privat/`, yang tidak masuk git. Isinya email bankmu.
+- Data latih dan model tinggal di `privat/`, yang tidak masuk git. Isinya email bankmu, dan berkasnya dibuat hanya terbaca oleh akunmu di komputer ini.
 - Notebook masuk git tanpa keluaran. Sebelum commit, jalankan `jupyter nbconvert --clear-output --inplace notebooks/pengenal-transaksi.ipynb`. Uji menolak notebook yang masih menyimpan keluaran.
-- Aplikasi belum memakai model ini. Yang menentukan status email masih aturan di halaman Sumber.
+- Aplikasi belum memakai model ini. Status awal email masih ditentukan aturan di halaman Sumber, lalu berubah menjadi terbaca saat emailnya dicatat sebagai transaksi.
 
 ### Server MCP (opsional)
 
