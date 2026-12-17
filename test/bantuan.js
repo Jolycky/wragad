@@ -21,6 +21,11 @@ export function fakeStore() {
       providers.push({ id: providers.length + 1, ...p })
       return true
     },
+    async setEmailStatus(id, status) {
+      const row = rows.find((r) => r.id === id)
+      if (row) row.status = status
+      return Boolean(row)
+    },
     async getSetting(key) {
       return settings.get(key) ?? null
     },
