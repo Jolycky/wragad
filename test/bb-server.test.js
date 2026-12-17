@@ -312,3 +312,8 @@ test('BB-27 kategori yang ditambah di Pengaturan muncul di formulir transaksi', 
   assert.match(await (await get('/transaksi/baru')).text(), /<option value="\d+">\[UJI\] Kategori kotak hitam<\/option>/)
   assert.equal((await postForm('/pengaturan/kategori', { nama: 'x' }, 'http://jahat.example')).status, 403)
 })
+
+test('BB-28 tanpa akun Gmail di environment tidak ada tombol tarik dan alamat /sinkron tidak ada', async () => {
+  assert.doesNotMatch(await (await get('/')).text(), /action="\/sinkron"/)
+  assert.equal((await postForm('/sinkron', {})).status, 404)
+})

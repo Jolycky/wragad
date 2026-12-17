@@ -43,8 +43,9 @@ test('WB-31 daftar kosong menampilkan state kosong', async () => {
   assert.match(html, /<div class="kosong"><h2>Belum ada email yang masuk<\/h2>/)
   assert.match(html, /<a class="tombol" href="\/sumber">\s*Atur pengirim yang dikenali\s*<\/a>/)
   assert.equal(html.match(/class="tombol"/g).length, 1, 'satu tombol utama')
-  assert.match(html, /kirim satu email uji lewat pintu webhook/)
-  assert.match(html, /README, bagian &quot;Mengirim email uji&quot;|README, bagian "Mengirim email uji"/)
+  assert.match(html, /Penarik Gmail belum diatur\. Isi GMAIL_USER dan GMAIL_APP_PASSWORD di berkas \.env/)
+  assert.match(html, /README, bagian &quot;Menarik email dari Gmail&quot;|README, bagian "Menarik email dari Gmail"/)
+  assert.doesNotMatch(html, /action="\/sinkron"/, 'tanpa penarik tidak ada tombol tarik')
   assert.doesNotMatch(html, /class="daftar"/)
 })
 

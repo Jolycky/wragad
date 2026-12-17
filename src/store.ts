@@ -76,6 +76,8 @@ export type SummaryRow = { direction: Direction; category: string | null; total:
 export interface Store {
   // Mengembalikan false kalau message_id sudah ada. Email ganda tidak jadi baris baru.
   saveEmail(e: RawEmail): Promise<boolean>
+  // Dipakai penarik untuk melewati email yang sudah tersimpan, sebelum isinya diunduh.
+  hasEmail(messageId: string): Promise<boolean>
   // status diisi berarti hanya email berstatus itu yang dihitung ke dalam limit.
   listEmails(limit?: number, status?: EmailStatus): Promise<StoredEmail[]>
   setEmailStatus(id: number, status: EmailStatus): Promise<boolean>
@@ -139,6 +141,7 @@ export const SQL = {
     WHERE (? IS NULL OR status = ?)
     ORDER BY diterima_pada DESC LIMIT ?`,
   getEmail: `SELECT ${EMAIL_COLUMNS} FROM email_mentah WHERE id = ?`,
+  hasEmail: 'SELECT 1 AS ada FROM email_mentah WHERE message_id = ? LIMIT 1',
   setEmailStatus: 'UPDATE email_mentah SET status = ? WHERE id = ?',
 
   addTransaction: `
@@ -205,6 +208,7 @@ export function createStore(db: Db): Store {
     listEmails: (limit = 50, status) => rows<StoredEmail>(SQL.listEmails, [status ?? null, status ?? null, limit]),
     setEmailStatus: async (id, status) => (await db.run(SQL.setEmailStatus, [status, id])).changes === 1,
     getEmail: async (id) => (await rows<StoredEmail>(SQL.getEmail, [id]))[0] ?? null,
+    hasEmail: async (messageId) => (await rows<{ ada: number }>(SQL.hasEmail, [messageId])).length > 0,
 
     async addTransaction(t, createdAt) {
       const result = await db.run(SQL.addTransaction, [
