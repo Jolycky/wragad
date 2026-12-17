@@ -1,6 +1,6 @@
 // White box: ekspor data latih (scripts/ekspor-latih.mjs) dan penjaga notebook.
 import assert from 'node:assert/strict'
-import { readFileSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { sqliteStore } from '../dist/store-sqlite.js'
@@ -80,8 +80,10 @@ test('WB-194 ekspor ulang menjaga label tangan dan menghitung ulang tebakan', as
   const rows = parseCsv(readFileSync(out, 'utf8'))
   rows[1][7] = 'bukan'
   rows[2][7] = ' transaksi '
-  // Berkas lama yang dibuat dengan izin longgar dirapatkan lagi saat ekspor berikutnya.
-  writeFileSync(out, toCsv(rows), { mode: 0o644 })
+  writeFileSync(out, toCsv(rows))
+  // Berkas lama dengan izin longgar dirapatkan lagi saat ekspor berikutnya.
+  chmodSync(out, 0o644)
+  assert.equal(statSync(out).mode & 0o777, 0o644)
 
   // Keadaan di aplikasi berubah: email pertama sekarang sudah dicatat.
   await store.setEmailStatus(1, 'terparse')
@@ -89,4 +91,5 @@ test('WB-194 ekspor ulang menjaga label tangan dan menghitung ulang tebakan', as
   assert.deepEqual(exportTraining(dbPath, out), { total: 3, labeled: 2, guessed: 2 })
   assert.deepEqual(readRows(out).map((r) => [r.tebakan, r.label]), [['transaksi', 'bukan'], ['bukan', 'transaksi'], ['', '']])
   assert.equal(statSync(out).mode & 0o777, 0o600)
+  assert.equal(existsSync(`${out}.baru`), false, 'berkas sementara tidak tertinggal')
 })
