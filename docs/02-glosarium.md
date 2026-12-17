@@ -226,6 +226,6 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **Hapus dengan tanda (soft delete).** Baris yang dihapus tidak dibuang, hanya diberi tanda waktu di kolom `dihapus_pada`, lalu disaring dari semua daftar. Gunanya: salah hapus bisa diurungkan.
 
-**Validasi.** Memeriksa isian sebelum disimpan. Di Wragad dilakukan dua kali: `transaksi-form.ts` memeriksa ketikan orang dan memberi pesan per kolom, lalu batasan `CHECK` di database menolak apa pun yang lolos dari pintu lain.
+**Validasi.** Memeriksa isian sebelum disimpan. Di Wragad dilakukan dua kali: `transaksi-form.ts` memeriksa ketikan orang dan memberi pesan per kolom. Database lalu menjadi pagar terakhir, tetapi hanya untuk aturan yang memang ditulis sebagai `CHECK` dan kunci asing: jumlah bulat di atas nol, arah, sumber, dan kategori yang ada. Batas panjang teks, misalnya, hanya dijaga formulir.
 
 **Pola kirim lalu alihkan (post, redirect, get).** Setelah formulir disimpan, server tidak menjawab dengan halaman, tetapi mengalihkan browser ke halaman daftar. Gunanya: memuat ulang halaman tidak mengirim formulir yang sama dua kali.

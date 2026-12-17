@@ -38,9 +38,17 @@ export type TransactionFields = {
 export type NewTransaction = TransactionFields & {
   source: 'manual' | 'mcp' | 'email'
   dedupKey?: string | null
+  // Email mentah asalnya, untuk transaksi yang dibaca dari email.
+  emailId?: number | null
 }
 
-export type Transaction = TransactionFields & { id: number; category: string | null; source: string; status: string }
+export type Transaction = TransactionFields & {
+  id: number
+  category: string | null
+  source: string
+  status: string
+  emailId: number | null
+}
 
 export type Category = { id: number; name: string }
 
@@ -59,6 +67,7 @@ export interface Store {
   // Transaksi dengan from <= terjadi_pada < to, terbaru dulu. Yang dihapus tidak ikut.
   listTransactions(from: string, to: string): Promise<Transaction[]>
   // deletedAt terisi berarti menghapus, null berarti memulihkan.
+  // Mengembalikan false kalau tidak ada yang berubah: nomornya tidak ada, sudah dihapus, atau memang belum dihapus.
   setTransactionDeleted(id: number, deletedAt: string | null): Promise<boolean>
   summarize(from: string, to: string): Promise<SummaryRow[]>
 
@@ -76,12 +85,9 @@ const EMAIL_COLUMNS = `
 const TRANSACTION_COLUMNS = `
   t.id, t.terjadi_pada AS occurredAt, t.jumlah AS amount, t.arah AS direction,
   t.merchant, t.akun AS account, t.kategori_id AS categoryId, k.nama AS category,
-  t.catatan AS note, t.sumber AS source, t.status`
+  t.catatan AS note, t.sumber AS source, t.email_mentah_id AS emailId, t.status`
 
 const TRANSACTION_FROM = 'FROM transaksi t LEFT JOIN kategori k ON k.id = t.kategori_id'
-
-// Batas baris untuk satu bulan. Jauh di atas pemakaian satu orang, tetapi tetap ada batasnya.
-const MAX_TRANSACTIONS = 2000
 
 export const SQL = {
   saveEmail: `
@@ -95,8 +101,8 @@ export const SQL = {
 
   addTransaction: `
     INSERT INTO transaksi
-      (terjadi_pada, jumlah, arah, merchant, akun, kategori_id, catatan, sumber, kunci_dedup, dibuat_pada)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (terjadi_pada, jumlah, arah, merchant, akun, kategori_id, catatan, sumber, kunci_dedup, email_mentah_id, dibuat_pada)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(kunci_dedup) DO NOTHING`,
   updateTransaction: `
     UPDATE transaksi
@@ -106,8 +112,9 @@ export const SQL = {
   listTransactions: `
     SELECT ${TRANSACTION_COLUMNS} ${TRANSACTION_FROM}
     WHERE t.terjadi_pada >= ? AND t.terjadi_pada < ? AND t.dihapus_pada IS NULL
-    ORDER BY t.terjadi_pada DESC, t.id DESC LIMIT ${MAX_TRANSACTIONS}`,
-  setTransactionDeleted: 'UPDATE transaksi SET dihapus_pada = ? WHERE id = ?',
+    ORDER BY t.terjadi_pada DESC, t.id DESC`,
+  deleteTransaction: 'UPDATE transaksi SET dihapus_pada = ? WHERE id = ? AND dihapus_pada IS NULL',
+  restoreTransaction: 'UPDATE transaksi SET dihapus_pada = NULL WHERE id = ? AND dihapus_pada IS NOT NULL',
   summarize: `
     SELECT t.arah AS direction, k.nama AS category, SUM(t.jumlah) AS total, COUNT(*) AS count
     ${TRANSACTION_FROM}
@@ -137,14 +144,21 @@ export function createStore(db: Db): Store {
     getEmail: async (id) => (await rows<StoredEmail>(SQL.getEmail, [id]))[0] ?? null,
 
     async addTransaction(t, createdAt) {
-      const result = await db.run(SQL.addTransaction, [...fieldValues(t), t.source, t.dedupKey ?? null, createdAt])
+      const result = await db.run(SQL.addTransaction, [
+        ...fieldValues(t), t.source, t.dedupKey ?? null, t.emailId ?? null, createdAt,
+      ])
       return result.changes === 1 ? result.lastId : null
     },
     updateTransaction: async (id, t) => (await db.run(SQL.updateTransaction, [...fieldValues(t), id])).changes === 1,
     getTransaction: async (id) => (await rows<Transaction>(SQL.getTransaction, [id]))[0] ?? null,
     listTransactions: (from, to) => rows<Transaction>(SQL.listTransactions, [from, to]),
-    setTransactionDeleted: async (id, deletedAt) =>
-      (await db.run(SQL.setTransactionDeleted, [deletedAt, id])).changes === 1,
+    async setTransactionDeleted(id, deletedAt) {
+      const result =
+        deletedAt === null
+          ? await db.run(SQL.restoreTransaction, [id])
+          : await db.run(SQL.deleteTransaction, [deletedAt, id])
+      return result.changes === 1
+    },
     summarize: (from, to) => rows<SummaryRow>(SQL.summarize, [from, to]),
 
     listCategories: () => rows<Category>(SQL.listCategories, []),

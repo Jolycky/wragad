@@ -9,7 +9,8 @@ CREATE TABLE transaksi (
   id              INTEGER PRIMARY KEY,
   email_mentah_id INTEGER REFERENCES email_mentah (id),  -- kosong untuk yang dicatat manual
   terjadi_pada    TEXT NOT NULL,                         -- UTC, ISO 8601
-  jumlah          INTEGER NOT NULL CHECK (jumlah > 0),   -- rupiah bulat, selalu positif
+  -- rupiah bulat, selalu positif. typeof dipakai karena INTEGER di SQLite hanya anjuran: 1.5 tetap bisa masuk.
+  jumlah          INTEGER NOT NULL CHECK (jumlah > 0 AND typeof(jumlah) = 'integer'),
   arah            TEXT NOT NULL CHECK (arah IN ('keluar', 'masuk')),
   merchant        TEXT NOT NULL,
   akun            TEXT,

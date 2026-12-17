@@ -70,7 +70,9 @@ test('WB-94 bulan: rentang mengikuti WIB, geser melewati pergantian tahun, nama 
   assert.equal(shiftMonth('2026-01', -1), '2025-12')
   assert.equal(formatMonth('2026-12'), 'Desember 2026')
   assert.equal(isMonth('2026-12'), true)
-  for (const bad of ['2026-13', '2026-1', '26-01', 'abc', '']) assert.equal(isMonth(bad), false, bad)
+  for (const bad of ['2026-13', '2026-1', '26-01', 'abc', '', '1999-12', '3000-01', '9999-12']) assert.equal(isMonth(bad), false, bad)
+  assert.equal(shiftMonth('2000-01', -1), '1999-12')
+  assert.equal(shiftMonth('0001-01', -1), '0000-12')
 })
 
 test('WB-95 formulir yang sah menjadi kolom transaksi', () => {
@@ -89,6 +91,9 @@ test('WB-96 formulir: tiap isian yang salah mendapat pesannya sendiri, dan isian
   assert.equal(values.jumlah, '25,5')
   assert.equal(readTransactionForm(form({ merchant: 'm'.repeat(201) }), []).errors.merchant, 'Paling banyak 200 huruf.')
   assert.equal(readTransactionForm({}, []).fields, null)
+  const badTime = readTransactionForm(form({ jam: '25:00' }), [])
+  assert.deepEqual(Object.keys(badTime.errors), ['jam'])
+  assert.deepEqual(Object.keys(readTransactionForm(form({ tanggal: '', jam: '' }), []).errors), ['tanggal'])
 })
 
 test('WB-97 formulir menerima kategori yang ada', () => {
@@ -101,7 +106,7 @@ test('WB-100 penyimpanan: tambah, baca, dan daftar dalam rentang, terbaru dulu',
   const b = await store.addTransaction({ ...fields({ occurredAt: '2026-01-03T05:00:00.000Z', merchant: '[UJI] Tempat B' }), source: 'mcp' }, NOW)
   await store.addTransaction({ ...fields({ occurredAt: '2026-02-01T00:00:00.000Z' }), source: 'manual' }, NOW)
   assert.equal((await store.getTransaction(a)).source, 'manual')
-  assert.deepEqual({ ...(await store.getTransaction(a)) }, { id: a, ...fields(), category: null, source: 'manual', status: 'dikonfirmasi' })
+  assert.deepEqual({ ...(await store.getTransaction(a)) }, { id: a, ...fields(), category: null, source: 'manual', status: 'dikonfirmasi', emailId: null })
   const { from, to } = monthRange('2026-01')
   assert.deepEqual((await store.listTransactions(from, to)).map((t) => t.id), [b, a])
   assert.equal(await store.getTransaction(999), null)
@@ -128,6 +133,9 @@ test('WB-102 penyimpanan: ubah, hapus, pulihkan', async () => {
   assert.equal(await store.setTransactionDeleted(id, null), true)
   assert.equal((await store.getTransaction(id)).merchant, '[UJI] Diubah')
   assert.equal(await store.setTransactionDeleted(999, NOW), false)
+  assert.equal(await store.setTransactionDeleted(id, null), false, 'memulihkan yang tidak dihapus bukan perubahan')
+  await store.setTransactionDeleted(id, '2026-01-06T00:00:00.000Z')
+  assert.equal(await store.setTransactionDeleted(id, NOW), false, 'menghapus dua kali tidak mengganti waktu hapus')
 })
 
 test('WB-103 penyimpanan: database menolak jumlah nol, arah asing, dan kategori yang tidak ada', async () => {
@@ -136,6 +144,8 @@ test('WB-103 penyimpanan: database menolak jumlah nol, arah asing, dan kategori 
   await assert.rejects(store.addTransaction({ ...fields({ direction: 'lain' }), source: 'manual' }, NOW))
   await assert.rejects(store.addTransaction({ ...fields({ categoryId: 99 }), source: 'manual' }, NOW))
   await assert.rejects(store.addTransaction({ ...fields(), source: 'lain' }, NOW))
+  await assert.rejects(store.addTransaction({ ...fields({ amount: 1.5 }), source: 'manual' }, NOW), 'pecahan rupiah')
+  await assert.rejects(store.addTransaction({ ...fields(), source: 'email', emailId: 99 }, NOW), 'email asal yang tidak ada')
 })
 
 test('WB-104 penyimpanan: kategori unik dan terurut, ringkasan menjumlah per arah dan kategori', async () => {
@@ -168,14 +178,18 @@ test('WB-110 layar Transaksi kosong menyebut bulannya dan langkah berikutnya', a
 })
 
 test('WB-111 bulan yang tidak sah diganti bulan sekarang, bukan error', async () => {
+  const before = formatMonth(wibParts(new Date().toISOString()).month)
   const res = await setup().get('/transaksi?bulan=2026-99')
+  const after = formatMonth(wibParts(new Date().toISOString()).month)
   assert.equal(res.status, 200)
-  assert.match(await res.text(), new RegExp(`<h1>Transaksi ${formatMonth(wibParts(new Date().toISOString()).month)}</h1>`))
+  assert.match(await res.text(), new RegExp(`<h1>Transaksi (${before}|${after})</h1>`))
 })
 
 test('WB-112 formulir kosong berisi hari ini, arah keluar, dan tanpa pilihan kategori kalau belum ada kategori', async () => {
+  const before = wibParts(new Date().toISOString()).date
   const html = await (await setup().get('/transaksi/baru')).text()
-  assert.match(html, new RegExp(`type="date"[^>]*value="${wibParts(new Date().toISOString()).date}"`))
+  const after = wibParts(new Date().toISOString()).date
+  assert.match(html, new RegExp(`type="date"[^>]*value="(${before}|${after})"`))
   assert.match(html, /name="arah" value="keluar" checked/)
   assert.doesNotMatch(html, /name="kategori"/)
   for (const name of ['jumlah', 'merchant', 'tanggal', 'jam', 'akun', 'catatan']) {
@@ -216,6 +230,12 @@ test('WB-115 isian salah: dijawab 400, tidak tersimpan, pesan tersambung ke kolo
   assert.match(html, /id="f-jumlah-salah">Perlu diperbaiki: Jumlah harus rupiah bulat/)
   assert.match(html, /value="25,5"[^>]*aria-invalid="true"|aria-invalid="true"[^>]*value="25,5"/)
   assert.match(html, /aria-describedby="f-jumlah-petunjuk f-jumlah-salah"/)
+  assert.match(html, /id="f-merchant"[^>]*aria-invalid="true"[^>]*aria-describedby="f-merchant-petunjuk f-merchant-salah"|aria-invalid="true"[^>]*aria-describedby="f-merchant-petunjuk f-merchant-salah"[^>]*id="f-merchant"/)
+  const wrong = await (await post('/transaksi', form({ arah: 'lain', jam: '99:99' }))).text()
+  assert.match(wrong, /<fieldset aria-describedby="f-arah-salah">/)
+  assert.equal(wrong.match(/name="arah"[^>]*aria-invalid="true"/g).length, 2)
+  assert.match(wrong, /id="f-jam-salah">Perlu diperbaiki: Jam tidak terbaca/)
+  assert.match(wrong, /type="time"[^>]*aria-describedby="f-jam-salah"/)
   const { from, to } = monthRange('2026-01')
   assert.equal((await store.listTransactions(from, to)).length, 0)
 })
@@ -245,6 +265,7 @@ test('WB-117 hapus lalu urungkan: hilang dari daftar, tombol Urungkan muncul, la
   assert.doesNotMatch(html, /\[UJI\] Tempat A/)
   assert.equal((await get('/transaksi/1')).status, 404)
   const back = await post('/transaksi/1/pulihkan')
+  assert.equal((await post('/transaksi/1/pulihkan')).status, 303, 'Urungkan ditekan dua kali')
   assert.equal(back.headers.get('location'), '/transaksi?bulan=2026-01&dipulihkan')
   assert.match(await (await get(back.headers.get('location'))).text(), /Transaksi dikembalikan\..*\[UJI\] Tempat A/s)
 })

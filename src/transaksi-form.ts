@@ -41,7 +41,8 @@ export function readTransactionForm(
   const errors: FormErrors = {}
 
   const occurredAt = wibToUtc(values.tanggal, values.jam)
-  if (!occurredAt) errors.tanggal = 'Tanggal atau jam tidak terbaca. Isi keduanya.'
+  if (!wibToUtc(values.tanggal, '00:00')) errors.tanggal = 'Tanggal tidak terbaca. Pilih tanggal yang ada di kalender.'
+  else if (!occurredAt) errors.jam = 'Jam tidak terbaca. Isi jam dan menitnya.'
 
   const amount = parseRupiah(values.jumlah)
   if (amount === null) {

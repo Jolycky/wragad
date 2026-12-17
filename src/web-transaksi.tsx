@@ -159,16 +159,20 @@ export function transactionFormPage(props: {
         </p>
       )}
       <form class="isian" method="post" action={editing ? `/transaksi/${id}` : '/transaksi'}>
-        <fieldset>
+        <fieldset aria-describedby={errors.arah ? 'f-arah-salah' : undefined}>
           <legend>Arah uang</legend>
-          {errors.arah && <span class="salah">Perlu diperbaiki: {errors.arah}</span>}
+          {errors.arah && (
+            <span class="salah" id="f-arah-salah">
+              Perlu diperbaiki: {errors.arah}
+            </span>
+          )}
           <div class="pilihan">
             <label>
-              <input type="radio" name="arah" value="keluar" checked={values.arah !== 'masuk'} />
+              <input type="radio" name="arah" value="keluar" checked={values.arah !== 'masuk'} aria-invalid={errors.arah ? 'true' : undefined} />
               Uang keluar
             </label>
             <label>
-              <input type="radio" name="arah" value="masuk" checked={values.arah === 'masuk'} />
+              <input type="radio" name="arah" value="masuk" checked={values.arah === 'masuk'} aria-invalid={errors.arah ? 'true' : undefined} />
               Uang masuk
             </label>
           </div>
@@ -186,7 +190,7 @@ export function transactionFormPage(props: {
           <Field name="tanggal" label="Tanggal" error={errors.tanggal}>
             {(attrs) => <input type="date" required value={values.tanggal} {...attrs} />}
           </Field>
-          <Field name="jam" label="Jam (WIB)">
+          <Field name="jam" label="Jam (WIB)" error={errors.jam}>
             {(attrs) => <input type="time" required value={values.jam} {...attrs} />}
           </Field>
         </div>

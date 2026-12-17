@@ -79,7 +79,8 @@ summary:hover { text-decoration: underline; text-decoration-thickness: 3px; }
 details > dl, details > pre { margin-top: 0.5rem; }
 
 /* Jumlah uang: rata kanan, angka tabular. Arahnya dibawa tanda dan teks, bukan warna. */
-.jumlah { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Di layar sempit jam di kiri dan jumlah menempel di tepi kanan, supaya angka antarbaris sejajar. */
+.jumlah { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto; order: 1; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; }
 .aksi a:not(.tombol) { display: inline-flex; align-items: center; min-height: 44px; }
@@ -101,7 +102,7 @@ form.isian { display: grid; gap: 1.5rem; max-width: 30rem; margin-top: 1.5rem; }
 .pilihan input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--fg); cursor: pointer; }
 .berdua { display: grid; gap: 1.5rem; }
 table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
-th, td { padding: 0.5rem 0; border-bottom: 1px solid var(--garis); text-align: left; vertical-align: top; }
+th, td { padding: 0.5rem 0; border-bottom: 1px solid var(--garis); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .kanan { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 1rem; }
 .total { display: grid; gap: 0.25rem 2.5rem; margin: 1.5rem 0 0; }
@@ -113,6 +114,7 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   .lebar { padding: 0 1.5rem; }
   .daftar a { grid-template-columns: 1fr auto; align-items: center; }
   .sisi { flex-direction: row-reverse; }
+  .jumlah { margin-left: 0; order: 0; }
   dl { grid-template-columns: max-content 1fr; }
   .berdua { grid-template-columns: 1fr 1fr; }
   .total { grid-template-columns: max-content max-content; grid-auto-flow: column; grid-template-rows: auto auto; }
@@ -260,7 +262,7 @@ export function listPage(emails: StoredEmail[]) {
 export function emailPage(e: StoredEmail) {
   const bodyDropped = e.text === null && e.html === null && (e.size ?? 0) > MAX_BODY_BYTES
   return (
-    <Layout title={e.subject || '(tanpa subjek)'}>
+    <Layout title={e.subject || '(tanpa subjek)'} current="email">
       <a class="kembali" href="/">
         Kembali ke daftar email
       </a>

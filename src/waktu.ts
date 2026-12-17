@@ -20,7 +20,8 @@ export function wibParts(iso: string): { date: string; time: string; month: stri
   return { date: shifted.slice(0, 10), time: shifted.slice(11, 16), month: shifted.slice(0, 7) }
 }
 
-export const isMonth = (text: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(text)
+// Hanya tahun 2000 sampai 2999. Di luar itu tautan bulan bisa menghasilkan tahun yang bentuknya rusak.
+export const isMonth = (text: string) => /^2\d{3}-(0[1-9]|1[0-2])$/.test(text)
 
 // Awal dan akhir satu bulan WIB sebagai waktu UTC. Akhir tidak termasuk.
 export function monthRange(month: string): { from: string; to: string } {
@@ -32,7 +33,7 @@ export function monthRange(month: string): { from: string; to: string } {
 export function shiftMonth(month: string, by: number): string {
   const [year, m] = month.split('-').map(Number)
   const index = year * 12 + (m - 1) + by
-  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`
+  return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`
 }
 
 const monthName = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', month: 'long', year: 'numeric' })

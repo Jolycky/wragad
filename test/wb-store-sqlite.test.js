@@ -28,7 +28,8 @@ test('WB-20 membuat folder database dan menjalankan migrasi', () => {
   const { path } = newStore()
   const db = new DatabaseSync(path)
   const names = db.prepare('SELECT nama FROM _migrasi').all().map((r) => r.nama)
-  assert.deepEqual(names, readdirSync('./migrations').sort())
+  const sqlFiles = readdirSync('./migrations').filter((f) => f.endsWith('.sql')).sort()
+  assert.deepEqual(names, sqlFiles)
   assert.equal(names[0], '0001_email_mentah.sql')
   assert.equal(db.prepare('SELECT count(*) AS n FROM email_mentah').get().n, 0)
 })
@@ -39,7 +40,7 @@ test('WB-21 membuka database yang sama dua kali tidak mengulang migrasi', async 
   const again = sqliteStore(path, './migrations')
   assert.equal((await again.listEmails()).length, 1)
   const db = new DatabaseSync(path)
-  assert.equal(db.prepare('SELECT count(*) AS n FROM _migrasi').get().n, readdirSync('./migrations').length)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM _migrasi').get().n, readdirSync('./migrations').filter((f) => f.endsWith('.sql')).length)
 })
 
 test('WB-22 saveEmail mengembalikan true untuk baru, false untuk ganda', async () => {

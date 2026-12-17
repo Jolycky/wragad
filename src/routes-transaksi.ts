@@ -110,9 +110,12 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
   app.post('/transaksi/:id/pulihkan', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
-    if (!id || !(await store.setTransactionDeleted(id, null))) return notFound(c)
+    if (!id) return notFound(c)
+    // Tombol Urungkan yang ditekan dua kali tidak boleh berakhir di halaman 404.
+    await store.setTransactionDeleted(id, null)
     const transaction = await store.getTransaction(id)
-    return c.redirect(transaction ? listUrl(transaction.occurredAt, 'dipulihkan') : '/transaksi', 303)
+    if (!transaction) return notFound(c)
+    return c.redirect(listUrl(transaction.occurredAt, 'dipulihkan'), 303)
   })
 
   app.get('/bulan', async (c) => {

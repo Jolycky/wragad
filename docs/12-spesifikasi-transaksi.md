@@ -31,7 +31,7 @@ Pemilik bisa mencatat satu pengeluaran tunai dari HP dalam 30 detik, dan melihat
 | TR-10 | Transaksi bisa ditambah, dibaca, dan didaftar per rentang waktu, terbaru dulu | WB-100 |
 | TR-11 | Kunci dedup yang sama tidak tercatat dua kali | WB-101 |
 | TR-12 | Hapus hanya menandai. Yang dihapus hilang dari semua daftar dan bisa dipulihkan | WB-102 |
-| TR-13 | Database sendiri menolak jumlah nol, arah asing, sumber asing, dan kategori yang tidak ada | WB-103 |
+| TR-13 | Database sendiri menolak jumlah nol, pecahan rupiah, arah asing, sumber asing, kategori yang tidak ada, dan email asal yang tidak ada | WB-103 |
 | TR-14 | Ringkasan menjumlah per arah dan kategori, tanpa yang dihapus | WB-104 |
 | TR-15 | Transaksi bertahan setelah aplikasi dimatikan dan dinyalakan lagi | BB-23 |
 
@@ -42,7 +42,7 @@ Pemilik bisa mencatat satu pengeluaran tunai dari HP dalam 30 detik, dan melihat
 | TR-20 | Formulir kosong berisi hari ini dan jam sekarang di WIB, dengan arah uang keluar | WB-112 |
 | TR-21 | Tiap isian punya label yang terlihat | WB-112 |
 | TR-22 | Isian salah dijawab 400, tidak ada yang tersimpan, dan ketikan lama tetap ada | WB-115 |
-| TR-23 | Tiap pesan salah tersambung ke isiannya lewat `aria-describedby`, dan isiannya bertanda `aria-invalid` | WB-115 |
+| TR-23 | Tiap pesan salah tersambung ke isiannya lewat `aria-describedby`, dan isiannya bertanda `aria-invalid`. Berlaku juga untuk jam dan untuk pilihan arah uang | WB-96, WB-115 |
 | TR-24 | Pilihan kategori hanya muncul kalau sudah ada kategori | WB-112, WB-113 |
 | TR-25 | Setelah tersimpan, browser dialihkan ke daftar bulan transaksi itu, dengan pemberitahuan | WB-113, BB-21 |
 | TR-26 | Transaksi bisa diubah, dan formulirnya terisi nilai lama | WB-116 |
