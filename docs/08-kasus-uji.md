@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-10 Desember 2026: 69 uji, 69 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
+18 Desember 2026: 75 uji, 75 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -48,7 +48,7 @@ Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, 
 - **Jalur Cloudflare**: `src/worker.ts` dan `src/store-d1.ts`. Keduanya butuh runtime Workers. Handler email, termasuk cabang email di atas 5 MB dan email tanpa Message-ID, belum punya uji otomatis.
 - **Baris awal `src/node.ts`** hanya teruji lewat black box, jadi tidak ikut terhitung di angka cakupan.
 - **Docker**: image, `compose.yaml`, dan `compose.pantau.yaml` diuji dengan tangan, belum otomatis.
-- **Tampilan**: tidak ada uji di browser. Yang diperiksa hanya isi HTML.
+- **Tampilan**: tidak ada uji otomatis di browser. Yang diperiksa uji hanya isi HTML. Lebar layar, tema, dan keyboard diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
 - **Beban**: tidak ada uji banyak permintaan sekaligus.
 
 ## Daftar kasus
@@ -123,6 +123,12 @@ Berkas: `test/wb-app.test.js`
 | WB-72 | Permintaan dihitung per status, termasuk 403 dan 500, kecuali `/metrics` sendiri |
 | WB-73 | Email dihitung sebagai baru atau ganda, yang ditolak tidak dihitung |
 | WB-74 | `/metrics` ditolak untuk nama host asing |
+| WB-80 | Kerangka: nama Wragad, satu menu, tautan lompat, landmark, catatan draf di kaki |
+| WB-81 | Daftar dikelompokkan per hari menurut WIB |
+| WB-82 | Baris memuat subjek, pengirim, jam, dan status untuk manusia, dengan ringkasan di atas |
+| WB-83 | Hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya |
+| WB-84 | Rincian: yang dibaca manusia di atas, rincian teknis terlipat |
+| WB-85 | Halaman 500 berlencana "Butuh tindakan", halaman 404 tidak |
 
 ### Black box: server sungguhan lewat HTTP
 

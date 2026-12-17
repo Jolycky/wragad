@@ -54,9 +54,11 @@ docs/               dokumen ini
 
 ## B. Desain antarmuka
 
-### Arah desain (belum ada, harus kamu putuskan)
+### Arah desain
 
-Aturan antislop R-37 melarang membangun UI tanpa arah. Sampai kamu mengisi `DESIGN.md`, semua UI yang dibuat berstatus draf.
+Catatan 18 Desember 2026: arahnya sekarang ditulis di `DESIGN.md`, berstatus draf sampai pemilik menyetujuinya. Usulan dan pertanyaan di bawah ini dibiarkan sebagai catatan asal-usulnya.
+
+Aturan antislop R-37 melarang membangun UI tanpa arah. Sampai `DESIGN.md` disetujui, semua UI yang dibuat berstatus draf.
 
 Usulan saya sebagai titik awal, boleh kamu tolak:
 

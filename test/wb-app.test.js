@@ -259,3 +259,77 @@ test('WB-74 /metrics ditolak untuk nama host asing', async () => {
   const { app } = setup({ metrics: createMetrics() })
   assert.equal((await app.request('http://jahat.example/metrics')).status, 403)
 })
+
+// Tampilan dasar. Nomor syarat (TP-xx) merujuk ke docs/10-spesifikasi-tampilan.md.
+
+test('WB-80 kerangka: nama Wragad, satu menu, tautan lompat, landmark, catatan draf di kaki (TP-01..05)', async () => {
+  const html = await (await setup().get('/')).text()
+  assert.match(html, /<p class="situs">Wragad<\/p>/)
+  assert.equal(html.match(/<nav[^>]*>.*?<\/nav>/s)[0].match(/<a /g).length, 1)
+  assert.match(html, /<html lang="id">/)
+  assert.equal(html.match(/<h1/g).length, 1)
+  for (const tag of ['<header', '<nav', '<main id="isi"', '<footer']) assert.ok(html.includes(tag), tag)
+  assert.ok(html.indexOf('href="#isi"') < html.indexOf('<header'), 'tautan lompat sebelum kepala halaman')
+  assert.ok(html.indexOf('masih draf') > html.indexOf('</main>'), 'catatan draf di kaki halaman')
+})
+
+test('WB-81 daftar dikelompokkan per hari menurut WIB (TP-10, TP-11)', async () => {
+  const { store, get } = setup()
+  store.rows.push(
+    row({ id: 1, messageId: 'a', subject: 'Email A', receivedAt: '2026-01-01T10:00:00.000Z' }),
+    row({ id: 2, messageId: 'b', subject: 'Email B', receivedAt: '2026-01-01T16:59:00.000Z' }),
+    row({ id: 3, messageId: 'c', subject: 'Email C', receivedAt: '2026-01-01T17:30:00.000Z' }),
+  )
+  const html = await (await get('/')).text()
+  const days = [...html.matchAll(/<h2 class="hari">([^<]+)<\/h2>/g)].map((m) => m[1])
+  assert.deepEqual(days, ['Jumat, 2 Jan 2026', 'Kamis, 1 Jan 2026'])
+  const [friday, thursday] = html.split('<h2 class="hari">').slice(1)
+  assert.match(friday, /Email C/)
+  assert.match(thursday, /Email B.*Email A/s)
+})
+
+test('WB-82 baris memuat subjek, pengirim, jam, dan status untuk manusia, dengan ringkasan di atas (TP-12, TP-13, TP-16)', async () => {
+  const { store, get } = setup()
+  store.rows.push(row())
+  const html = await (await get('/')).text()
+  assert.match(html, /<span class="subjek">Subjek uji<\/span>/)
+  assert.match(html, /<span class="pengirim">bank@contoh\.test<\/span>/)
+  assert.match(html, /<span class="jam">00\.30 WIB<\/span>/)
+  assert.match(html, /<span class="lencana">Belum diproses<\/span>/)
+  assert.match(html, /Menampilkan 1 email terbaru\. Yang terakhir masuk Jumat, 2 Jan 2026 pukul 00\.30 WIB\./)
+})
+
+test('WB-83 hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya (TP-14, TP-15)', async () => {
+  const { store, get } = setup()
+  store.rows.push(
+    row({ id: 1, messageId: 'a', status: 'gagal' }),
+    row({ id: 2, messageId: 'b', status: 'terparse' }),
+    row({ id: 3, messageId: 'c', status: 'status-asing' }),
+  )
+  const html = await (await get('/')).text()
+  assert.match(html, /<span class="lencana tindakan">Gagal dibaca<\/span>/)
+  assert.match(html, /<span class="lencana">Terbaca<\/span>/)
+  assert.match(html, /<span class="lencana">status-asing<\/span>/)
+  assert.equal(html.match(/lencana tindakan"/g).length, 1)
+})
+
+test('WB-84 rincian: yang dibaca manusia di atas, rincian teknis terlipat (TP-20, TP-21)', async () => {
+  const { store, get } = setup()
+  store.rows.push(row({ envelopeSender: 'pantul@contoh.test' }))
+  const html = await (await get('/email/1')).text()
+  const [top, technical] = html.split('<summary>Rincian teknis</summary>')
+  assert.match(top, /Belum diproses/)
+  assert.match(top, /bank@contoh\.test/)
+  assert.match(top, /2 Jan 2026/)
+  assert.doesNotMatch(top, /Message-ID|pantul@contoh\.test/)
+  assert.match(technical, /Message-ID.*m1.*Dikirim dari server.*pantul@contoh\.test.*Ukuran isi/s)
+  assert.doesNotMatch(html, /<details open/)
+})
+
+test('WB-85 halaman 500 berlencana "Butuh tindakan", halaman 404 tidak (TP-30)', async () => {
+  const broken = await (await setup({ store: brokenStore() }).get('/')).text()
+  assert.match(broken, /<span class="lencana tindakan">Butuh tindakan<\/span>/)
+  for (const path of ['/tidak-ada', '/email/999']) {
+    assert.doesNotMatch(await (await setup().get(path)).text(), /Butuh tindakan/, path)
+  }
+})

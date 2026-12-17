@@ -205,3 +205,20 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 **PromQL dan LogQL.** Bahasa kueri milik Prometheus dan Loki.
 
 **Soket Docker.** Berkas `/var/run/docker.sock`, pintu untuk memerintah Docker. Siapa pun yang bisa tersambung ke soket itu bisa menjalankan container apa saja, jadi nilainya setara hak penuh atas komputer. Memasangnya dengan `:ro` tidak mengubah hal ini.
+
+## Desain antarmuka
+
+**Spesifikasi, kerja berbasis spesifikasi (spec-driven).** Menulis dulu apa yang harus benar, sebagai syarat bernomor yang masing-masing punya cara memeriksanya, baru menulis kodenya. Contoh di proyek ini: `10-spesifikasi-tampilan.md`, yang tiap syaratnya menunjuk ke satu uji atau satu pemeriksaan di browser.
+
+**Token desain.** Nilai desain yang diberi nama dan dipakai ulang, misalnya `--aksen` untuk warna aksen. Mengubah satu token mengubah semua tempat yang memakainya. Daftarnya ada di `DESIGN.md`.
+
+**Warna aksen.** Satu warna yang sengaja jarang dipakai supaya berarti saat muncul. Di Wragad: oranye tua, hanya untuk yang butuh tindakan pemilik.
+
+**Lencana (badge).** Label kecil berbingkai yang menyebut status, misalnya "Belum diproses". Artinya dibawa teksnya, bukan warnanya saja.
+
+**Titik patah (breakpoint).** Lebar layar tempat tata letak berganti susunan. Ditentukan oleh kapan isinya berhenti muat, bukan oleh ukuran HP tertentu.
+
+**Tautan lompat (skip link).** Tautan pertama di halaman yang membawa pemakai keyboard langsung ke isi, melewati kepala halaman.
+
+**Uji lima detik.** Melihat satu layar selama lima detik, menutupnya, lalu menjawab satu pertanyaan tentang isinya. Kalau tidak bisa dijawab, urutan penting di layar itu gagal.
+
