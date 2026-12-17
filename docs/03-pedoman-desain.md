@@ -64,7 +64,7 @@ Usulan saya sebagai titik awal, boleh kamu tolak:
 
 > Dibaca sebagai: aplikasi pribadi untuk satu orang yang membukanya sebentar tiap hari di HP, bergaya tenang dan padat informasi, dial ENERGY 1 / RHYTHM 2 / MOTION 1.
 
-Yang perlu kamu jawab di `DESIGN.md`:
+Pertanyaan yang waktu itu harus dijawab. Semuanya sekarang sudah dijawab di `DESIGN.md`:
 
 - Tiga kata sifat untuk rasa aplikasinya (contoh: tenang, jujur, cepat).
 - Satu warna aksen dan alasannya. Warna ini hanya dipakai untuk satu hal: yang butuh tindakanmu.

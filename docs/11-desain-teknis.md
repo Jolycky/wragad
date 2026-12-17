@@ -17,7 +17,7 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
 | Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime` |
 | JavaScript di browser | Tidak ada |
-| Uji | 75, dengan pelari tes bawaan Node |
+| Uji | 76, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -91,7 +91,7 @@ Satu tabel, dibuat oleh `migrations/0001_email_mentah.sql`.
 | `pengirim` | teks | Dari header From |
 | `pengirim_amplop` | teks, boleh kosong | Pengirim di tingkat SMTP |
 | `subjek` | teks, boleh kosong | |
-| `isi_teks`, `isi_html` | teks, boleh kosong | Dikosongkan kalau di atas 1 MB |
+| `isi_teks`, `isi_html` | teks, boleh kosong | Dikosongkan kalau gabungannya di atas 1.000.000 karakter |
 | `header_json` | teks, boleh kosong | Dikosongkan kalau di atas 100.000 karakter |
 | `ukuran` | integer | Jumlah karakter isi |
 | `status` | teks, bawaan `baru` | Nilai lain dipakai mulai fase 2 |
@@ -202,7 +202,7 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 55 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| White box | 56 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
 | Black box | 20 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
@@ -237,6 +237,7 @@ Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu i
 
 - Daftar hanya menampilkan 50 email terbaru. Belum ada halaman berikutnya.
 - `/email/0x1` dianggap sama dengan `/email/1`, karena nomor dibaca dengan `Number()`.
+- Batas "1 MB" untuk isi email sebenarnya dihitung dalam karakter, bukan byte. Untuk teks berhuruf Latin keduanya hampir sama, untuk huruf lain bisa berbeda sampai beberapa kali lipat.
 - Loki tidak menghapus log lama.
 - Jalur Cloudflare tidak diuji CI.
 - Semua tampilan masih draf sampai `DESIGN.md` disetujui.

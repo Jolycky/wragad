@@ -30,8 +30,8 @@ Semua rasio diukur dengan `contrast-check.py` dari skill antislop-human, bukan d
 |---|---|---|---|
 | `--bg` | `#ffffff` | `#161513` | Latar halaman |
 | `--surface` | `#f6f5f2` | `#211f1c` | Kotak isi email, lencana netral, baris yang disorot |
-| `--fg` | `#1c1b19` | `#eceae5` | Teks utama, tautan, cincin fokus |
-| `--muted` | `#5c5a55` | `#a9a59c` | Teks pendukung |
+| `--fg` | `#1c1b19` | `#eceae5` | Teks utama, tautan di dalam isi, menu yang sedang dibuka, cincin fokus |
+| `--muted` | `#5c5a55` | `#a9a59c` | Teks pendukung, dan menu yang tidak sedang dibuka |
 | `--garis` | `#e3e0d9` | `#33302c` | Garis pemisah. Hiasan, tidak membawa arti |
 | `--batas` | `#85827a` | `#8c887f` | Tepi lencana dan kotak. Membawa arti, jadi minimal 3:1 |
 | `--aksen` | `#8a3c06` | `#f5b783` | Teks lencana "butuh tindakan" |
@@ -55,7 +55,7 @@ Netralnya condong hangat, bukan abu-abu murni, supaya halaman putih tidak terasa
 
 ## Huruf
 
-Font sistem (`system-ui`). Alasannya dua: aturan keamanan aplikasi (CSP) melarang font dari luar, dan angka harus terbaca cepat tanpa menunggu berkas font. Jam dan tanggal memakai angka tabular supaya sejajar ke bawah.
+Font sistem (`system-ui`). Alasannya dua: aturan keamanan aplikasi (CSP) melarang font dari luar, dan angka harus terbaca cepat tanpa menunggu berkas font. Jam dan judul tanggal memakai angka tabular supaya sejajar ke bawah.
 
 | Peran | Ukuran | Tebal |
 |---|---|---|
@@ -69,7 +69,7 @@ Huruf kapital hanya di awal kalimat dan nama diri. Tidak ada label kapital denga
 ## Bentuk dan jarak
 
 - **Sudut 6 px** untuk lencana dan kotak isi. Satu nilai saja. Baris daftar tidak bersudut.
-- **Jarak** dari satu skala: 0,25 / 0,5 / 0,75 / 1 / 1,5 / 2,5 rem. Dalam satu hari rapat, antar hari 2,5 rem.
+- **Jarak antar bagian** dari satu skala: 0,25 / 0,5 / 0,75 / 1 / 1,5 / 2,5 rem. Dalam satu hari rapat, antar hari 2,5 rem. Di luar skala itu hanya ada tiga nilai, masing-masing dengan alasan: 0,125 rem untuk isi lencana, 0,625 rem supaya pelipat setinggi 44 px, dan 2 rem di atas judul bagian.
 - **Tanpa bayangan, tanpa gradasi, tanpa kartu.** Pengelompokan memakai jarak dan satu garis tipis.
 
 ## Motif identitas: garis buku kas

@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 75 uji, 75 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
+18 Desember 2026: 76 uji, 76 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -129,6 +129,7 @@ Berkas: `test/wb-app.test.js`
 | WB-83 | Hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya |
 | WB-84 | Rincian: yang dibaca manusia di atas, rincian teknis terlipat |
 | WB-85 | Halaman 500 berlencana "Butuh tindakan", halaman 404 tidak |
+| WB-86 | Halaman tidak memuat skrip, gambar, font, atau lembar gaya dari luar |
 
 ### Black box: server sungguhan lewat HTTP
 

@@ -49,7 +49,7 @@ h1 { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); line-height: 1.2; letter-s
 .kaki p { margin: 0; padding: 1rem 0 1.5rem; }
 
 /* Garis buku kas: tanggal, lalu satu garis tipis sampai tepi kanan. */
-.hari { display: flex; align-items: center; gap: 0.75rem; margin: 2.5rem 0 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+.hari { display: flex; align-items: center; gap: 0.75rem; margin: 2.5rem 0 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .hari::after { content: ""; flex: 1; border-top: 1px solid var(--garis); }
 .daftar { list-style: none; margin: 0; padding: 0; }
 .daftar a { display: grid; gap: 0.25rem 1rem; min-height: 44px; margin: 0 -0.5rem; padding: 0.75rem 0.5rem; border-radius: var(--sudut); text-decoration: none; }
