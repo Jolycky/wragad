@@ -40,7 +40,16 @@ a:active, summary:active { opacity: 0.7; }
 .kepala { border-bottom: 1px solid var(--garis); background: var(--bg); }
 .kepala .lebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
 /* Di layar sempit menu digeser ke samping, supaya halaman sendiri tidak ikut melebar. */
-nav { display: flex; gap: 1.25rem; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 0 3px; scrollbar-width: none; }
+/* Menu digeser di layar sempit. Bilah gulirnya disembunyikan, jadi tandanya adalah bayangan di tepi
+   yang masih punya isi. Dua lapis pertama ikut bergeser dan menutup bayangan begitu menu mentok. */
+nav {
+  display: flex; gap: 1.25rem; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 0 3px; scrollbar-width: none;
+  background:
+    linear-gradient(to right, var(--bg) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--batas), transparent) left / 0.5rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--batas), transparent) right / 0.5rem 100% no-repeat scroll;
+}
 nav::-webkit-scrollbar { display: none; }
 nav a:focus-visible { outline-offset: -3px; }
 .situs { margin: 0; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
@@ -61,10 +70,12 @@ h1 { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); line-height: 1.2; letter-s
 .kartu-kepala { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.125rem 1rem; padding: 0.625rem 1rem; border-bottom: 1px solid var(--garis); background: var(--surface); }
 .kartu-kepala h2 { margin: 0; font-size: 1rem; }
 .kartu-kepala a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; }
-.isi { padding: 1.25rem; }
+.isi { padding: 1.25rem 1rem; }
 .isi > :first-child { margin-top: 0; }
+/* Formulir di dalam kartu selebar kartu, supaya garis pemisahnya sampai ke tepi. Isiannya tetap dibatasi 30rem. */
+.isi > form.isian { max-width: none; }
+.isi > form.isian > * { max-width: 30rem; }
 .isi > form.isian + form.isian { padding-top: 1.5rem; border-top: 1px solid var(--garis); }
-.isi > form.isian:first-of-type { margin-top: 1rem; }
 .kartu .hari { font-size: 0.875rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .daftar { list-style: none; margin: 0; padding: 0; }
 .daftar a { display: grid; gap: 0.25rem 1rem; min-height: 44px; padding: 0.75rem 1rem; text-decoration: none; }
@@ -111,11 +122,11 @@ details > dl, details > pre { margin-top: 0.5rem; }
 .tombol { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--fg); border-radius: var(--sudut); background: var(--fg); color: var(--bg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: var(--bayang); }
 .tombol:hover { text-decoration: underline; text-decoration-thickness: 3px; }
 .tombol:active { opacity: 0.7; }
-.tombol.kedua { border-color: var(--batas); background: var(--bg); color: var(--fg); }
+.tombol.kedua { border-color: var(--batas); background: var(--bg); color: var(--fg); box-shadow: none; }
 .kabar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); box-shadow: var(--bayang); }
 .kabar p, .kabar form { margin: 0; }
 form.isian { display: grid; gap: 1.5rem; max-width: 30rem; margin-top: 1.5rem; }
-form.isian.kartu { padding: 1.25rem; overflow: visible; }
+form.isian.kartu { padding: 1.25rem 1rem; overflow: visible; }
 .isian .aksi { margin-top: 0; }
 .isian label, .isian legend { display: block; font-weight: 600; padding: 0; }
 .petunjuk { display: block; color: var(--muted); font-size: 0.875rem; }
@@ -141,7 +152,8 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 /* Kolom yang boleh turun baris di layar sempit, supaya kolom pertama tidak terjepit. */
 .kanan.lentur { white-space: normal; }
 /* Tiga angka bulan ini. Uang keluar adalah titik fokus halaman: kartunya berwarna tinta dan angkanya paling besar. */
-.total { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1.5rem 0 0; }
+/* Dua kartu kecil berdampingan selama masing-masing dapat 10rem. Di bawah itu turun satu kolom, supaya angkanya tidak patah di tengah. */
+.total { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin: 1.5rem 0 0; }
 .angka { min-width: 0; padding: 1rem; border: 1px solid var(--garis); border-radius: var(--sudut-kartu); background: var(--bg); box-shadow: var(--bayang); }
 .angka dt { font-size: 0.875rem; }
 .angka dd { margin: 0.125rem 0 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -153,12 +165,11 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .dua .daftar a { grid-template-columns: 1fr; }
 .dua .sisi { flex-direction: row; }
 .dua .jumlah { margin-left: auto; order: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .tombol, .daftar a { transition: background-color 0.12s, box-shadow 0.12s; }
-}
 
 /* Mulai 34rem subjek dan jam muat berdampingan. */
 @media (min-width: 34rem) {
+  /* Dari lebar ini menu selalu muat, jadi tanda gesernya tidak diperlukan. */
+  nav { background: none; }
   .lebar { padding: 0 1.5rem; }
   .daftar a { grid-template-columns: 1fr auto; align-items: center; }
   .sisi { flex-direction: row-reverse; }

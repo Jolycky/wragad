@@ -52,7 +52,7 @@ Pemilik bisa mencatat satu pengeluaran tunai dari HP dalam 30 detik, dan melihat
 
 | No | Syarat | Diperiksa dengan |
 |---|---|---|
-| TR-30 | Dikelompokkan per hari menurut WIB dalam satu kartu per hari, dengan jumlah uang keluar hari itu di kepalanya, lalu tempat, kategori, jumlah, dan jam tiap transaksi | WB-113 |
+| TR-30 | Dikelompokkan per hari menurut WIB dalam satu kartu per hari, dengan jumlah uang keluar hari itu di kepalanya (Rp0 kalau tidak ada), lalu tempat, kategori, jumlah, dan jam tiap transaksi | WB-113, WB-125 |
 | TR-31 | Arah uang dibawa tanda dan teks, bukan warna | WB-113, WB-114 |
 | TR-32 | Keadaan kosong berupa satu blok: bulannya, apa yang nanti muncul, dan satu tombol Catat transaksi | WB-110 |
 | TR-33 | Bulan yang tidak sah diganti bulan sekarang | WB-111 |
@@ -64,9 +64,9 @@ Pemilik bisa mencatat satu pengeluaran tunai dari HP dalam 30 detik, dan melihat
 |---|---|---|
 | TR-40 | Menampilkan tiga angka bulan itu: uang keluar sebagai angka utama, uang masuk, dan selisihnya dengan tanda serta teks | WB-123, BB-21 |
 | TR-41 | Merinci uang keluar per kategori, terbesar dulu, dengan batang dan persen bagiannya. Batang digambar CSS, tanpa JavaScript | WB-123 |
-| TR-44 | Menampilkan paling banyak lima transaksi terakhir bulan itu, dengan tautan ke daftar lengkapnya | WB-123 |
-| TR-42 | Keadaan kosong tetap menampilkan dua jumlah sebagai Rp0, lalu blok yang menyebut kenapa dan langkah berikutnya | WB-122 |
+| TR-42 | Keadaan kosong tetap menampilkan tiga angka sebagai Rp0, lalu blok yang menyebut kenapa dan langkah berikutnya | WB-122 |
 | TR-43 | Bulan tanpa uang keluar tidak menampilkan tabel kosong | WB-124 |
+| TR-44 | Menampilkan paling banyak lima transaksi terakhir bulan itu, dengan tautan ke daftar lengkapnya | WB-123, WB-125 |
 
 ### Keamanan
 

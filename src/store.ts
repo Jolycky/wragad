@@ -80,7 +80,8 @@ export interface Store {
   updateTransaction(id: number, t: TransactionFields): Promise<boolean>
   getTransaction(id: number): Promise<Transaction | null>
   // Transaksi dengan from <= terjadi_pada < to, terbaru dulu. Yang dihapus tidak ikut.
-  listTransactions(from: string, to: string): Promise<Transaction[]>
+  // Tanpa limit berarti semua transaksi di rentang itu.
+  listTransactions(from: string, to: string, limit?: number): Promise<Transaction[]>
   // deletedAt terisi berarti menghapus, null berarti memulihkan.
   // Mengembalikan false kalau tidak ada yang berubah: nomornya tidak ada, sudah dihapus, atau memang belum dihapus.
   setTransactionDeleted(id: number, deletedAt: string | null): Promise<boolean>
@@ -143,7 +144,8 @@ export const SQL = {
   listTransactions: `
     SELECT ${TRANSACTION_COLUMNS} ${TRANSACTION_FROM}
     WHERE t.terjadi_pada >= ? AND t.terjadi_pada < ? AND t.dihapus_pada IS NULL
-    ORDER BY t.terjadi_pada DESC, t.id DESC`,
+    ORDER BY t.terjadi_pada DESC, t.id DESC
+    LIMIT ?`,
   deleteTransaction: 'UPDATE transaksi SET dihapus_pada = ? WHERE id = ? AND dihapus_pada IS NULL',
   restoreTransaction: 'UPDATE transaksi SET dihapus_pada = NULL WHERE id = ? AND dihapus_pada IS NOT NULL',
   summarize: `
@@ -201,7 +203,8 @@ export function createStore(db: Db): Store {
     },
     updateTransaction: async (id, t) => (await db.run(SQL.updateTransaction, [...fieldValues(t), id])).changes === 1,
     getTransaction: async (id) => (await rows<Transaction>(SQL.getTransaction, [id]))[0] ?? null,
-    listTransactions: (from, to) => rows<Transaction>(SQL.listTransactions, [from, to]),
+    // Di SQLite, LIMIT -1 berarti tanpa batas.
+    listTransactions: (from, to, limit = -1) => rows<Transaction>(SQL.listTransactions, [from, to, limit]),
     async setTransactionDeleted(id, deletedAt) {
       const result =
         deletedAt === null

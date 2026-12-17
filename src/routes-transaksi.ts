@@ -15,6 +15,7 @@ import {
 
 // Formulir transaksi kecil. Badan di atas ukuran ini pasti bukan dari formulir itu.
 export const MAX_FORM_BYTES = 20_000
+const RECENT_ON_DASHBOARD = 5
 
 // Rute untuk layar Transaksi dan Bulan ini. Dipanggil sekali dari createApp.
 export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps: (env: E) => Deps) {
@@ -125,7 +126,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
       monthPage({
         month,
         summary: await deps(c.env).store.summarize(from, to),
-        recent: (await deps(c.env).store.listTransactions(from, to)).slice(0, 5),
+        recent: await deps(c.env).store.listTransactions(from, to, RECENT_ON_DASHBOARD),
         owner: await deps(c.env).store.getSetting('nama'),
       }),
     )

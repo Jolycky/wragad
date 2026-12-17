@@ -76,9 +76,11 @@ Huruf kapital hanya di awal kalimat dan nama diri. Tidak ada label kapital denga
 ## Bentuk dan jarak
 
 - **Sudut 6 px** untuk lencana, tombol, dan isian. **Sudut 10 px** untuk kartu, karena kartu membungkus benda bersudut 6 px dan sudut luar perlu lebih besar supaya lengkungnya sejajar. Baris daftar tidak bersudut. Nilai 10 px ini baru dan belum dipilih pemilik.
-- **Jarak antar bagian** dari satu skala: 0,25 / 0,5 / 0,75 / 1 / 1,5 / 2,5 rem. Dalam satu hari rapat, antar hari 2,5 rem. Di luar skala itu hanya ada tiga nilai, masing-masing dengan alasan: 0,125 rem untuk isi lencana, 0,625 rem supaya pelipat setinggi 44 px, dan 2 rem di atas judul bagian.
+- **Jarak antar bagian** dari satu skala: 0,25 / 0,5 / 0,75 / 1 / 1,5 / 2,5 rem. Dalam satu kartu rapat, antar kartu 1 rem. Sebelum ada kartu jarak antar hari 2,5 rem, karena jarak itulah satu-satunya pemisah. Sekarang tepi kartu yang memisahkan. Di luar skala itu hanya ada tiga nilai, masing-masing dengan alasan: 0,125 rem untuk isi lencana, 0,625 rem supaya pelipat setinggi 44 px, dan 2 rem di atas judul bagian.
 - **Dua lapis permukaan.** Kanvas di belakang, kartu di depan. Kartu berlatar `--bg`, bergaris tepi `--garis`, dan punya satu bayangan tipis. Di tema gelap bayangan tidak terlihat, jadi yang membedakan lapis adalah beda terang latar dan garis tepinya.
 - **Bayangan hanya untuk yang berdiri di atas kanvas:** kartu, tombol utama, dan pemberitahuan. Blok kosong sengaja tidak berbayang dan tidak berlatar, supaya terbaca sebagai tempat yang belum terisi.
+- **Jarak ke dalam kartu** 1 rem di kiri dan kanan, sama untuk kepala, baris daftar, dan isi, supaya judul kartu segaris dengan isinya.
+- **Menu yang bisa digeser** di layar sempit tidak punya bilah gulir. Tandanya bayangan tipis di tepi yang masih punya isi.
 - **Kepala kartu** berlatar `--surface`: judul kelompok di kiri, ringkasan kelompok itu di kanan (jumlah email, atau uang keluar hari itu).
 - **Tanpa gradasi.**
 

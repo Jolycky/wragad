@@ -186,8 +186,11 @@ export function settingsPage(props: {
         </div>
       )}
 
-      <section class="kartu isi">
-        <h2>Nama tampilan</h2>
+      <section class="kartu">
+        <header class="kartu-kepala">
+          <h2>Nama tampilan</h2>
+        </header>
+        <div class="isi">
         <form class="isian" method="post" action="/pengaturan/nama">
           <Field name="nama" label="Nama" hint="Ditulis di halaman ringkasan bulan. Boleh kosong." error={errors.nama}>
             {(attrs) => <input type="text" autocomplete="name" maxlength={60} value={props.owner} {...attrs} />}
@@ -198,10 +201,14 @@ export function settingsPage(props: {
             </button>
           </p>
         </form>
+        </div>
       </section>
 
-      <section class="kartu isi">
-        <h2>Kategori</h2>
+      <section class="kartu">
+        <header class="kartu-kepala">
+          <h2>Kategori</h2>
+        </header>
+        <div class="isi">
         {props.categories.length === 0 ? (
           <EmptyState title="Belum ada kategori" as="h3">
             <p>
@@ -242,6 +249,7 @@ export function settingsPage(props: {
             </button>
           </p>
         </form>
+        </div>
       </section>
 
       <h2>Yang tidak diatur di sini</h2>

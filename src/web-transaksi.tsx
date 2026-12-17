@@ -109,7 +109,7 @@ export function transactionsPage(props: { month: string; transactions: Transacti
         <section class="kartu">
           <header class="kartu-kepala">
             <h2 class="hari">{group.day}</h2>
-            {spent(group.items) > 0 && <span class="jam">Keluar {formatRupiah(spent(group.items))}</span>}
+            <span class="jam">Keluar {formatRupiah(spent(group.items))}</span>
           </header>
           <ul class="daftar">
             {group.items.map((t) => (

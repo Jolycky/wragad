@@ -339,6 +339,18 @@ test('WB-123 layar Bulan ini menjumlah keluar dan masuk, lalu merinci uang kelua
   assert.match(html, /href="\/transaksi\?bulan=2026-01">Lihat semua transaksi Januari 2026<\/a>/)
 })
 
+test('WB-125 dasbor bulan menampilkan lima transaksi terakhir saja, dan hari tanpa uang keluar tetap punya jumlah', async () => {
+  const { post, get } = setup()
+  for (let day = 1; day <= 6; day++) await post('/transaksi', form({ tanggal: `2026-01-0${day}`, merchant: `[UJI] Hari ${day}` }))
+  const month = await (await get('/bulan?bulan=2026-01')).text()
+  const shown = [...month.matchAll(/<span class="subjek">\[UJI\] Hari (\d)<\/span>/g)].map((m) => m[1])
+  assert.deepEqual(shown, ['6', '5', '4', '3', '2'], 'lima terbaru, yang paling lama tidak ikut')
+
+  await post('/transaksi', form({ arah: 'masuk', tanggal: '2026-02-03' }))
+  const list = await (await get('/transaksi?bulan=2026-02')).text()
+  assert.match(list, /<span class="jam">Keluar Rp0<\/span>/, 'hari yang hanya berisi uang masuk')
+})
+
 test('WB-124 bulan yang hanya berisi uang masuk tidak menampilkan tabel kosong', async () => {
   const { post, get } = setup()
   await post('/transaksi', form({ arah: 'masuk' }))

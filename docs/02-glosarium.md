@@ -238,6 +238,6 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **Hierarki visual.** Urutan baca yang dibentuk ukuran, ketebalan, warna, dan letak. Di tiap layar Wragad urutannya: judul halaman, isi atau blok kosong, lalu satu tombol utama.
 
-**Kanvas dan kartu.** Dua lapis permukaan. Kanvas adalah latar halaman. Kartu adalah bidang yang lebih terang di atasnya, tempat isi dikelompokkan. Beda terang dan bayangan tipis membuat kartu tampak lebih dekat ke mata.
+**Kanvas dan kartu.** Dua lapis permukaan. Kanvas adalah latar halaman. Kartu adalah bidang yang lebih terang di atasnya, tempat isi dikelompokkan. Beda terang dan bayangan tipis membuat kartu tampak lebih dekat ke mata. Di Wragad kanvas adalah token `--kanvas`, dan kartu dipakai di semua layar: lembar per hari di Email masuk dan Transaksi, angka dan rincian di Bulan ini, formulir, Sumber, dan Pengaturan.
 
 **Titik fokus.** Satu benda di layar yang sengaja dibuat paling berat, supaya mata tahu harus mulai dari mana. Di layar Bulan ini titik fokusnya kartu Uang keluar.

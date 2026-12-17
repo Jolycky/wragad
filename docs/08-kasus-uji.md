@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 129 uji, 129 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
+18 Desember 2026: 130 uji, 130 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -165,6 +165,7 @@ Berkas: `test/wb-transaksi.test.js`. Menguji `src/money.ts`, `src/waktu.ts`, `sr
 | WB-122 | Layar Bulan ini kosong: dua jumlah nol, lalu blok yang menyebut kenapa dan langkah berikutnya |
 | WB-123 | Layar Bulan ini menjumlah keluar dan masuk, lalu merinci uang keluar per kategori |
 | WB-124 | Bulan yang hanya berisi uang masuk tidak menampilkan tabel kosong |
+| WB-125 | Dasbor bulan menampilkan lima transaksi terakhir saja, dan hari tanpa uang keluar tetap punya jumlah |
 
 ### White box: aturan penyedia, Sumber, dan Pengaturan
 
