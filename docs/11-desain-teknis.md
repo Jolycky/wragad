@@ -15,9 +15,9 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Bahasa | TypeScript, dijalankan Node 26 |
 | Kerangka web | Hono, HTML dirender di server dengan `hono/jsx` |
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
-| Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime` |
+| Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime`, lalu `@modelcontextprotocol/sdk` dan `zod` untuk pintu MCP (hanya dimuat di jalur Node) |
 | JavaScript di browser | Tidak ada |
-| Uji | 135, dengan pelari tes bawaan Node |
+| Uji | 137, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -241,7 +241,7 @@ Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keua
 | Halaman ditaruh di dalam bingkai situs lain | `frame-ancestors 'none'` | `app.ts` |
 | Badan permintaan raksasa | Batas 5 MB sebelum dibaca, batas per kolom saat disimpan | `app.ts`, `ingest.ts` |
 | Menebak secret lewat lama jawaban | Pembandingan lewat hash SHA-256 | `app.ts` |
-| Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `app.ts` |
+| Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, paling pendek 32 huruf, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `app.ts` |
 | Isi email memerintah klien AI (prompt injection) | Deskripsi alat `get_email` menyebut isi email sebagai data. Ini hanya anjuran bagi klien, bukan jaminan | `mcp.ts` |
 | Formulir dikirim dari situs lain (CSRF) | Header Origin atau Sec-Fetch-Site harus dari aplikasi sendiri | `app.ts` |
 | Rincian error bocor | Halaman 500 di production hanya berisi pesan umum | `app.ts` |
@@ -261,7 +261,7 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 108 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| White box | 110 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
 | Black box | 27 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.

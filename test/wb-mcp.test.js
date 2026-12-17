@@ -45,7 +45,7 @@ function setup(mcpToken = 'token-uji') {
 const trx = (over = {}) => ({ date: '2026-01-02', time: '00:30', amount: 25000, direction: 'keluar', merchant: '[UJI] Lewat MCP', ...over })
 const saveEmail = (store, id = 'm1') =>
   store.saveEmail({
-    messageId: id, receivedAt: '2026-01-02T01:00:00.000Z', sender: 'a@bank.test', envelopeFrom: null,
+    messageId: id, receivedAt: '2026-01-02T01:00:00.000Z', sender: 'a@bank.test', envelopeSender: null,
     subject: '[UJI] subjek', text: '[UJI] isi email', html: null, headersJson: '{}', size: 10,
   })
 
@@ -101,6 +101,7 @@ test('WB-163 isian yang salah ditolak dengan pesan dan tidak tersimpan', async (
   }
   assert.equal((await call('list_transactions', { month: '2026-13' })).isError, true)
   assert.equal((await call('month_summary', { month: 'abc' })).isError, true)
+  assert.equal((await call('list_transactions', { month: '' })).isError, false, 'bulan kosong berarti bulan ini')
   const { from, to } = monthRange('2026-01')
   assert.equal((await store.listTransactions(from, to)).length, 0)
 })
@@ -122,12 +123,41 @@ test('WB-164 membaca email lalu mencatatnya: email ditandai terbaca dan tidak bi
   assert.match(twice.data, /sudah pernah dicatat/)
   assert.equal((await call('list_emails', { status: 'baru' })).data.length, 0)
   assert.equal((await call('get_email', { id: 99 })).isError, true)
+  // Email yang hanya punya versi HTML tetap bisa dibaca.
+  await store.saveEmail({
+    messageId: 'html', receivedAt: '2026-01-03T01:00:00.000Z', sender: 'a@bank.test', envelopeSender: null,
+    subject: '[UJI] html', text: null, html: '<p>[UJI] isi html</p>', headersJson: '{}', size: 10,
+  })
+  const htmlOnly = await call('get_email', { id: 2 })
+  assert.equal(htmlOnly.data.format, 'html')
+  assert.equal(htmlOnly.data.text, '<p>[UJI] isi html</p>')
+  assert.equal(email.data.format, 'text')
+})
+
+test('WB-166 daftar email menyaring di penyimpanan, jadi email lama yang cocok tidak hilang di balik yang baru', async () => {
+  const { call, store } = setup()
+  await saveEmail(store, 'lama')
+  await store.setEmailStatus(1, 'gagal')
+  for (let i = 0; i < 3; i++) await saveEmail(store, `baru-${i}`)
+  assert.deepEqual((await call('list_emails', { status: 'gagal', limit: 1 })).data.map((e) => e.id), [1])
+  assert.equal((await call('list_emails', { limit: 2 })).data.length, 2)
+})
+
+test('WB-167 badan permintaan MCP yang terlalu besar dijawab JSON 413, bukan halaman HTML', async () => {
+  const { app } = setup()
+  const res = await app.request('http://localhost/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer token-uji' },
+    body: JSON.stringify({ isi: 'x'.repeat(1_100_000) }),
+  })
+  assert.equal(res.status, 413)
+  assert.deepEqual(await res.json(), { error: 'badan permintaan lebih dari 1 MB' })
 })
 
 test('WB-165 isi email yang sangat panjang dipotong dan ditandai terpotong', async () => {
   const { call, store } = setup()
   await store.saveEmail({
-    messageId: 'besar', receivedAt: '2026-01-02T01:00:00.000Z', sender: 'a@bank.test', envelopeFrom: null,
+    messageId: 'besar', receivedAt: '2026-01-02T01:00:00.000Z', sender: 'a@bank.test', envelopeSender: null,
     subject: '[UJI]', text: 'x'.repeat(30_000), html: null, headersJson: '{}', size: 30_000,
   })
   const email = await call('get_email', { id: 1 })

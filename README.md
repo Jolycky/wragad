@@ -1,6 +1,6 @@
 # Wragad
 
-Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Bank mengirim email tiap transaksi, aplikasi ini membacanya dan mencatat pengeluarannya, kamu tinggal meninjau. Jalan di komputermu sendiri, datanya tidak keluar dari sana.
+Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Bank mengirim email tiap transaksi, aplikasi ini membacanya dan mencatat pengeluarannya, kamu tinggal meninjau. Jalan di komputermu sendiri, datanya tidak keluar dari sana, kecuali kamu sendiri menyalakan pintu MCP untuk klien AI (lihat bagian Server MCP).
 
 "Wragad" adalah kata Jawa halus untuk biaya. Nama ini masih nama kerja.
 
@@ -91,14 +91,14 @@ docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 
 MCP adalah cara klien AI seperti Claude memanggil fungsi di program lain. Lewat pintu ini klien bisa membaca transaksi, membaca email yang masuk, dan mencatat transaksi. Model AI-nya milik klien itu. Wragad sendiri tidak memanggil model apa pun.
 
-Pintunya tidak ada sampai kamu mengisi `MCP_TOKEN` di `.env` (buat dengan `openssl rand -hex 32`), lalu menjalankan ulang aplikasi. Alamatnya `http://localhost:8787/mcp`, dan tiap permintaan harus membawa header `Authorization: Bearer` berisi token itu.
+Pintunya tidak ada sampai kamu mengisi `MCP_TOKEN` di `.env` (buat dengan `openssl rand -hex 32`, paling pendek 32 huruf), lalu menjalankan ulang aplikasi. Alamatnya `http://localhost:8787/mcp`, dan tiap permintaan harus membawa header `Authorization: Bearer` berisi token itu.
 
 Alatnya lima: `list_transactions`, `month_summary`, `list_emails`, `get_email`, dan `add_transaction`.
 
 Dua hal yang perlu kamu tahu sebelum menyalakannya:
 
 - Apa pun yang dibaca klien lewat pintu ini ikut dikirim ke penyedia model yang dipakai klien itu. Itu termasuk isi email bankmu kalau klien memanggil `get_email`.
-- Isi email ditulis orang lain. Email bisa memuat kalimat yang mencoba memerintah AI. Periksa transaksi yang dicatat lewat MCP di layar Transaksi, sumbernya tercatat sebagai `mcp`.
+- Isi email ditulis orang lain. Email bisa memuat kalimat yang mencoba memerintah AI. Periksa lagi transaksi yang dicatat lewat MCP di layar Transaksi. Layar itu belum menampilkan sumbernya. Di database, kolom `sumber` berisi `mcp`.
 
 Pintu MCP hanya ada di jalur Docker dan Node, tidak di Cloudflare Workers.
 

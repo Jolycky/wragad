@@ -22,6 +22,10 @@ export type RawEmail = {
   status?: string
 }
 
+// Status email itu tertutup. Yang lain dari empat ini adalah salah ketik.
+export const EMAIL_STATUSES = ['baru', 'terparse', 'gagal', 'diabaikan'] as const
+export type EmailStatus = (typeof EMAIL_STATUSES)[number]
+
 export type StoredEmail = Omit<RawEmail, 'status'> & { id: number; status: string }
 
 export type Direction = 'keluar' | 'masuk'
@@ -72,8 +76,9 @@ export type SummaryRow = { direction: Direction; category: string | null; total:
 export interface Store {
   // Mengembalikan false kalau message_id sudah ada. Email ganda tidak jadi baris baru.
   saveEmail(e: RawEmail): Promise<boolean>
-  listEmails(limit?: number): Promise<StoredEmail[]>
-  setEmailStatus(id: number, status: string): Promise<boolean>
+  // status diisi berarti hanya email berstatus itu yang dihitung ke dalam limit.
+  listEmails(limit?: number, status?: EmailStatus): Promise<StoredEmail[]>
+  setEmailStatus(id: number, status: EmailStatus): Promise<boolean>
   getEmail(id: number): Promise<StoredEmail | null>
 
   // Mengembalikan id baris baru, atau null kalau kunci_dedup sudah ada.
@@ -129,7 +134,10 @@ export const SQL = {
        isi_teks, isi_html, header_json, ukuran, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(message_id) DO NOTHING`,
-  listEmails: `SELECT ${EMAIL_COLUMNS} FROM email_mentah ORDER BY diterima_pada DESC LIMIT ?`,
+  listEmails: `
+    SELECT ${EMAIL_COLUMNS} FROM email_mentah
+    WHERE (? IS NULL OR status = ?)
+    ORDER BY diterima_pada DESC LIMIT ?`,
   getEmail: `SELECT ${EMAIL_COLUMNS} FROM email_mentah WHERE id = ?`,
   setEmailStatus: 'UPDATE email_mentah SET status = ? WHERE id = ?',
 
@@ -194,7 +202,7 @@ export function createStore(db: Db): Store {
       ])
       return result.changes === 1
     },
-    listEmails: (limit = 50) => rows<StoredEmail>(SQL.listEmails, [limit]),
+    listEmails: (limit = 50, status) => rows<StoredEmail>(SQL.listEmails, [status ?? null, status ?? null, limit]),
     setEmailStatus: async (id, status) => (await db.run(SQL.setEmailStatus, [status, id])).changes === 1,
     getEmail: async (id) => (await rows<StoredEmail>(SQL.getEmail, [id]))[0] ?? null,
 

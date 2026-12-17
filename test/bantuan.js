@@ -37,8 +37,8 @@ export function fakeStore() {
       rows.push({ id: rows.length + 1, status: 'baru', ...e })
       return true
     },
-    async listEmails() {
-      return [...rows].reverse()
+    async listEmails(limit = 50, status) {
+      return [...rows].reverse().filter((r) => !status || r.status === status).slice(0, limit)
     },
     async getEmail(id) {
       return rows.find((r) => r.id === id) ?? null
