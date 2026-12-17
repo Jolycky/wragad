@@ -43,6 +43,9 @@ export function fakeStore() {
     async getEmail(id) {
       return rows.find((r) => r.id === id) ?? null
     },
+    async hasEmail(messageId) {
+      return rows.some((r) => r.messageId === messageId)
+    },
   }
 }
 

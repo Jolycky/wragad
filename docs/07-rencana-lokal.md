@@ -1,6 +1,6 @@
 # Rencana: versi lokal, fitur platform, dan tumpukan teknologi
 
-Catatan 18 Desember 2026: pemilik memutuskan Gmail dibaca lewat dua jalan, OAuth dengan izin baca saja dan IMAP dengan app password. Dokumen ini ditulis saat hanya IMAP yang direncanakan dan belum ditulis ulang. Keputusan dan alasannya ada di [dokumen 13](13-cerita-pengguna.md).
+Catatan 18 Desember 2026: langkah 7 (penarik IMAP) sudah ditulis dan dicoba dengan server tiruan, syaratnya ada di [dokumen 14](14-spesifikasi-sinkron.md). Langkah 6 (app password) masih bagian pemilik. Pemilik juga memutuskan Gmail dibaca lewat dua jalan, OAuth dengan izin baca saja dan IMAP dengan app password. Dokumen ini ditulis saat hanya IMAP yang direncanakan dan belum ditulis ulang. Keputusan dan alasannya ada di [dokumen 13](13-cerita-pengguna.md).
 
 Status: disetujui 6 Desember 2026. Fase 1 langkah 2 sampai 5 selesai dan diuji. Berikutnya langkah 6 (app password, bagian pemilik) dan langkah 7 (penarik IMAP).
 

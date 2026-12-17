@@ -1,9 +1,11 @@
 // Pintu masuk untuk Docker dan laptop. Untuk Cloudflare lihat worker.ts.
 import { serve } from '@hono/node-server'
 import { createApp } from './app.js'
+import { openImap } from './imap.js'
 import { handleMcp } from './mcp.js'
 import { createMetrics } from './metrics.js'
 import { sqliteStore } from './store-sqlite.js'
+import { createSync } from './sync.js'
 
 // Semua pengaturan dari environment dibaca di sini, sekali, saat mulai.
 // Dua mode: development (di laptop, lewat npm run dev) dan production (Docker).
@@ -18,6 +20,15 @@ const webhookSecret = process.env.WEBHOOK_SECRET || undefined
 const MIN_MCP_TOKEN = 32
 const mcpTokenGiven = process.env.MCP_TOKEN ?? ''
 const mcpToken = mcpTokenGiven.length >= MIN_MCP_TOKEN ? mcpTokenGiven : undefined
+// Penarik Gmail. Hanya jalan kalau alamat dan app password diisi. Google menampilkan app password
+// dengan spasi di tiap empat huruf, jadi spasinya dibuang.
+const gmailUser = (process.env.GMAIL_USER ?? '').trim()
+const gmailPassword = (process.env.GMAIL_APP_PASSWORD ?? '').replace(/\s/g, '')
+const imapHost = process.env.IMAP_HOST || 'imap.gmail.com'
+const imapPort = Number(process.env.IMAP_PORT ?? 993)
+// Seberapa jauh ke belakang email dicari, dan jeda penarikan otomatis. Jeda 0 berarti hanya lewat tombol.
+const syncSinceDays = Number(process.env.SYNC_SINCE_DAYS ?? 30)
+const syncIntervalMinutes = Number(process.env.SYNC_INTERVAL_MINUTES ?? 15)
 // Nama host yang diterima. Tambah lewat ALLOWED_HOSTS kalau aplikasi dibuka dengan nama lain.
 const allowedHosts = [
   'localhost',
@@ -28,6 +39,14 @@ const allowedHosts = [
 
 const store = sqliteStore(dbPath, './migrations')
 const metrics = createMetrics()
+const sync =
+  gmailUser && gmailPassword
+    ? createSync(
+        store,
+        () => openImap({ host: imapHost, port: imapPort, user: gmailUser, password: gmailPassword }),
+        { sinceDays: syncSinceDays },
+      )
+    : undefined
 const app = createApp(() => ({
   store,
   webhookSecret,
@@ -36,6 +55,7 @@ const app = createApp(() => ({
   metrics,
   mcpToken,
   mcp: (request) => handleMcp(store, request),
+  sync,
 }))
 
 const server = serve({ fetch: app.fetch, port, hostname }, () => {
@@ -43,7 +63,17 @@ const server = serve({ fetch: app.fetch, port, hostname }, () => {
   if (!webhookSecret) console.log('WEBHOOK_SECRET kosong: pintu webhook menolak semua permintaan')
   if (!mcpTokenGiven) console.log('MCP_TOKEN kosong: pintu MCP tidak dibuka')
   else if (!mcpToken) console.log(`MCP_TOKEN lebih pendek dari ${MIN_MCP_TOKEN} huruf: pintu MCP tidak dibuka`)
+  if (!sync) console.log('GMAIL_USER atau GMAIL_APP_PASSWORD kosong: email tidak ditarik dari Gmail')
+  else if (syncIntervalMinutes > 0) console.log(`Email ditarik dari ${imapHost} tiap ${syncIntervalMinutes} menit`)
+  else console.log('SYNC_INTERVAL_MINUTES 0: email hanya ditarik lewat tombol di halaman Email masuk')
 })
+
+// Penarikan otomatis: sekali saat mulai, lalu tiap jeda. Kegagalannya dicatat penarik dan tampil di halaman.
+// unref supaya pewaktu ini tidak menahan aplikasi saat dimatikan.
+if (sync && syncIntervalMinutes > 0) {
+  void sync()
+  setInterval(() => void sync(), syncIntervalMinutes * 60_000).unref()
+}
 
 // docker stop mengirim SIGTERM. Tanpa ini container baru mati setelah 10 detik.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

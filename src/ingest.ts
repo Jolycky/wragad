@@ -39,10 +39,13 @@ export function parseIncoming(input: unknown): IncomingEmail | null {
 }
 
 // providers: aturan penyedia yang berlaku. Kalau tidak diberikan, semua email berstatus 'baru'.
+// receivedAt: kapan email itu sampai di kotak surat, kalau pintunya tahu (penarik IMAP tahu).
+// Tanpa itu dipakai waktu sekarang, karena webhook dan Cloudflare menerima email saat itu juga.
 export async function ingest(
   store: Store,
   email: IncomingEmail,
   providers?: Provider[],
+  receivedAt?: string,
 ): Promise<'baru' | 'ganda'> {
   const size = (email.text?.length ?? 0) + (email.html?.length ?? 0)
   const tooBig = size > MAX_BODY_BYTES
@@ -51,7 +54,7 @@ export async function ingest(
 
   const isNew = await store.saveEmail({
     messageId: short(email.messageId),
-    receivedAt: new Date().toISOString(),
+    receivedAt: receivedAt ?? new Date().toISOString(),
     sender: short(email.from),
     envelopeSender: email.envelopeFrom ? short(email.envelopeFrom) : null,
     subject: email.subject ? short(email.subject) : null,

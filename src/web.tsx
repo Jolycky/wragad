@@ -1,6 +1,7 @@
 import type { Child } from 'hono/jsx'
 import type { StoredEmail } from './store.js'
 import { MAX_BODY_BYTES } from './ingest.js'
+import type { SyncResult } from './sync.js'
 
 const SITE = 'Wragad'
 
@@ -125,6 +126,13 @@ details > dl, details > pre { margin-top: 0.5rem; }
 .tombol.kedua { border-color: var(--batas); background: var(--bg); color: var(--fg); box-shadow: none; }
 .kabar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); box-shadow: var(--bayang); }
 .kabar p, .kabar form { margin: 0; }
+/* Penarikan yang gagal butuh tindakan, jadi memakai warna aksen. */
+/* Kabar penarikan selalu ada di halaman, jadi garisnya setenang kartu. Yang sementara (tersimpan, dihapus) lebih tegas. */
+.kabar.tarik { border-color: var(--garis); }
+.kabar + .ringkas { margin-top: 1rem; }
+.kabar.gagal { border-color: var(--aksen-batas); background: var(--aksen-latar); box-shadow: none; }
+.kabar.gagal p { color: var(--aksen); }
+.kabar a { color: inherit; }
 form.isian { display: grid; gap: 1.5rem; max-width: 30rem; margin-top: 1.5rem; }
 form.isian.kartu { padding: 1.25rem 1rem; overflow: visible; }
 .isian .aksi { margin-top: 0; }
@@ -303,17 +311,73 @@ export function EmptyState(props: {
   )
 }
 
-export function listPage(emails: StoredEmail[]) {
+const SYNC_FAILURES = {
+  login: 'Gmail menolak login. Periksa GMAIL_USER dan GMAIL_APP_PASSWORD di berkas .env, lalu jalankan ulang aplikasi.',
+  koneksi: 'Server email tidak bisa dihubungi. Periksa sambungan internet, lalu tarik lagi.',
+  lain: 'Penyebabnya tercatat di log aplikasi.',
+}
+
+export type SyncView = { enabled: boolean; last: SyncResult | null }
+
+// Kabar penarikan terakhir dan tombol untuk menarik sekarang. Tidak tampil kalau penarik belum diatur.
+// primary: tombolnya menjadi tombol utama halaman. Dipakai saat daftar masih kosong, karena menarik email
+// adalah langkah berikutnya yang paling masuk akal di sana.
+function SyncBox(props: { sync: SyncView; primary: boolean }) {
+  const { enabled, last } = props.sync
+  if (!enabled) return null
+  const when = last ? `${formatDay(last.at)} pukul ${formatTime(last.at)}` : ''
+  const failed = last !== null && !last.ok
+  return (
+    <div class={failed ? 'kabar tarik gagal' : 'kabar tarik'} role="status">
+      {last === null && <p>Email dari Gmail belum pernah ditarik.</p>}
+      {last?.ok && (
+        <p>
+          Terakhir ditarik {when}: {last.added} email baru, {last.known} sudah ada.
+          {last.headerOnly > 0 && ` ${last.headerOnly} terlalu besar, jadi hanya pengirim dan subjeknya yang disimpan.`}
+          {last.more && ' Masih ada email lama yang belum ditarik. Tarik lagi untuk melanjutkan.'}
+        </p>
+      )}
+      {last !== null && !last.ok && last.reason === 'tanpa-penyedia' && (
+        <p>
+          Penarikan {when} tidak mengambil apa pun, karena tidak ada penyedia yang aktif. Aktifkan paling sedikit satu di
+          halaman <a href="/sumber">Sumber</a>.
+        </p>
+      )}
+      {last !== null && !last.ok && last.reason !== 'tanpa-penyedia' && (
+        <p>
+          Penarikan {when} gagal. {SYNC_FAILURES[last.reason]}
+        </p>
+      )}
+      <form method="post" action="/sinkron">
+        <button class={props.primary ? 'tombol' : 'tombol kedua'} type="submit">
+          {failed ? 'Coba tarik lagi' : 'Tarik email sekarang'}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+export function listPage(emails: StoredEmail[], sync: SyncView = { enabled: false, last: null }) {
   return (
     <Layout title="Email masuk" current="email">
       <h1>Email masuk</h1>
+      <SyncBox sync={sync} primary={emails.length === 0} />
       {emails.length === 0 ? (
-        <EmptyState title="Belum ada email yang masuk" action={{ href: '/sumber', label: 'Atur pengirim yang dikenali' }}>
+        <EmptyState
+          title="Belum ada email yang masuk"
+          action={sync.enabled ? undefined : { href: '/sumber', label: 'Atur pengirim yang dikenali' }}
+        >
           <p>Email transaksi dari bank dan dompet akan berbaris di sini per hari, masing-masing dengan status bacanya.</p>
-          <p>
-            Penarik email dari Gmail belum dibuat. Untuk sekarang, kirim satu email uji lewat pintu webhook. Caranya ada
-            di README, bagian "Mengirim email uji".
-          </p>
+          {sync.enabled ? (
+            <p>
+              Yang ditarik hanya email dari penyedia yang aktif. Daftarnya bisa diubah di halaman <a href="/sumber">Sumber</a>.
+            </p>
+          ) : (
+            <p>
+              Penarik Gmail belum diatur. Isi GMAIL_USER dan GMAIL_APP_PASSWORD di berkas .env, lalu jalankan ulang
+              aplikasi. Langkahnya ada di README, bagian "Menarik email dari Gmail".
+            </p>
+          )}
         </EmptyState>
       ) : (
         <>

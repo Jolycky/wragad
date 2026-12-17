@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 138 uji, 138 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, dan pintu MCP ditambahkan.
+18 Desember 2026: 150 uji, 150 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, dan pintu MCP ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -50,6 +50,7 @@ Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, 
 - **Docker**: image, `compose.yaml`, dan `compose.pantau.yaml` diuji dengan tangan, belum otomatis.
 - **Tampilan**: tidak ada uji otomatis di browser. Yang diperiksa uji hanya isi HTML. Lebar layar, tema, dan keyboard diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
 - **Pintu MCP**: diuji dengan JSON-RPC langsung dan sekali dengan klien dari SDK MCP. Belum dicoba dengan klien sungguhan seperti Claude Desktop. Penolakan token yang lebih pendek dari 32 huruf ada di `src/node.ts` dan hanya dicoba dengan tangan. Image Docker dengan dependensi baru belum dibangun.
+- **Sesi IMAP** (`src/imap.ts`): tidak punya uji otomatis, karena butuh server surat. Dicoba dengan tangan terhadap server IMAP tiruan, belum terhadap Gmail. Rinciannya di `14-spesifikasi-sinkron.md`. Penarikan otomatis tiap beberapa menit di `src/node.ts` juga belum diuji.
 - **Beban**: tidak ada uji banyak permintaan sekaligus.
 
 ## Daftar kasus
@@ -208,6 +209,24 @@ Berkas: `test/wb-mcp.test.js`. Menguji `src/mcp.ts` dan rute `/mcp` di `src/app.
 | WB-166 | Daftar email menyaring di penyimpanan, jadi email lama yang cocok tidak hilang di balik yang baru |
 | WB-167 | Badan permintaan MCP yang terlalu besar dijawab JSON 413, bukan halaman HTML |
 
+### White box: menarik email dari Gmail
+
+Berkas: `test/wb-sinkron.test.js`. Menguji `src/sync.ts` dengan kotak surat tiruan, dan tombol tarik di halaman Email masuk.
+
+| No | Yang diperiksa |
+|---|---|
+| WB-170 | Penarikan menyimpan email baru dengan waktu dari kotak surat, dan hanya meminta penyedia yang aktif |
+| WB-171 | Penarikan kedua tidak mengunduh ulang dan tidak menggandakan |
+| WB-172 | Tanpa penyedia yang aktif tidak ada sambungan yang dibuka |
+| WB-173 | Email di atas 5 MB tidak diunduh, hanya pengirim dan subjeknya yang disimpan |
+| WB-174 | Satu penarikan dibatasi, yang terbaru dulu, sisanya ditarik berikutnya |
+| WB-175 | Kegagalan dicatat dengan jenisnya, masuk log, dan tampil di halaman tanpa pesan aslinya |
+| WB-176 | Dua panggilan bersamaan hanya membuka satu sambungan |
+| WB-177 | Email tanpa Message-ID diberi sidik jari dari isinya dan tetap tidak tergandakan |
+| WB-178 | Tanpa penarik tidak ada tombol dan alamat /sinkron tidak ada |
+| WB-179 | Tombol tarik menjalankan penarikan, kembali ke daftar, dan hasilnya tertulis di sana |
+| WB-180 | Catatan penarikan yang rusak dianggap belum pernah menarik |
+
 ### Black box: server sungguhan lewat HTTP
 
 Berkas: `test/bb-server.test.js`
@@ -241,3 +260,4 @@ Berkas: `test/bb-server.test.js`
 | BB-25 | Email dari penyedia yang dikenali berstatus belum diproses, dari pengirim lain diabaikan |
 | BB-26 | Penyedia yang dimatikan lewat layar Sumber membuat emailnya diabaikan, dan aturan itu bertahan |
 | BB-27 | Kategori yang ditambah di Pengaturan muncul di formulir transaksi |
+| BB-28 | Tanpa akun Gmail di environment tidak ada tombol tarik dan alamat /sinkron tidak ada |

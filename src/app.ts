@@ -9,6 +9,7 @@ import { loadProviders } from './providers.js'
 import { settingsRoutes } from './routes-pengaturan.js'
 import { transactionRoutes } from './routes-transaksi.js'
 import type { Store } from './store.js'
+import { readLastSync, type SyncResult } from './sync.js'
 import { emailPage, listPage, messagePage } from './web.js'
 
 // Yang dibutuhkan rute dari luar. Diisi oleh pintu masuk (node.ts atau worker.ts),
@@ -26,6 +27,9 @@ export type Deps = {
   // supaya berkas ini, yang juga dipakai di Cloudflare, tidak ikut memuat SDK MCP.
   mcpToken?: string
   mcp?: (request: Request) => Promise<Response>
+  // Menarik email dari Gmail. Hanya ada di jalur Node, dan hanya kalau akun Gmail diisi di .env.
+  // Tanpa ini tombol tarik tidak tampil dan alamat /sinkron tidak ada.
+  sync?: () => Promise<SyncResult>
   // Hitungan untuk Prometheus. Kalau tidak diisi, alamat /metrics tidak ada.
   // Di Cloudflare tidak diisi: hitungan di memori tidak bertahan di sana.
   metrics?: Metrics
@@ -90,7 +94,18 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     return metrics ? c.text(metrics.render()) : c.notFound()
   })
 
-  app.get('/', async (c) => c.html(listPage(await deps(c.env).store.listEmails())))
+  app.get('/', async (c) => {
+    const { store, sync } = deps(c.env)
+    return c.html(listPage(await store.listEmails(), { enabled: sync !== undefined, last: await readLastSync(store) }))
+  })
+
+  // Tombol "Tarik email sekarang". Hasilnya disimpan penarik, lalu halaman daftar menampilkannya.
+  app.post('/sinkron', async (c) => {
+    const { sync } = deps(c.env)
+    if (!sync) return c.notFound()
+    await sync()
+    return c.redirect('/', 303)
+  })
 
   app.get('/email/:id', async (c) => {
     const id = Number(c.req.param('id'))

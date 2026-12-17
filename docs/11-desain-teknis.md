@@ -15,9 +15,9 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Bahasa | TypeScript, dijalankan Node 26 |
 | Kerangka web | Hono, HTML dirender di server dengan `hono/jsx` |
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
-| Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime`, lalu `@modelcontextprotocol/sdk` dan `zod` untuk pintu MCP (hanya dimuat di jalur Node) |
+| Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime`, lalu `@modelcontextprotocol/sdk` dan `zod` untuk pintu MCP, dan `imapflow` untuk penarik Gmail (ketiganya hanya dimuat di jalur Node) |
 | JavaScript di browser | Tidak ada |
-| Uji | 138, dengan pelari tes bawaan Node |
+| Uji | 150, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -47,6 +47,7 @@ flowchart LR
         ingest[ingest.ts: periksa dan simpan]
         web[web.tsx: halaman]
         metrics[metrics.ts: hitungan]
+        sync[sync.ts: menarik email]
     end
     subgraph simpan[Penyimpanan]
         store[store.ts: bentuk dan SQL]
@@ -56,6 +57,8 @@ flowchart LR
     node --> app
     worker --> app
     worker --> ingest
+    node --> sync
+    sync --> ingest
     app --> ingest
     app --> web
     app --> metrics
@@ -81,6 +84,8 @@ Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu
 | `src/routes-transaksi.ts` | Rute transaksi dan ringkasan bulan | Menyentuh SQL |
 | `src/providers.ts` | Penyedia bawaan, `classify`, dan pemeriksa formulir penyedia | Menyentuh jaringan |
 | `src/mcp.ts` | Server MCP dan lima alatnya. Satu-satunya berkas yang memuat SDK MCP | Memanggil model AI apa pun |
+| `src/sync.ts` | Mengatur satu penarikan: memilih email yang belum tersimpan, mengunduh, menyerahkan ke `ingest`, mencatat hasilnya | Tahu soal IMAP |
+| `src/imap.ts` | Sesi IMAP baca saja. Satu-satunya berkas yang memuat `imapflow` | Menulis apa pun ke kotak surat |
 | `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Rute dan halaman Sumber serta Pengaturan | Menyimpan rahasia |
 | `src/transaksi-form.ts` | Memeriksa isi formulir. Fungsi murni | Menyentuh database |
 | `src/money.ts`, `src/waktu.ts` | Membaca dan menulis rupiah, mengubah WIB ke UTC, rentang bulan | Bergantung pada jam komputer |
@@ -153,7 +158,8 @@ Aturan data:
 
 | Rute | Isi | Penjaga |
 |---|---|---|
-| `GET /` | Daftar 50 email terbaru, dikelompokkan per hari | Host |
+| `GET /` | Daftar 50 email terbaru, dikelompokkan per hari, dengan kabar penarikan terakhir | Host |
+| `POST /sinkron` | Menarik email dari Gmail sekarang. Hanya di jalur Node, dan hanya ada kalau akun Gmail diisi | Host, asal formulir |
 | `GET /email/:id` | Rincian satu email | Host |
 | `GET /sehat` | Teks `hidup` | Host |
 | `GET /metrics` | Hitungan untuk Prometheus. Hanya di jalur Node | Host |
@@ -225,6 +231,11 @@ Di Cloudflare ada jalur kedua: handler `email` di `worker.ts` mengurai MIME deng
 | `DB_PATH` | `./data/wragad.db` | |
 | `WEBHOOK_SECRET` | kosong | Kosong berarti webhook menolak semua |
 | `ALLOWED_HOSTS` | kosong | Nama host tambahan, dipisah koma |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | kosong | Akun untuk menarik email. Salah satu kosong berarti penarik tidak jalan |
+| `IMAP_HOST`, `IMAP_PORT` | `imap.gmail.com`, 993 | Server surat. Selalu lewat TLS |
+| `SYNC_INTERVAL_MINUTES` | 15 | Jeda penarikan otomatis. 0 berarti hanya lewat tombol |
+| `SYNC_SINCE_DAYS` | 30 | Seberapa jauh ke belakang email dicari |
+| `MCP_TOKEN` | kosong | Token pintu MCP, paling pendek 32 huruf |
 | `GRAFANA_ADMIN_PASSWORD` | kosong | Hanya untuk tumpukan pemantauan |
 
 Di Docker, `compose.yaml` menetapkan `NODE_ENV`, `HOST`, `PORT`, dan `DB_PATH` sendiri, jadi isi `.env` untuk keempatnya hanya berlaku di `npm run dev`.
@@ -241,6 +252,8 @@ Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keua
 | Halaman ditaruh di dalam bingkai situs lain | `frame-ancestors 'none'` | `app.ts` |
 | Badan permintaan raksasa | Batas 5 MB sebelum dibaca, batas per kolom saat disimpan | `app.ts`, `ingest.ts` |
 | Menebak secret lewat lama jawaban | Pembandingan lewat hash SHA-256 | `app.ts` |
+| App password Gmail bocor | Hanya dibaca dari environment, tidak pernah masuk database, log, atau halaman. Kegagalan login disimpan sebagai jenisnya saja | `node.ts`, `sync.ts` |
+| Penarik mengubah kotak surat | Kotak surat dibuka baca saja dan isi diambil tanpa menandai dibaca | `imap.ts` |
 | Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, paling pendek 32 huruf, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `node.ts` (panjang token), `app.ts` (pembandingan) |
 | Isi email memerintah klien AI (prompt injection) | Deskripsi alat `get_email` menyebut isi email sebagai data. Ini hanya anjuran bagi klien, bukan jaminan | `mcp.ts` |
 | Formulir dikirim dari situs lain (CSRF) | Header Origin atau Sec-Fetch-Site harus dari aplikasi sendiri | `app.ts` |
@@ -261,8 +274,8 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 111 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
-| Black box | 27 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
+| White box | 122 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| Black box | 28 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
 
@@ -300,12 +313,14 @@ Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu i
 - Batas "1 MB" untuk isi email sebenarnya dihitung dalam karakter, bukan byte. Untuk teks berhuruf Latin keduanya hampir sama, untuk huruf lain bisa berbeda sampai beberapa kali lipat.
 - Loki tidak menghapus log lama.
 - Jalur Cloudflare tidak diuji CI.
+- Penarik Gmail baru dicoba terhadap server IMAP tiruan, belum terhadap Gmail yang sungguhan.
+- Tombol tarik membuat halaman menunggu sampai penarikan selesai. Batas 100 email per penarikan menjaganya tetap singkat.
 - Semua tampilan masih draf sampai `DESIGN.md` disetujui.
 
 ## 14. Yang berikutnya
 
 Urutannya di `07-rencana-lokal.md`. Yang paling dekat:
 
-1. Penarik IMAP, baca-saja, hanya dari domain pengirim yang terdaftar (rencana, fase 1 langkah 7).
+1. Mencoba penarik terhadap Gmail yang sungguhan, setelah pemilik mengisi app password.
 2. Parser pertama sebagai fungsi murni dengan fixture yang sudah disamarkan (rencana, fase 2).
 3. Layar Tinjau, setelah parser menghasilkan transaksi berstatus `perlu_ditinjau` (rencana, fase 3).

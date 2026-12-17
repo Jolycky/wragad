@@ -6,11 +6,11 @@ Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Ban
 
 ## Status
 
-Tahap awal. Transaksi sudah bisa dicatat dengan tangan. Membaca transaksi dari email belum ada.
+Tahap awal. Transaksi sudah bisa dicatat dengan tangan, dan email dari bank sudah bisa ditarik dari Gmail. Membaca isi email itu menjadi transaksi belum ada.
 
-- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, server MCP untuk klien AI, jalan lewat Docker.
-- Yang belum ada: penarik email dari Gmail dan parser.
-- Yang direncanakan: membaca Gmail, pembaca isi email, ekstraksi dengan AI sebagai pilihan, dan catat dari foto.
+- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, server MCP untuk klien AI, menarik email dari Gmail lewat IMAP (baca saja), jalan lewat Docker.
+- Yang belum ada: parser, yaitu pembaca isi email menjadi transaksi.
+- Yang direncanakan: pembaca isi email, masuk dengan akun Google, ekstraksi dengan AI sebagai pilihan, dan catat dari foto.
 
 Rencana lengkapnya ada di [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
 
@@ -87,6 +87,27 @@ Prometheus, Loki, Alloy, dan Grafana bisa dijalankan di samping aplikasi lewat b
 docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 ```
 
+### Menarik email dari Gmail
+
+Wragad membaca kotak suratmu lewat IMAP dalam mode baca saja. Ia tidak menghapus, tidak memindah, dan tidak menandai email sudah dibaca. Yang diminta ke Gmail hanya email dari penyedia yang aktif di halaman Sumber.
+
+1. Nyalakan verifikasi dua langkah di akun Google-mu, kalau belum.
+2. Buat app password di `https://myaccount.google.com/apppasswords`. Beri nama yang mudah dikenali, misalnya Wragad.
+3. Isi dua baris ini di `.env`, lalu jalankan ulang aplikasi:
+
+```
+GMAIL_USER=alamat-gmail-mu
+GMAIL_APP_PASSWORD=enam belas huruf dari langkah 2
+```
+
+Setelah itu email ditarik saat aplikasi mulai, lalu tiap 15 menit. Di halaman Email masuk ada tombol "Tarik email sekarang" dan kabar penarikan terakhir. Jedanya diatur lewat `SYNC_INTERVAL_MINUTES` (0 berarti hanya lewat tombol), dan seberapa jauh ke belakang lewat `SYNC_SINCE_DAYS` (bawaan 30).
+
+Tiga hal yang perlu kamu tahu:
+
+- App password membuka seluruh kotak surat, bukan hanya email bank. Ia tersimpan sebagai teks di `.env`. Jangan menaruhnya di tempat lain, dan cabut dari akun Google kalau komputermu berpindah tangan.
+- Penarik ini baru dicoba terhadap server IMAP tiruan, belum terhadap Gmail yang sungguhan. Setelah penarikan pertama, periksa di Gmail bahwa emailmu masih berstatus belum dibaca.
+- Email yang ditarik baru disimpan dan diberi status. Isinya belum dibaca menjadi transaksi.
+
 ### Server MCP (opsional)
 
 MCP adalah cara klien AI seperti Claude memanggil fungsi di program lain. Lewat pintu ini klien bisa membaca transaksi, membaca email yang masuk, dan mencatat transaksi. Model AI-nya milik klien itu. Wragad sendiri tidak memanggil model apa pun.
@@ -131,6 +152,7 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 |---|---|
 | `src/app.ts` | Rute. Tidak tahu ia jalan di Docker atau Cloudflare |
 | `src/ingest.ts` | Menerima email yang sudah dibuka dan menyimpannya |
+| `src/sync.ts`, `src/imap.ts` | Menarik email dari kotak surat. Yang pertama mengatur, yang kedua berbicara IMAP |
 | `src/store.ts` | Bentuk penyimpanan dan semua SQL |
 | `src/store-sqlite.ts`, `src/store-d1.ts` | Dua implementasi penyimpanan |
 | `src/web.tsx` | Halaman |
@@ -153,6 +175,7 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | [docs/11-desain-teknis.md](docs/11-desain-teknis.md) | Dokumen desain teknis: susunan, data, antarmuka, keamanan, keputusan dan harganya |
 | [docs/12-spesifikasi-transaksi.md](docs/12-spesifikasi-transaksi.md) | Syarat bernomor untuk transaksi, formulir, dan dua layarnya |
 | [docs/13-cerita-pengguna.md](docs/13-cerita-pengguna.md) | Cerita pengguna, statusnya, dan aplikasi rujukan alur |
+| [docs/14-spesifikasi-sinkron.md](docs/14-spesifikasi-sinkron.md) | Syarat bernomor untuk menarik email dari Gmail |
 | [DESIGN.md](DESIGN.md) | Arah visual: warna dengan rasio kontrasnya, huruf, bentuk, tata letak. Masih draf |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
 | [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |

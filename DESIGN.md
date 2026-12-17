@@ -128,7 +128,8 @@ Navigasi adalah bilah atas. Ini ditinjau lagi pada 18 Desember 2026 saat menunya
 - **Isian** setinggi minimal 44 px, berbingkai `--batas`, dengan label yang selalu terlihat di atasnya. Petunjuk di bawah label, pesan salah di bawah petunjuk.
 - **Pesan salah** berupa teks yang diawali "Perlu diperbaiki:", berwarna `--aksen`, dan isiannya berbingkai lebih tebal. Artinya tidak dibawa warna saja.
 - **Jumlah uang** rata kanan dengan angka tabular. Arahnya dibawa tanda minus atau plus dan teks untuk pembaca layar, tanpa warna.
-- **Pemberitahuan** setelah menyimpan atau menghapus berlatar `--bg` dengan bayangan, seperti kartu kecil. Setelah menghapus, tombol Urungkan ada di dalamnya.
+- **Pemberitahuan** setelah menyimpan atau menghapus berlatar `--bg` dengan bayangan, seperti kartu kecil.
+- **Kabar penarikan** di halaman Email masuk selalu ada selama penarik diatur: kapan terakhir ditarik, hasilnya, dan tombol tarik. Garisnya setenang kartu. Kalau penarikan gagal, kabar itu memakai warna aksen, karena butuh tindakan. Saat daftar kosong tombol tariknya menjadi tombol utama halaman, dan blok kosong tidak membawa tombol sendiri. Setelah menghapus, tombol Urungkan ada di dalamnya.
 
 ## Keadaan kosong
 
