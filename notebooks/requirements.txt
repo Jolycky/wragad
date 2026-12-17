@@ -1,0 +1,8 @@
+# Versi yang dipakai saat notebook dicoba pada 18 Desember 2026, dengan Python 3.13.5.
+pandas==2.2.3
+scikit-learn==1.8.0
+joblib==1.5.3
+# Untuk membuka dan menjalankan notebook, dan untuk membersihkan keluarannya sebelum commit.
+notebook==7.5.2
+ipykernel==7.1.0
+nbconvert==7.16.6

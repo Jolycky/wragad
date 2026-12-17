@@ -243,3 +243,15 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 **Kanvas dan kartu.** Dua lapis permukaan. Kanvas adalah latar halaman. Kartu adalah bidang yang lebih terang di atasnya, tempat isi dikelompokkan. Beda terang dan bayangan tipis membuat kartu tampak lebih dekat ke mata. Di Wragad kanvas adalah token `--kanvas`, dan kartu dipakai di semua layar: lembar per hari di Email masuk dan Transaksi, angka dan rincian di Bulan ini, formulir, Sumber, dan Pengaturan.
 
 **Titik fokus.** Satu benda di layar yang sengaja dibuat paling berat, supaya mata tahu harus mulai dari mana. Di layar Bulan ini titik fokusnya kartu Uang keluar.
+
+**Data latih dan label.** Contoh yang dipakai model untuk belajar, masing-masing dengan jawaban benarnya. Di Wragad satu contoh adalah satu email, dan labelnya `transaksi` atau `bukan`. Berkasnya `privat/latih/email.csv`. Jawaban benar hanya yang kamu tulis sendiri di kolom `label` setelah membaca emailnya. Kolom `tebakan` adalah dugaan aplikasi dan tidak dipakai untuk melatih.
+
+**TF-IDF.** Cara mengubah teks menjadi angka. Tiap kata mendapat bobot: besar kalau sering muncul di satu email dan jarang di email lain. Kata seperti "dan" muncul di mana-mana, jadi bobotnya kecil.
+
+**Regresi logistik.** Model yang memberi tiap kata satu nilai, menjumlahkannya, lalu mengubah jumlah itu menjadi peluang antara 0 dan 1. Dipilih di sini karena nilainya bisa dibaca: terlihat kata mana yang mendorong ke "transaksi".
+
+**Presisi dan recall.** Dua ukuran untuk tebakan ya atau tidak. Presisi: dari yang ditebak transaksi, berapa yang benar. Recall: dari yang benar-benar transaksi, berapa yang tertangkap. Untuk pencatat pengeluaran recall lebih mahal, karena transaksi yang terlewat tidak pernah terlihat.
+
+**Ambang (threshold).** Batas peluang untuk memutuskan ya. Ambang 0,4 berarti email dengan peluang 0,4 ke atas dianggap transaksi. Menurunkannya membuat lebih banyak email dianggap transaksi: recall tidak mungkin turun, dan presisi biasanya ikut turun walau tidak selalu. Karena itu tabel ambang di notebook perlu dibaca, bukan ditebak.
+
+**Validasi silang.** Cara mengukur model tanpa mengujinya pada contoh yang sudah ia lihat. Data dibagi lima, lalu lima kali bergantian empat bagian dipakai belajar dan satu bagian dipakai menguji.

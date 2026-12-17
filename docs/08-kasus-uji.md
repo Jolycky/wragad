@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 153 uji, 153 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, pintu MCP, dan penarik Gmail ditambahkan.
+18 Desember 2026: 158 uji, 158 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, pintu MCP, dan penarik Gmail ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -51,6 +51,7 @@ Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, 
 - **Tampilan**: tidak ada uji otomatis di browser. Yang diperiksa uji hanya isi HTML. Lebar layar, tema, dan keyboard diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
 - **Pintu MCP**: diuji dengan JSON-RPC langsung dan sekali dengan klien dari SDK MCP. Belum dicoba dengan klien sungguhan seperti Claude Desktop. Penolakan token yang lebih pendek dari 32 huruf ada di `src/node.ts` dan hanya dicoba dengan tangan. Image Docker dengan dependensi baru belum dibangun.
 - **Sesi IMAP** (`src/imap.ts`): uji otomatisnya memakai klien tiruan, jadi percakapan dengan server surat tidak ikut teruji. Itu dicoba dengan tangan terhadap server IMAP tiruan, belum terhadap Gmail. Rinciannya di `14-spesifikasi-sinkron.md`. Penarikan otomatis tiap beberapa menit di `src/node.ts` juga belum diuji.
+- **Notebook pengenal email**: isinya tidak dijalankan uji otomatis. Dijalankan dengan tangan sampai selesai memakai 160 baris karangan berlabel `[UJI]`, jadi yang terbukti hanya bahwa tiap sel jalan, bukan mutu modelnya.
 - **Beban**: tidak ada uji banyak permintaan sekaligus.
 
 ## Daftar kasus
@@ -229,6 +230,18 @@ Berkas: `test/wb-sinkron.test.js`. Menguji `src/sync.ts` dengan kotak surat tiru
 | WB-181 | Gagal menutup sambungan tidak menggantikan hasil penarikan |
 | WB-182 | Sesi IMAP membuka kotak surat baca saja, di folder Semua Email kalau ada |
 | WB-183 | Sesi IMAP membedakan login ditolak, sambungan gagal, pencarian ditolak, dan sambungan putus |
+
+### White box: data latih dan notebook
+
+Berkas: `test/wb-latih.test.js`. Menguji `scripts/ekspor-latih.mjs` dan menjaga notebook tetap tanpa keluaran.
+
+| No | Yang diperiksa |
+|---|---|
+| WB-190 | Notebook di repo tidak menyimpan keluaran, karena keluarannya bisa memuat email asli |
+| WB-191 | CSV bolak-balik utuh walau isinya memuat koma, tanda kutip, dan baris baru |
+| WB-192 | Teks untuk model: HTML dibuang tagnya, spasi dirapikan, dan dipotong |
+| WB-193 | Ekspor menulis satu baris per email dengan tebakan label dari yang sudah diketahui aplikasi |
+| WB-194 | Ekspor ulang tidak menimpa label yang diisi tangan |
 
 ### Black box: server sungguhan lewat HTTP
 
