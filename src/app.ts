@@ -22,6 +22,10 @@ export type Deps = {
   // true hanya di mode development: halaman error menampilkan pesan aslinya.
   // Di production pesan itu hanya masuk log, karena bisa memuat nama tabel atau jalur berkas.
   showErrorDetail?: boolean
+  // Pintu MCP untuk klien AI. Hanya ada kalau keduanya diisi. Penangannya diberikan dari luar
+  // supaya berkas ini, yang juga dipakai di Cloudflare, tidak ikut memuat SDK MCP.
+  mcpToken?: string
+  mcp?: (request: Request) => Promise<Response>
   // Hitungan untuk Prometheus. Kalau tidak diisi, alamat /metrics tidak ada.
   // Di Cloudflare tidak diisi: hitungan di memori tidak bertahan di sana.
   metrics?: Metrics
@@ -29,6 +33,8 @@ export type Deps = {
 
 // Badan permintaan webhook di atas ukuran ini ditolak sebelum dibaca.
 const MAX_WEBHOOK_BYTES = 5_000_000
+// Permintaan MCP berisi nama alat dan beberapa isian pendek. Satu megabyte sudah sangat longgar.
+const MAX_MCP_BYTES = 1_000_000
 
 // `deps` menerima env milik permintaan. Di Workers database datang dari sana.
 // Di Node env tidak dipakai, karena database sudah dibuka saat mulai.
@@ -104,6 +110,19 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
 
   transactionRoutes(app, deps)
   settingsRoutes(app, deps)
+
+  // Pintu MCP. Tanpa token yang cocok tidak ada yang bisa membaca atau mencatat lewat sini.
+  app.use(
+    '/mcp',
+    bodyLimit({ maxSize: MAX_MCP_BYTES, onError: (c) => c.json({ error: 'badan permintaan lebih dari 1 MB' }, 413) }),
+  )
+  app.all('/mcp', async (c) => {
+    const { mcp, mcpToken } = deps(c.env)
+    if (!mcp || !mcpToken) return c.notFound()
+    const given = c.req.header('Authorization')?.replace(/^Bearer /, '') ?? ''
+    if (!(await secretMatches(given, mcpToken))) return c.json({ error: 'token salah atau tidak ada' }, 401)
+    return mcp(c.req.raw)
+  })
 
   // Pintu email untuk sistem lain dan untuk uji dengan curl. Dijaga secret.
   app.use(

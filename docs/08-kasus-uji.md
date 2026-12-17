@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 130 uji, 130 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics` ditambahkan.
+18 Desember 2026: 138 uji, 138 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, dan pintu MCP ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -49,6 +49,7 @@ Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, 
 - **Baris awal `src/node.ts`** hanya teruji lewat black box, jadi tidak ikut terhitung di angka cakupan.
 - **Docker**: image, `compose.yaml`, dan `compose.pantau.yaml` diuji dengan tangan, belum otomatis.
 - **Tampilan**: tidak ada uji otomatis di browser. Yang diperiksa uji hanya isi HTML. Lebar layar, tema, dan keyboard diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
+- **Pintu MCP**: diuji dengan JSON-RPC langsung dan sekali dengan klien dari SDK MCP. Belum dicoba dengan klien sungguhan seperti Claude Desktop. Penolakan token yang lebih pendek dari 32 huruf ada di `src/node.ts` dan hanya dicoba dengan tangan. Image Docker dengan dependensi baru belum dibangun.
 - **Beban**: tidak ada uji banyak permintaan sekaligus.
 
 ## Daftar kasus
@@ -191,6 +192,21 @@ Berkas: `test/wb-pengaturan.test.js`. Menguji `src/providers.ts`, `src/routes-pe
 | WB-151 | Nama tampilan: tersimpan, tampil di ringkasan bulan, boleh dikosongkan lagi, terlalu panjang ditolak |
 | WB-152 | Kategori: tambah, kembar ditolak dengan pesan, ganti nama, nama kosong ditolak, nomor asing 404 |
 | WB-153 | Isi formulir Sumber dan Pengaturan ditampilkan sebagai huruf, bukan tag |
+
+### White box: pintu MCP
+
+Berkas: `test/wb-mcp.test.js`. Menguji `src/mcp.ts` dan rute `/mcp` di `src/app.ts`, dengan JSON-RPC seperti yang dikirim klien MCP.
+
+| No | Yang diperiksa |
+|---|---|
+| WB-160 | Pintu MCP tidak ada kalau token kosong, dan menolak token yang salah atau tidak dikirim |
+| WB-161 | Perkenalan menyebut nama server, dan daftar alatnya lima |
+| WB-162 | Mencatat lewat MCP: tersimpan dengan sumber mcp, lalu terbaca di daftar dan ringkasan |
+| WB-163 | Isian yang salah ditolak dengan pesan dan tidak tersimpan |
+| WB-164 | Membaca email lalu mencatatnya: email ditandai terbaca dan tidak bisa dicatat dua kali |
+| WB-165 | Isi email yang sangat panjang dipotong dan ditandai terpotong |
+| WB-166 | Daftar email menyaring di penyimpanan, jadi email lama yang cocok tidak hilang di balik yang baru |
+| WB-167 | Badan permintaan MCP yang terlalu besar dijawab JSON 413, bukan halaman HTML |
 
 ### Black box: server sungguhan lewat HTTP
 
