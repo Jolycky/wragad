@@ -1,8 +1,11 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { csrf } from 'hono/csrf'
+import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
 import { ingest, parseIncoming } from './ingest.js'
 import type { Metrics } from './metrics.js'
+import { transactionRoutes } from './routes-transaksi.js'
 import type { Store } from './store.js'
 import { emailPage, listPage, messagePage } from './web.js'
 
@@ -64,6 +67,11 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     }),
   )
 
+  // Formulir hanya diterima dari halaman aplikasi ini sendiri. Tanpa ini, situs lain yang sedang
+  // kamu buka bisa mengirim formulir ke Wragad lewat browsermu (CSRF) dan mencatat transaksi palsu.
+  // Yang diperiksa: header Origin atau Sec-Fetch-Site, yang diisi browser dan tidak bisa dipalsukan situs.
+  app.use(csrf())
+
   // Dipakai untuk memastikan aplikasi jalan.
   app.get('/sehat', (c) => c.text('hidup'))
 
@@ -91,6 +99,8 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     }
     return c.html(emailPage(email))
   })
+
+  transactionRoutes(app, deps)
 
   // Pintu email untuk sistem lain dan untuk uji dengan curl. Dijaga secret.
   app.use(
@@ -130,6 +140,17 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   )
 
   app.onError((err, c) => {
+    // Penolakan yang disengaja (formulir dari situs lain, badan terlalu besar) bukan kerusakan.
+    if (err instanceof HTTPException && err.status < 500) {
+      return c.html(
+        messagePage(
+          'Permintaan ditolak',
+          'Formulir ini tidak dikirim dari halaman Wragad, atau isinya terlalu besar.',
+          'Buka lagi halamannya dari menu, lalu kirim ulang.',
+        ),
+        err.status,
+      )
+    }
     console.error(err)
     if (new URL(c.req.url).pathname.startsWith('/webhooks/')) {
       return c.json({ error: 'gagal menyimpan email' }, 500)

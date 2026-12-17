@@ -156,8 +156,11 @@ test('BB-10 alamat yang salah dijawab 404 dengan jalan pulang', async () => {
 })
 
 test('BB-11 metode selain yang disediakan dijawab 404', async () => {
-  assert.equal((await fetch(url('/'), { method: 'DELETE' })).status, 404)
-  assert.equal((await fetch(url('/email/1'), { method: 'PUT' })).status, 404)
+  const sameSite = { Origin: `http://127.0.0.1:${port}` }
+  assert.equal((await fetch(url('/'), { method: 'DELETE', headers: sameSite })).status, 404)
+  assert.equal((await fetch(url('/email/1'), { method: 'PUT', headers: sameSite })).status, 404)
+  // Tanpa Origin, permintaan yang mengubah data ditolak lebih dulu oleh penjaga formulir.
+  assert.equal((await fetch(url('/'), { method: 'DELETE' })).status, 403)
   assert.equal((await get('/webhooks/email')).status, 404)
 })
 
@@ -234,4 +237,51 @@ test('BB-20 /metrics tidak memuat isi email', async () => {
   const text = await (await get('/metrics')).text()
   assert.match(text, /^wragad_emails_total\{result="baru"\} 1$/m)
   assert.doesNotMatch(text, /SUBJEK-UJI-UNIK|pengirim-uji|bb-rahasia/)
+})
+
+// Transaksi lewat formulir. Isinya berlabel [UJI].
+const postForm = (path, fields, origin = `http://127.0.0.1:${port}`) =>
+  fetch(url(path), {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(origin ? { Origin: origin } : {}) },
+    body: new URLSearchParams(fields).toString(),
+  })
+const trx = (over = {}) => ({
+  tanggal: '2026-01-02', jam: '00:30', jumlah: '25.000', arah: 'keluar', merchant: '[UJI] Toko kotak hitam', ...over,
+})
+
+test('BB-21 mencatat transaksi lewat formulir, melihatnya di daftar dan di ringkasan bulan', async () => {
+  const res = await postForm('/transaksi', trx())
+  assert.equal(res.status, 303)
+  const list = await (await get(res.headers.get('location'))).text()
+  assert.match(list, /Transaksi tersimpan\./)
+  assert.match(list, /\[UJI\] Toko kotak hitam/)
+  assert.match(list, /Rp25\.000/)
+  const month = await (await get('/bulan?bulan=2026-01')).text()
+  assert.match(month, /<dt>Uang keluar<\/dt><dd>Rp25\.000<\/dd>/)
+})
+
+test('BB-22 formulir dari situs lain ditolak dan tidak mengubah data', async () => {
+  assert.equal((await postForm('/transaksi', trx({ merchant: '[UJI] Dari situs lain' }), 'http://jahat.example')).status, 403)
+  assert.equal((await postForm('/transaksi', trx({ merchant: '[UJI] Dari situs lain' }), null)).status, 403)
+  assert.doesNotMatch(await (await get('/transaksi?bulan=2026-01')).text(), /Dari situs lain/)
+})
+
+test('BB-23 transaksi bertahan setelah server dimatikan dan dinyalakan lagi, lalu bisa dihapus dan diurungkan', async () => {
+  await stop()
+  await start()
+  const list = await (await get('/transaksi?bulan=2026-01')).text()
+  const id = list.match(/href="\/transaksi\/(\d+)"/)[1]
+  const gone = await postForm(`/transaksi/${id}/hapus`, {})
+  assert.doesNotMatch(await (await get(gone.headers.get('location'))).text(), /Toko kotak hitam/)
+  await postForm(`/transaksi/${id}/pulihkan`, {})
+  assert.match(await (await get('/transaksi?bulan=2026-01')).text(), /Toko kotak hitam/)
+})
+
+test('BB-24 menu membawa ke tiga halaman yang semuanya ada', async () => {
+  const home = await (await get('/')).text()
+  const links = [...home.match(/<nav[^>]*>.*?<\/nav>/s)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])
+  assert.deepEqual(links, ['/', '/transaksi', '/bulan'])
+  for (const link of links) assert.equal((await get(link)).status, 200, link)
 })

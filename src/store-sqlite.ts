@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
-import { SQL, saveEmailValues, type Store, type StoredEmail } from './store.js'
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { createStore, type Store } from './store.js'
 
 // Penyimpanan untuk Docker dan laptop: satu berkas SQLite.
 // Membuka berkasnya, lalu menjalankan migrasi yang belum pernah dijalankan.
@@ -10,21 +10,16 @@ export function sqliteStore(path: string, migrationsDir: string): Store {
   const db = new DatabaseSync(path)
   migrate(db, migrationsDir)
 
-  // Baris dari node:sqlite tidak punya prototype. Disalin supaya jadi objek biasa.
-  const plain = (row: unknown) => ({ ...(row as StoredEmail) })
-
-  return {
-    async saveEmail(e) {
-      return db.prepare(SQL.saveEmail).run(...saveEmailValues(e)).changes === 1
+  return createStore({
+    // Baris dari node:sqlite tidak punya prototype. Disalin supaya jadi objek biasa.
+    async all(sql, params) {
+      return db.prepare(sql).all(...(params as SQLInputValue[])).map((row) => ({ ...row }))
     },
-    async listEmails(limit = 50) {
-      return db.prepare(SQL.listEmails).all(limit).map(plain)
+    async run(sql, params) {
+      const result = db.prepare(sql).run(...(params as SQLInputValue[]))
+      return { changes: Number(result.changes), lastId: Number(result.lastInsertRowid) }
     },
-    async getEmail(id) {
-      const row = db.prepare(SQL.getEmail).get(id)
-      return row ? plain(row) : null
-    },
-  }
+  })
 }
 
 // Menjalankan berkas .sql di folder migrasi menurut urutan nama.

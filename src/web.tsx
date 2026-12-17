@@ -36,6 +36,9 @@ a:active, summary:active { opacity: 0.7; }
 
 .kepala { border-bottom: 1px solid var(--garis); }
 .kepala .lebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
+/* Di layar sempit menu digeser ke samping, supaya halaman sendiri tidak ikut melebar. */
+nav { display: flex; gap: 1.25rem; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 0 3px; }
+nav a:focus-visible { outline-offset: -3px; }
 .situs { margin: 0; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
 nav a, .kembali { display: inline-flex; align-items: center; min-height: 44px; }
 nav a { color: var(--muted); text-decoration: none; }
@@ -75,12 +78,46 @@ summary { display: list-item; padding: 0.625rem 0; font-weight: 600; }
 summary:hover { text-decoration: underline; text-decoration-thickness: 3px; }
 details > dl, details > pre { margin-top: 0.5rem; }
 
+/* Jumlah uang: rata kanan, angka tabular. Arahnya dibawa tanda dan teks, bukan warna. */
+/* Di layar sempit jam di kiri dan jumlah menempel di tepi kanan, supaya angka antarbaris sejajar. */
+.jumlah { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto; order: 1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; }
+.aksi a:not(.tombol) { display: inline-flex; align-items: center; min-height: 44px; }
+.tombol { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--fg); border-radius: var(--sudut); background: var(--fg); color: var(--bg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.tombol:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+.tombol:active { opacity: 0.7; }
+.tombol.kedua { border-color: var(--batas); background: var(--bg); color: var(--fg); }
+.kabar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--surface); }
+.kabar p, .kabar form { margin: 0; }
+form.isian { display: grid; gap: 1.5rem; max-width: 30rem; margin-top: 1.5rem; }
+.isian label, .isian legend { display: block; font-weight: 600; padding: 0; }
+.petunjuk { display: block; color: var(--muted); font-size: 0.875rem; }
+.salah { display: block; color: var(--aksen); font-size: 0.875rem; font-weight: 600; }
+.isian input[type="text"], .isian input[type="date"], .isian input[type="time"], .isian select, .isian textarea { display: block; width: 100%; min-height: 44px; margin-top: 0.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); color: var(--fg); font: inherit; }
+.isian [aria-invalid="true"] { border: 2px solid var(--aksen-batas); }
+.isian fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pilihan { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.pilihan label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 400; cursor: pointer; }
+.pilihan input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--fg); cursor: pointer; }
+.berdua { display: grid; gap: 1.5rem; }
+table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+th, td { padding: 0.5rem 0; border-bottom: 1px solid var(--garis); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.kanan { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 1rem; }
+.total { display: grid; gap: 0.25rem 2.5rem; margin: 1.5rem 0 0; }
+.total dt { font-size: 0.875rem; }
+.total dd { margin: 0 0 0.75rem; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
 /* Mulai 34rem subjek dan jam muat berdampingan. */
 @media (min-width: 34rem) {
   .lebar { padding: 0 1.5rem; }
   .daftar a { grid-template-columns: 1fr auto; align-items: center; }
   .sisi { flex-direction: row-reverse; }
+  .jumlah { margin-left: 0; order: 0; }
   dl { grid-template-columns: max-content 1fr; }
+  .berdua { grid-template-columns: 1fr 1fr; }
+  .total { grid-template-columns: max-content max-content; grid-auto-flow: column; grid-template-rows: auto auto; }
   dt { font-size: 1rem; }
   dd { margin-bottom: 0.25rem; }
 }
@@ -101,9 +138,9 @@ const dayFormat = new Intl.DateTimeFormat('id-ID', {
 })
 const timeFormat = new Intl.DateTimeFormat('id-ID', { timeZone: WIB, hour: '2-digit', minute: '2-digit' })
 
-const formatWib = (iso: string) => `${fullFormat.format(new Date(iso))} WIB`
-const formatDay = (iso: string) => dayFormat.format(new Date(iso))
-const formatTime = (iso: string) => `${timeFormat.format(new Date(iso))} WIB`
+export const formatWib = (iso: string) => `${fullFormat.format(new Date(iso))} WIB`
+export const formatDay = (iso: string) => dayFormat.format(new Date(iso))
+export const formatTime = (iso: string) => `${timeFormat.format(new Date(iso))} WIB`
 
 // Status ditulis untuk manusia. Nilai yang tidak dikenal ditampilkan apa adanya,
 // supaya status baru di database tidak hilang diam-diam dari layar.
@@ -120,7 +157,16 @@ function StatusBadge(props: { status: string }) {
   return <span class={needsAction ? 'lencana tindakan' : 'lencana'}>{STATUS_LABELS[props.status] ?? props.status}</span>
 }
 
-function Layout(props: { title: string; onList?: boolean; children: Child }) {
+// Menu hanya memuat halaman yang sudah ada.
+const MENU = [
+  { key: 'email', href: '/', label: 'Email masuk' },
+  { key: 'transaksi', href: '/transaksi', label: 'Transaksi' },
+  { key: 'bulan', href: '/bulan', label: 'Bulan ini' },
+] as const
+
+export type MenuKey = (typeof MENU)[number]['key']
+
+export function Layout(props: { title: string; current?: MenuKey; children: Child }) {
   return (
     <html lang="id">
       <head>
@@ -137,9 +183,11 @@ function Layout(props: { title: string; onList?: boolean; children: Child }) {
           <div class="lebar">
             <p class="situs">{SITE}</p>
             <nav aria-label="Utama">
-              <a href="/" aria-current={props.onList ? 'page' : undefined}>
-                Email masuk
-              </a>
+              {MENU.map((item) => (
+                <a href={item.href} aria-current={props.current === item.key ? 'page' : undefined}>
+                  {item.label}
+                </a>
+              ))}
             </nav>
           </div>
         </header>
@@ -171,7 +219,7 @@ function groupByDay(emails: StoredEmail[]) {
 
 export function listPage(emails: StoredEmail[]) {
   return (
-    <Layout title="Email masuk" onList>
+    <Layout title="Email masuk" current="email">
       <h1>Email masuk</h1>
       {emails.length === 0 ? (
         <p class="ringkas">
@@ -214,7 +262,7 @@ export function listPage(emails: StoredEmail[]) {
 export function emailPage(e: StoredEmail) {
   const bodyDropped = e.text === null && e.html === null && (e.size ?? 0) > MAX_BODY_BYTES
   return (
-    <Layout title={e.subject || '(tanpa subjek)'}>
+    <Layout title={e.subject || '(tanpa subjek)'} current="email">
       <a class="kembali" href="/">
         Kembali ke daftar email
       </a>
