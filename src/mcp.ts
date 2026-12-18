@@ -39,7 +39,8 @@ export function createMcpServer(store: Store, now: () => string = () => new Date
   server.registerTool(
     'list_transactions',
     {
-      description: 'Daftar transaksi dalam satu bulan WIB, terbaru dulu. Jumlah dalam rupiah bulat.',
+      description:
+        'Daftar transaksi dalam satu bulan WIB, terbaru dulu. Jumlah dalam rupiah bulat. Hasil baca email yang belum dicek pemilik tidak ikut.',
       inputSchema: { month: monthArg },
       annotations: readOnly,
     },
@@ -54,7 +55,8 @@ export function createMcpServer(store: Store, now: () => string = () => new Date
   server.registerTool(
     'month_summary',
     {
-      description: 'Jumlah uang keluar dan uang masuk dalam satu bulan WIB, dengan rincian per kategori.',
+      description:
+        'Jumlah uang keluar dan uang masuk dalam satu bulan WIB, dengan rincian per kategori. Hasil baca email yang belum dicek pemilik tidak ikut.',
       inputSchema: { month: monthArg },
       annotations: readOnly,
     },

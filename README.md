@@ -6,11 +6,11 @@ Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Ban
 
 ## Status
 
-Tahap awal. Transaksi sudah bisa dicatat dengan tangan, dan email dari bank sudah bisa ditarik dari Gmail. Membaca isi email itu menjadi transaksi belum ada.
+Tahap awal. Transaksi sudah bisa dicatat dengan tangan, email dari bank sudah bisa ditarik dari Gmail, dan email itu bisa dibaca menjadi transaksi oleh model AI pilihanmu. Hasil bacanya menunggu di layar Tinjau sampai kamu memeriksanya. Parser aturan per bank belum ada.
 
-- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, server MCP untuk klien AI, menarik email dari Gmail lewat IMAP (baca saja), jalan lewat Docker.
-- Yang belum ada: parser, yaitu pembaca isi email menjadi transaksi.
-- Yang direncanakan: pembaca isi email, masuk dengan akun Google, ekstraksi dengan AI sebagai pilihan, dan catat dari foto.
+- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, server MCP untuk klien AI, menarik email dari Gmail lewat IMAP (baca saja), pembaca AI yang bisa dipilih (mati secara bawaan), layar Tinjau, mencatat dengan tangan dari halaman email, jalan lewat Docker.
+- Yang belum ada: parser aturan per bank, yang membaca email tanpa AI.
+- Yang direncanakan: parser aturan, masuk dengan akun Google, dan catat dari foto struk.
 
 Rencana lengkapnya ada di [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
 
@@ -132,6 +132,22 @@ Notebook itu menjelaskan tiap langkah: pembanding dari aturan yang ada, TF-IDF d
 - Notebook masuk git tanpa keluaran. Sebelum commit, jalankan `jupyter nbconvert --clear-output --inplace notebooks/pengenal-transaksi.ipynb`. Uji menolak notebook yang masih menyimpan keluaran.
 - Aplikasi belum memakai model ini. Status awal email masih ditentukan aturan di halaman Sumber, lalu berubah menjadi terbaca saat emailnya dicatat sebagai transaksi.
 
+### Pembaca AI (opsional)
+
+Pembaca AI meminta model bahasa membaca email berstatus Belum diproses menjadi transaksi. Mati secara bawaan. Nyalakan dengan mengisi `AI_BASE_URL` dan `AI_MODEL` di `.env` (contohnya ada di `.env.example`), lalu jalankan ulang aplikasi. Bentuk permintaannya chat completions ala OpenAI, yang juga diterima Ollama, Gemini, dan Claude, jadi berganti penyedia cukup dengan mengganti tiga variabel itu.
+
+Yang paling aman untuk email bank adalah model di komputer sendiri lewat [Ollama](https://ollama.com): pasang Ollama, jalankan `ollama pull gemma2:2b`, lalu isi `AI_BASE_URL=http://localhost:11434/v1` dan `AI_MODEL=gemma2:2b`. Kalau Wragad jalan di Docker, alamatnya `http://host.docker.internal:11434/v1`.
+
+Email dibaca saat kamu menekan "Baca email yang menunggu" di layar Tinjau, sesudah tiap penarikan otomatis dari Gmail, atau satu per satu lewat "Baca dengan AI" di halaman email. Sekali baca paling banyak 10 email.
+
+Yang perlu kamu tahu sebelum menyalakannya:
+
+- Penyedia awan (OpenAI, Gemini, Claude) menerima isi email bankmu: pengirim, subjek, dan isinya. Header dan Message-ID tidak dikirim. Dokumentasi Claude menyebut jalur ini terutama untuk mencoba dan membandingkan, belum untuk pemakaian jangka panjang.
+- Model bisa salah baca. Saat dicoba, model kecil membaca pembayaran QRIS sebagai uang masuk sebelum perintahnya diperjelas. Karena itu hasilnya tidak dihitung sampai kamu tekan Benar di layar Tinjau.
+- Isi email ditulis orang lain dan bisa memerintah model. Saat dicoba, `gemma2:2b` menurut pada email karangan yang menyuruhnya mencatat uang masuk Rp99.999.999. Yang menahan adalah dua hal: hanya email dari penyedia yang aktif di layar Sumber yang dibaca, dan semua hasil menunggu di Tinjau.
+
+Rinciannya ada di [docs/15-spesifikasi-tinjau-ai.md](docs/15-spesifikasi-tinjau-ai.md). Pembaca AI hanya ada di jalur Docker dan Node.
+
 ### Server MCP (opsional)
 
 MCP adalah cara klien AI seperti Claude memanggil fungsi di program lain. Lewat pintu ini klien bisa membaca transaksi, membaca email yang masuk, dan mencatat transaksi. Model AI-nya milik klien itu. Wragad sendiri tidak memanggil model apa pun.
@@ -143,7 +159,7 @@ Alatnya lima: `list_transactions`, `month_summary`, `list_emails`, `get_email`, 
 Dua hal yang perlu kamu tahu sebelum menyalakannya:
 
 - Apa pun yang dibaca klien lewat pintu ini ikut dikirim ke penyedia model yang dipakai klien itu. Itu termasuk isi email bankmu kalau klien memanggil `get_email`.
-- Isi email ditulis orang lain. Email bisa memuat kalimat yang mencoba memerintah AI. Periksa lagi transaksi yang dicatat lewat MCP di layar Transaksi. Layar itu belum menampilkan sumbernya. Di database, kolom `sumber` berisi `mcp`.
+- Isi email ditulis orang lain. Email bisa memuat kalimat yang mencoba memerintah AI. Transaksi yang dicatat lewat MCP langsung dihitung, tidak lewat layar Tinjau, jadi periksa lagi di layar Transaksi. Layar itu belum menampilkan sumbernya. Di database, kolom `sumber` berisi `mcp`.
 
 Pintu MCP hanya ada di jalur Docker dan Node, tidak di Cloudflare Workers.
 
@@ -177,6 +193,8 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | `src/app.ts` | Rute. Tidak tahu ia jalan di Docker atau Cloudflare |
 | `src/ingest.ts` | Menerima email yang sudah dibuka dan menyimpannya |
 | `src/sync.ts`, `src/imap.ts` | Menarik email dari kotak surat. Yang pertama mengatur, yang kedua berbicara IMAP |
+| `src/ai.ts` | Pembaca AI: perintah ke model, pemeriksaan jawabannya, dan mencatat hasilnya |
+| `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Rute dan halaman layar Tinjau |
 | `src/store.ts` | Bentuk penyimpanan dan semua SQL |
 | `src/store-sqlite.ts`, `src/store-d1.ts` | Dua implementasi penyimpanan |
 | `src/web.tsx` | Halaman |
@@ -202,6 +220,7 @@ Panduan memasangnya di akun Cloudflare belum ditulis.
 | [docs/12-spesifikasi-transaksi.md](docs/12-spesifikasi-transaksi.md) | Syarat bernomor untuk transaksi, formulir, dan dua layarnya |
 | [docs/13-cerita-pengguna.md](docs/13-cerita-pengguna.md) | Cerita pengguna, statusnya, dan aplikasi rujukan alur |
 | [docs/14-spesifikasi-sinkron.md](docs/14-spesifikasi-sinkron.md) | Syarat bernomor untuk menarik email dari Gmail |
+| [docs/15-spesifikasi-tinjau-ai.md](docs/15-spesifikasi-tinjau-ai.md) | Syarat bernomor untuk layar Tinjau dan pembaca AI, dan hasil mencobanya dengan Ollama |
 | [DESIGN.md](DESIGN.md) | Arah visual: warna dengan rasio kontrasnya, huruf, bentuk, tata letak. Masih draf |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
 | [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |

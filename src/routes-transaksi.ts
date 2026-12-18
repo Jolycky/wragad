@@ -1,6 +1,7 @@
 import type { Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { Deps } from './app.js'
+import type { StoredEmail } from './store.js'
 import { readTransactionForm } from './transaksi-form.js'
 import { isMonth, monthRange, wibParts } from './waktu.js'
 import { messagePage } from './web.js'
@@ -56,22 +57,54 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     return c.html(transactionsPage({ month, transactions: await deps(c.env).store.listTransactions(from, to), notice }))
   })
 
-  app.get('/transaksi/baru', async (c) =>
-    c.html(
+  // Email asal untuk transaksi yang dicatat dari halaman email. Email yang sudah Terbaca tidak dipakai lagi.
+  const emailFor = async (c: Context, value: unknown): Promise<StoredEmail | null> => {
+    const id = Number(value)
+    if (!Number.isInteger(id) || id <= 0) return null
+    return deps(c.env).store.getEmail(id)
+  }
+
+  app.get('/transaksi/baru', async (c) => {
+    const email = await emailFor(c, c.req.query('email'))
+    const fromEmail = email && email.status !== 'terparse' ? email : null
+    return c.html(
       transactionFormPage({
-        values: emptyFormValues(new Date().toISOString()),
+        // Dari email, tanggal dan jamnya diisi waktu email diterima.
+        values: emptyFormValues(fromEmail ? fromEmail.receivedAt : new Date().toISOString()),
         errors: {},
         categories: await deps(c.env).store.listCategories(),
+        fromEmail: fromEmail ? { id: fromEmail.id, subject: fromEmail.subject } : undefined,
       }),
-    ),
-  )
+    )
+  })
 
   app.post('/transaksi', async (c) => {
     const { store } = deps(c.env)
     const categories = await store.listCategories()
-    const form = readTransactionForm(await c.req.parseBody(), categories)
-    if (!form.fields) return c.html(transactionFormPage({ values: form.values, errors: form.errors, categories }), 400)
-    await store.addTransaction({ ...form.fields, source: 'manual' }, new Date().toISOString())
+    const body = await c.req.parseBody()
+    const email = body.email === undefined ? null : await emailFor(c, body.email)
+    const fromEmail = email ? { id: email.id, subject: email.subject } : undefined
+    const form = readTransactionForm(body, categories)
+    if (!form.fields) {
+      return c.html(transactionFormPage({ values: form.values, errors: form.errors, categories, fromEmail }), 400)
+    }
+    const id = await store.addTransaction(
+      { ...form.fields, source: 'manual', emailId: email?.id ?? null, dedupKey: email ? `email:${email.id}` : null },
+      new Date().toISOString(),
+    )
+    if (id === null) {
+      return c.html(
+        transactionFormPage({
+          values: form.values,
+          errors: {},
+          categories,
+          fromEmail,
+          problem: 'Belum tersimpan. Email ini sudah punya transaksi, jadi tidak bisa dicatat dua kali.',
+        }),
+        409,
+      )
+    }
+    if (email) await store.setEmailStatus(email.id, 'terparse', 'Dicatat dengan tangan.')
     return c.redirect(listUrl(form.fields.occurredAt, 'tersimpan'), 303)
   })
 
@@ -81,7 +114,13 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const transaction = id ? await store.getTransaction(id) : null
     if (!id || !transaction) return notFound(c)
     return c.html(
-      transactionFormPage({ id, values: formValuesOf(transaction), errors: {}, categories: await store.listCategories() }),
+      transactionFormPage({
+        id,
+        values: formValuesOf(transaction),
+        errors: {},
+        categories: await store.listCategories(),
+        fromReview: c.req.query('dari') === 'tinjau',
+      }),
     )
   })
 
@@ -90,12 +129,14 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const id = idOf(c)
     if (!id || !(await store.getTransaction(id))) return notFound(c)
     const categories = await store.listCategories()
-    const form = readTransactionForm(await c.req.parseBody(), categories)
+    const body = await c.req.parseBody()
+    const fromReview = body.dari === 'tinjau'
+    const form = readTransactionForm(body, categories)
     if (!form.fields) {
-      return c.html(transactionFormPage({ id, values: form.values, errors: form.errors, categories }), 400)
+      return c.html(transactionFormPage({ id, values: form.values, errors: form.errors, categories, fromReview }), 400)
     }
     await store.updateTransaction(id, form.fields)
-    return c.redirect(listUrl(form.fields.occurredAt, 'tersimpan'), 303)
+    return c.redirect(fromReview ? '/tinjau?benar' : listUrl(form.fields.occurredAt, 'tersimpan'), 303)
   })
 
   // Hapus tidak membuang baris. Baris ditandai, supaya tombol Urungkan bisa mengembalikannya.
@@ -105,7 +146,8 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const transaction = id ? await store.getTransaction(id) : null
     if (!id || !transaction) return notFound(c)
     await store.setTransactionDeleted(id, new Date().toISOString())
-    return c.redirect(listUrl(transaction.occurredAt, `dihapus=${id}`), 303)
+    const fromReview = (await c.req.parseBody()).dari === 'tinjau'
+    return c.redirect(fromReview ? `/tinjau?dihapus=${id}` : listUrl(transaction.occurredAt, `dihapus=${id}`), 303)
   })
 
   app.post('/transaksi/:id/pulihkan', async (c) => {
@@ -116,7 +158,8 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     await store.setTransactionDeleted(id, null)
     const transaction = await store.getTransaction(id)
     if (!transaction) return notFound(c)
-    return c.redirect(listUrl(transaction.occurredAt, 'dipulihkan'), 303)
+    const fromReview = (await c.req.parseBody()).dari === 'tinjau'
+    return c.redirect(fromReview ? '/tinjau?dipulihkan' : listUrl(transaction.occurredAt, 'dipulihkan'), 303)
   })
 
   app.get('/bulan', async (c) => {
@@ -128,6 +171,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
         summary: await deps(c.env).store.summarize(from, to),
         recent: await deps(c.env).store.listTransactions(from, to, RECENT_ON_DASHBOARD),
         owner: await deps(c.env).store.getSetting('nama'),
+        waiting: (await deps(c.env).store.listUnconfirmed()).length,
       }),
     )
   })

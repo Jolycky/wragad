@@ -26,7 +26,8 @@ export type RawEmail = {
 export const EMAIL_STATUSES = ['baru', 'terparse', 'gagal', 'diabaikan'] as const
 export type EmailStatus = (typeof EMAIL_STATUSES)[number]
 
-export type StoredEmail = Omit<RawEmail, 'status'> & { id: number; status: string }
+// readNote: kenapa statusnya begitu. Misalnya alasan gagal dibaca. Kosong kalau belum pernah dibaca.
+export type StoredEmail = Omit<RawEmail, 'status'> & { id: number; status: string; readNote: string | null }
 
 export type Direction = 'keluar' | 'masuk'
 
@@ -41,8 +42,12 @@ export type TransactionFields = {
   note: string | null
 }
 
+// Perlu dicek: hasil baca mesin yang belum diperiksa manusia. Tidak ikut dihitung sampai ditandai benar.
+export type TransactionStatus = 'perlu_ditinjau' | 'dikonfirmasi'
+
 export type NewTransaction = TransactionFields & {
   source: 'manual' | 'mcp' | 'email'
+  status?: TransactionStatus
   dedupKey?: string | null
   // Email mentah asalnya, untuk transaksi yang dibaca dari email.
   emailId?: number | null
@@ -80,20 +85,26 @@ export interface Store {
   hasEmail(messageId: string): Promise<boolean>
   // status diisi berarti hanya email berstatus itu yang dihitung ke dalam limit.
   listEmails(limit?: number, status?: EmailStatus): Promise<StoredEmail[]>
-  setEmailStatus(id: number, status: EmailStatus): Promise<boolean>
+  // note menggantikan catatan baca yang lama. Tanpa note, catatannya dikosongkan.
+  setEmailStatus(id: number, status: EmailStatus, note?: string | null): Promise<boolean>
   getEmail(id: number): Promise<StoredEmail | null>
 
   // Mengembalikan id baris baru, atau null kalau kunci_dedup sudah ada.
   addTransaction(t: NewTransaction, createdAt: string): Promise<number | null>
+  // Mengubah sekaligus menandai benar: orang yang menyimpan formulir sudah memeriksa isinya.
   updateTransaction(id: number, t: TransactionFields): Promise<boolean>
+  confirmTransaction(id: number): Promise<boolean>
   getTransaction(id: number): Promise<Transaction | null>
-  // Transaksi dengan from <= terjadi_pada < to, terbaru dulu. Yang dihapus tidak ikut.
+  // Transaksi dengan from <= terjadi_pada < to, terbaru dulu. Yang dihapus dan yang belum dicek tidak ikut.
   // Tanpa limit berarti semua transaksi di rentang itu.
   listTransactions(from: string, to: string, limit?: number): Promise<Transaction[]>
   // deletedAt terisi berarti menghapus, null berarti memulihkan.
   // Mengembalikan false kalau tidak ada yang berubah: nomornya tidak ada, sudah dihapus, atau memang belum dihapus.
   setTransactionDeleted(id: number, deletedAt: string | null): Promise<boolean>
+  // Yang dihitung hanya transaksi yang sudah benar.
   summarize(from: string, to: string): Promise<SummaryRow[]>
+  // Antrean layar Tinjau: transaksi yang perlu dicek, terbaru dulu.
+  listUnconfirmed(): Promise<Transaction[]>
 
   listCategories(): Promise<Category[]>
   // Mengembalikan false kalau nama itu sudah ada.
@@ -118,7 +129,7 @@ const EMAIL_COLUMNS = `
   id, message_id AS messageId, diterima_pada AS receivedAt,
   pengirim AS sender, pengirim_amplop AS envelopeSender, subjek AS subject,
   isi_teks AS text, isi_html AS html, header_json AS headersJson,
-  ukuran AS size, status`
+  ukuran AS size, status, catatan_baca AS readNote`
 
 const TRANSACTION_COLUMNS = `
   t.id, t.terjadi_pada AS occurredAt, t.jumlah AS amount, t.arah AS direction,
@@ -142,29 +153,34 @@ export const SQL = {
     ORDER BY diterima_pada DESC LIMIT ?`,
   getEmail: `SELECT ${EMAIL_COLUMNS} FROM email_mentah WHERE id = ?`,
   hasEmail: 'SELECT 1 AS ada FROM email_mentah WHERE message_id = ? LIMIT 1',
-  setEmailStatus: 'UPDATE email_mentah SET status = ? WHERE id = ?',
+  setEmailStatus: 'UPDATE email_mentah SET status = ?, catatan_baca = ? WHERE id = ?',
 
   addTransaction: `
     INSERT INTO transaksi
-      (terjadi_pada, jumlah, arah, merchant, akun, kategori_id, catatan, sumber, kunci_dedup, email_mentah_id, dibuat_pada)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (terjadi_pada, jumlah, arah, merchant, akun, kategori_id, catatan, sumber, kunci_dedup, email_mentah_id, status, dibuat_pada)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(kunci_dedup) DO NOTHING`,
   updateTransaction: `
     UPDATE transaksi
-    SET terjadi_pada = ?, jumlah = ?, arah = ?, merchant = ?, akun = ?, kategori_id = ?, catatan = ?
+    SET terjadi_pada = ?, jumlah = ?, arah = ?, merchant = ?, akun = ?, kategori_id = ?, catatan = ?, status = 'dikonfirmasi'
     WHERE id = ? AND dihapus_pada IS NULL`,
+  confirmTransaction: "UPDATE transaksi SET status = 'dikonfirmasi' WHERE id = ? AND dihapus_pada IS NULL",
   getTransaction: `SELECT ${TRANSACTION_COLUMNS} ${TRANSACTION_FROM} WHERE t.id = ? AND t.dihapus_pada IS NULL`,
   listTransactions: `
     SELECT ${TRANSACTION_COLUMNS} ${TRANSACTION_FROM}
-    WHERE t.terjadi_pada >= ? AND t.terjadi_pada < ? AND t.dihapus_pada IS NULL
+    WHERE t.terjadi_pada >= ? AND t.terjadi_pada < ? AND t.dihapus_pada IS NULL AND t.status = 'dikonfirmasi'
     ORDER BY t.terjadi_pada DESC, t.id DESC
     LIMIT ?`,
+  listUnconfirmed: `
+    SELECT ${TRANSACTION_COLUMNS} ${TRANSACTION_FROM}
+    WHERE t.status = 'perlu_ditinjau' AND t.dihapus_pada IS NULL
+    ORDER BY t.terjadi_pada DESC, t.id DESC`,
   deleteTransaction: 'UPDATE transaksi SET dihapus_pada = ? WHERE id = ? AND dihapus_pada IS NULL',
   restoreTransaction: 'UPDATE transaksi SET dihapus_pada = NULL WHERE id = ? AND dihapus_pada IS NOT NULL',
   summarize: `
     SELECT t.arah AS direction, k.nama AS category, SUM(t.jumlah) AS total, COUNT(*) AS count
     ${TRANSACTION_FROM}
-    WHERE t.terjadi_pada >= ? AND t.terjadi_pada < ? AND t.dihapus_pada IS NULL
+    WHERE t.terjadi_pada >= ? AND t.terjadi_pada < ? AND t.dihapus_pada IS NULL AND t.status = 'dikonfirmasi'
     GROUP BY t.arah, k.nama ORDER BY total DESC`,
 
   listCategories: 'SELECT id, nama AS name FROM kategori ORDER BY nama COLLATE NOCASE',
@@ -206,17 +222,18 @@ export function createStore(db: Db): Store {
       return result.changes === 1
     },
     listEmails: (limit = 50, status) => rows<StoredEmail>(SQL.listEmails, [status ?? null, status ?? null, limit]),
-    setEmailStatus: async (id, status) => (await db.run(SQL.setEmailStatus, [status, id])).changes === 1,
+    setEmailStatus: async (id, status, note = null) => (await db.run(SQL.setEmailStatus, [status, note, id])).changes === 1,
     getEmail: async (id) => (await rows<StoredEmail>(SQL.getEmail, [id]))[0] ?? null,
     hasEmail: async (messageId) => (await rows<{ ada: number }>(SQL.hasEmail, [messageId])).length > 0,
 
     async addTransaction(t, createdAt) {
       const result = await db.run(SQL.addTransaction, [
-        ...fieldValues(t), t.source, t.dedupKey ?? null, t.emailId ?? null, createdAt,
+        ...fieldValues(t), t.source, t.dedupKey ?? null, t.emailId ?? null, t.status ?? 'dikonfirmasi', createdAt,
       ])
       return result.changes === 1 ? result.lastId : null
     },
     updateTransaction: async (id, t) => (await db.run(SQL.updateTransaction, [...fieldValues(t), id])).changes === 1,
+    confirmTransaction: async (id) => (await db.run(SQL.confirmTransaction, [id])).changes === 1,
     getTransaction: async (id) => (await rows<Transaction>(SQL.getTransaction, [id]))[0] ?? null,
     // Di SQLite, LIMIT -1 berarti tanpa batas.
     listTransactions: (from, to, limit = -1) => rows<Transaction>(SQL.listTransactions, [from, to, limit]),
@@ -228,6 +245,7 @@ export function createStore(db: Db): Store {
       return result.changes === 1
     },
     summarize: (from, to) => rows<SummaryRow>(SQL.summarize, [from, to]),
+    listUnconfirmed: () => rows<Transaction>(SQL.listUnconfirmed, []),
 
     listCategories: () => rows<Category>(SQL.listCategories, []),
     addCategory: async (name) => (await db.run(SQL.addCategory, [name])).changes === 1,

@@ -1,5 +1,6 @@
 // Pintu masuk untuk Docker dan laptop. Untuk Cloudflare lihat worker.ts.
 import { serve } from '@hono/node-server'
+import { createAiReader, readPending } from './ai.js'
 import { createApp } from './app.js'
 import { openImap } from './imap.js'
 import { handleMcp } from './mcp.js'
@@ -37,6 +38,10 @@ const syncSinceDays = numberFrom(process.env.SYNC_SINCE_DAYS, 30, 1)
 // ia diam-diam menjadi 1 milidetik.
 const MAX_INTERVAL_MINUTES = 1440
 const syncIntervalMinutes = Math.min(numberFrom(process.env.SYNC_INTERVAL_MINUTES, 15, 0), MAX_INTERVAL_MINUTES)
+// Pembaca AI. Mati kecuali alamat dan nama model diisi. Kunci boleh kosong untuk Ollama di komputer sendiri.
+const aiBaseUrl = (process.env.AI_BASE_URL ?? '').trim()
+const aiModel = (process.env.AI_MODEL ?? '').trim()
+const aiApiKey = (process.env.AI_API_KEY ?? '').trim() || undefined
 // Nama host yang diterima. Tambah lewat ALLOWED_HOSTS kalau aplikasi dibuka dengan nama lain.
 const allowedHosts = [
   'localhost',
@@ -55,6 +60,7 @@ const sync =
         { sinceDays: syncSinceDays },
       )
     : undefined
+const ai = aiBaseUrl && aiModel ? createAiReader({ baseUrl: aiBaseUrl, apiKey: aiApiKey, model: aiModel }) : undefined
 const app = createApp(() => ({
   store,
   webhookSecret,
@@ -64,6 +70,7 @@ const app = createApp(() => ({
   mcpToken,
   mcp: (request) => handleMcp(store, request),
   sync,
+  ai,
 }))
 
 const server = serve({ fetch: app.fetch, port, hostname }, () => {
@@ -74,14 +81,21 @@ const server = serve({ fetch: app.fetch, port, hostname }, () => {
   if (!sync) console.log('GMAIL_USER atau GMAIL_APP_PASSWORD kosong: email tidak ditarik dari Gmail')
   else if (syncIntervalMinutes > 0) console.log(`Email ditarik dari ${imapHost} tiap ${syncIntervalMinutes} menit`)
   else console.log('SYNC_INTERVAL_MINUTES 0: email hanya ditarik lewat tombol di halaman Email masuk')
+  // Alamatnya ditampilkan supaya jelas ke mana isi email dikirim. Kuncinya tidak pernah ditampilkan.
+  if (ai) console.log(`Pembaca AI menyala: model ${aiModel} di ${aiBaseUrl}`)
+  else console.log('AI_BASE_URL atau AI_MODEL kosong: pembaca AI mati')
 })
 
 // Penarikan otomatis: sekali saat mulai, lalu tiap jeda. Kegagalannya dicatat penarik dan tampil di halaman.
 // unref supaya pewaktu ini tidak menahan aplikasi saat dimatikan.
 if (sync && syncIntervalMinutes > 0) {
-  // Penarik menangkap kegagalan menarik sendiri. Yang sampai ke sini hanya kegagalan menyimpan hasilnya,
-  // dan itu tidak boleh menjatuhkan aplikasi.
-  const pull = () => sync().catch((err) => console.error('Hasil penarikan otomatis tidak tersimpan:', err))
+  // Penarik dan pembaca menangkap kegagalan menghubungi server sendiri. Yang sampai ke sini hanya kegagalan
+  // menyimpan hasilnya, dan itu tidak boleh menjatuhkan aplikasi.
+  // Sesudah menarik, email baru langsung dibaca AI kalau AI dinyalakan. Hasilnya menunggu di layar Tinjau.
+  const pull = () =>
+    sync()
+      .then(() => (ai ? readPending(store, ai) : undefined))
+      .catch((err) => console.error('Penarikan atau pembacaan otomatis gagal:', err))
   void pull()
   setInterval(pull, syncIntervalMinutes * 60_000).unref()
 }

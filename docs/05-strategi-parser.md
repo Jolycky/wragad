@@ -247,6 +247,10 @@ Lapis 3 mengubah keputusan lama "tanpa LLM per email" menjadi "LLM hanya untuk e
 - **Isi email bank dikirim ke penyedia model.** Workers AI: data tetap di Cloudflare, tanpa kunci tambahan, modelnya lebih kecil. Claude API: lebih teliti, butuh kunci API dan biaya per pemakaian, isi email dikirim ke Anthropic.
 - **Biaya belum dihitung.** Volumenya kecil karena hanya email yang gagal, tetapi angkanya dicek dari halaman harga saat merencanakan, bukan dikira-kira.
 
+### Catatan 18 Desember 2026
+
+Pemilik memilih membuat lapis 3 lebih dulu, sebelum parser aturan, karena parser aturan menunggu contoh email darinya. Penyedia model bisa dipilih lewat `.env`, dengan Ollama di komputer sendiri sebagai pilihan yang tidak mengirim data ke luar. Rinciannya di [dokumen 15](15-spesifikasi-tinjau-ai.md).
+
 ### Akibat ke tahapan
 
 Input manual butuh tabel transaksi, jadi ia masuk fase 2 bersama parser pertama. Lapis 3 dikerjakan setelah empat parser bank jalan, supaya terlihat dulu berapa email yang benar-benar gagal.

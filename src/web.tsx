@@ -1,5 +1,6 @@
 import type { Child } from 'hono/jsx'
 import type { StoredEmail } from './store.js'
+import type { AiProblem } from './ai.js'
 import { MAX_BODY_BYTES } from './ingest.js'
 import type { SyncResult } from './sync.js'
 
@@ -173,6 +174,21 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .dua .sisi { flex-direction: row; }
 .dua .jumlah { margin-left: auto; order: 1; }
 
+/* Satu transaksi di antrean Tinjau: isinya di atas, tiga aksi di bawah. Tombol Benar satu-satunya yang
+   berwarna tinta di baris itu, karena itu langkah yang paling sering diambil. */
+/* Kelas sendiri, bukan .daftar: tautan di baris ini adalah aksi kecil, bukan seluruh baris yang bisa diklik. */
+.antrean { list-style: none; margin: 0; padding: 0; }
+.antrean li + li { border-top: 1px solid var(--garis); }
+.cek { display: grid; gap: 0.75rem; padding: 1rem; }
+.cek-isi { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 1rem; }
+.cek-isi .subjek { flex: 1 1 12rem; }
+.cek-isi .jumlah { order: 0; margin-left: 0; font-size: 1.125rem; }
+.cek-isi .pengirim, .cek-isi .asal { flex-basis: 100%; }
+.cek-isi .asal { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; }
+.cek .aksi { margin: 0; }
+.cek .aksi form { margin: 0; }
+.cek .aksi a { display: inline-flex; align-items: center; min-height: 44px; }
+
 /* Mulai 34rem subjek dan jam muat berdampingan. */
 @media (min-width: 34rem) {
   /* Dari lebar ini menu selalu muat, jadi tanda gesernya tidak diperlukan. */
@@ -227,6 +243,7 @@ function StatusBadge(props: { status: string }) {
 
 // Menu hanya memuat halaman yang sudah ada.
 const MENU = [
+  { key: 'tinjau', href: '/tinjau', label: 'Tinjau' },
   { key: 'email', href: '/', label: 'Email masuk' },
   { key: 'transaksi', href: '/transaksi', label: 'Transaksi' },
   { key: 'bulan', href: '/bulan', label: 'Bulan ini' },
@@ -314,6 +331,11 @@ const SYNC_FAILURES = {
   login: 'Gmail menolak login. Periksa GMAIL_USER dan GMAIL_APP_PASSWORD di berkas .env, lalu jalankan ulang aplikasi.',
   koneksi: 'Server email tidak bisa dihubungi. Periksa sambungan internet, lalu tarik lagi.',
   lain: 'Penyebabnya tercatat di log aplikasi. Periksa log itu, lalu tarik lagi.',
+}
+
+export const AI_PROBLEMS: Record<AiProblem, string> = {
+  koneksi: 'Model tidak bisa dihubungi. Periksa AI_BASE_URL di berkas .env, atau pastikan Ollama sedang jalan, lalu baca lagi.',
+  ditolak: 'Model menolak permintaan. Periksa AI_MODEL dan AI_API_KEY di berkas .env. Rinciannya tercatat di log aplikasi.',
 }
 
 export type SyncView = { enabled: boolean; last: SyncResult | null }
@@ -414,7 +436,9 @@ export function listPage(emails: StoredEmail[], sync: SyncView = { enabled: fals
   )
 }
 
-export function emailPage(e: StoredEmail) {
+// aiEnabled: tombol Baca dengan AI tampil. aiProblem: pembacaan terakhir dari halaman ini gagal menghubungi model.
+export function emailPage(e: StoredEmail, opts: { aiEnabled?: boolean; aiProblem?: AiProblem } = {}) {
+  const open = e.status !== 'terparse'
   const bodyDropped = e.text === null && e.html === null && (e.size ?? 0) > MAX_BODY_BYTES
   return (
     <Layout title={e.subject || '(tanpa subjek)'} current="email">
@@ -431,8 +455,33 @@ export function emailPage(e: StoredEmail) {
           <dd>{e.sender}</dd>
           <dt>Diterima</dt>
           <dd>{formatWib(e.receivedAt)}</dd>
+          {e.readNote && (
+            <>
+              <dt>Catatan baca</dt>
+              <dd>{e.readNote}</dd>
+            </>
+          )}
         </dl>
       </div>
+      {opts.aiProblem && (
+        <div class="kabar gagal" role="status">
+          <p>Email ini belum terbaca. {AI_PROBLEMS[opts.aiProblem]}</p>
+        </div>
+      )}
+      {open && (
+        <div class="aksi">
+          <a class="tombol" href={`/transaksi/baru?email=${e.id}`}>
+            Catat transaksi dari email ini
+          </a>
+          {opts.aiEnabled && (
+            <form method="post" action={`/email/${e.id}/baca`}>
+              <button class="tombol kedua" type="submit">
+                Baca dengan AI
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       <h2>Isi teks</h2>
       {bodyDropped ? (
