@@ -22,7 +22,7 @@ You need Docker.
 docker compose up --build
 ```
 
-Open `http://localhost:8787`. The page can only be opened from this computer, because the app has no login.
+Open `http://localhost:8787`. The first page is the Overview of the current month. The page can only be opened from this computer, because the app has no login.
 
 Data is stored in a Docker volume named `wragad-data` and stays even if the container is removed. `docker compose down -v` deletes that volume along with its data.
 
@@ -48,7 +48,7 @@ RAHASIA=$(grep '^WEBHOOK_SECRET=' .env | cut -d= -f2)
 curl -X POST http://localhost:8787/webhooks/email -H "Authorization: Bearer $RAHASIA" -H "Content-Type: application/json" -d '{"messageId":"uji-1","from":"pengirim@contoh.test","subject":"[UJI] Email pertama","text":"Isi uji"}'
 ```
 
-The response `{"status":"baru"}` means the email was stored and shows up on the list page. Sending the same command again gets the response `{"status":"ganda"}`.
+The response `{"status":"baru"}` means the email was stored and shows up on the Inbox page (`/inbox`, under More on a phone). Sending the same command again gets the response `{"status":"ganda"}`.
 
 The app only responds when opened through `localhost` or `127.0.0.1`. If you open it with another name, add that name to `ALLOWED_HOSTS`.
 

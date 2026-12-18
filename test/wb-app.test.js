@@ -39,7 +39,7 @@ test('WB-30 /sehat answers "hidup"', async () => {
 })
 
 test('WB-31 an empty list shows the empty state', async () => {
-  const html = await (await setup().get('/')).text()
+  const html = await (await setup().get('/inbox')).text()
   assert.match(html, /<div class="kosong"><h2>No emails have arrived yet<\/h2>/)
   assert.match(html, /<a class="tombol" href="\/sources">\s*Set up recognized senders\s*<\/a>/)
   assert.equal(html.match(/class="tombol"/g).length, 1, 'one primary button')
@@ -52,7 +52,7 @@ test('WB-31 an empty list shows the empty state', async () => {
 test('WB-32 the list shows subject, sender, and time in WIB', async () => {
   const { store, get } = setup()
   store.rows.push(row())
-  const html = await (await get('/')).text()
+  const html = await (await get('/inbox')).text()
   assert.match(html, /Subjek uji/)
   assert.match(html, /bank@contoh\.test/)
   // 17.30 UTC tanggal 1 adalah 00.30 WIB tanggal 2.
@@ -64,7 +64,7 @@ test('WB-32 the list shows subject, sender, and time in WIB', async () => {
 test('WB-33 an email without a subject gets a label', async () => {
   const { store, get } = setup()
   store.rows.push(row({ subject: null }))
-  assert.match(await (await get('/')).text(), /\(no subject\)/)
+  assert.match(await (await get('/inbox')).text(), /\(no subject\)/)
   assert.match(await (await get('/email/1')).text(), /\(no subject\)/)
 })
 
@@ -93,7 +93,7 @@ test('WB-36 outside content is shown as text, not tags', async () => {
     text: '</pre><script>alert(2)</script>',
     html: '<svg onload=alert(3)>',
   }))
-  for (const path of ['/', '/email/1']) {
+  for (const path of ['/inbox', '/email/1']) {
     const html = await (await get(path)).text()
     assert.doesNotMatch(html, /<script>alert|<img src=x|<svg onload/, path)
     assert.match(html, /&lt;script&gt;alert\(1\)/, path)
@@ -165,11 +165,11 @@ test('WB-45 the webhook accepts only POST', async () => {
 test('WB-50 host names outside the list are rejected on every route', async () => {
   const { app } = setup()
   for (const host of ['jahat.example', 'localhost.jahat.example', '127.0.0.1']) {
-    for (const path of ['/', '/sehat', '/email/1']) {
+    for (const path of ['/inbox', '/sehat', '/email/1']) {
       assert.equal((await app.request(`http://${host}${path}`)).status, 403, host + path)
     }
   }
-  assert.equal((await app.request('http://localhost:8787/')).status, 200)
+  assert.equal((await app.request('http://localhost:8787/inbox')).status, 200)
 })
 
 test('WB-51 without a host list (Cloudflare), host names are not checked', async () => {
@@ -179,18 +179,18 @@ test('WB-51 without a host list (Cloudflare), host names are not checked', async
 
 test('WB-52 security headers are set on normal pages and on the 404', async () => {
   const { get } = setup()
-  for (const res of [await get('/'), await get('/tidak-ada')]) {
+  for (const res of [await get('/inbox'), await get('/tidak-ada')]) {
     assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
     assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/)
     assert.equal(res.headers.get('x-frame-options'), 'DENY')
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
     assert.equal(res.headers.get('referrer-policy'), 'no-referrer')
   }
-  assert.equal((await get('/')).headers.get('access-control-allow-origin'), null)
+  assert.equal((await get('/inbox')).headers.get('access-control-allow-origin'), null)
 })
 
 test('WB-60 database error: production hides the details', async () => {
-  const res = await setup({ store: brokenStore() }).get('/')
+  const res = await setup({ store: brokenStore() }).get('/inbox')
   assert.equal(res.status, 500)
   const html = await res.text()
   assert.match(html, /The page could not load/)
@@ -198,7 +198,7 @@ test('WB-60 database error: production hides the details', async () => {
 })
 
 test('WB-61 database error: development shows the details', async () => {
-  const res = await setup({ store: brokenStore(), showErrorDetail: true }).get('/')
+  const res = await setup({ store: brokenStore(), showErrorDetail: true }).get('/inbox')
   assert.equal(res.status, 500)
   assert.match(await res.text(), /no such table/)
 })
@@ -245,7 +245,7 @@ test('WB-72 requests are counted per status, including 403 and 500, except /metr
   assert.match(text, /wragad_http_requests_total\{status="403"\} 1\n/)
 
   const broken = createMetrics()
-  await setup({ metrics: broken, store: brokenStore() }).get('/')
+  await setup({ metrics: broken, store: brokenStore() }).get('/inbox')
   assert.match(broken.render(), /wragad_http_requests_total\{status="500"\} 1\n/)
 })
 
@@ -267,25 +267,50 @@ test('WB-74 /metrics is rejected for unknown host names', async () => {
 
 // Tampilan dasar. Nomor syarat (TP-xx) merujuk ke docs/10-spesifikasi-tampilan.md.
 
-test('WB-80 frame: Wragad name, six-page menu, skip link, landmarks, draft note in the footer (TP-01..05)', async () => {
-  const html = await (await setup().get('/')).text()
+// Isi tiap tautan di sebuah menu, tanpa ikon dan tag: [alamat, label, sedang dibuka?].
+const menuLinks = (html, cls) =>
+  [...html.match(new RegExp(`<nav class="${cls}"[^>]*>.*?</nav>`, 's'))[0].matchAll(/<a href="([^"]+)"([^>]*)>(.*?)<\/a>/gs)].map(
+    (m) => [m[1], m[3].replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, '').trim(), m[2].includes('aria-current="page"')],
+  )
+
+test('WB-80 frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer (TP-01..05, LN-12, LN-21, LN-25)', async () => {
+  const html = await (await setup().get('/inbox')).text()
   assert.match(html, /<p class="situs">Wragad<\/p>/)
-  const nav = html.match(/<nav[^>]*>.*?<\/nav>/s)[0]
-  const links = [...nav.matchAll(/<a href="([^"]+)"[^>]*>\s*([^<]+?)\s*<\/a>/g)].map((m) => [m[1], m[2]])
-  assert.deepEqual(links, [
-    ['/review', 'Review'],
-    ['/', 'Inbox'],
-    ['/transactions', 'Transactions'],
-    ['/overview', 'Overview'],
-    ['/sources', 'Sources'],
-    ['/settings', 'Settings'],
+  assert.deepEqual(menuLinks(html, 'menu'), [
+    ['/', 'Overview', false],
+    ['/transactions', 'Transactions', false],
+    ['/review', 'Review', false],
+    ['/inbox', 'Inbox', true],
+    ['/sources', 'Sources', false],
+    ['/settings', 'Settings', false],
   ])
+  // Di tab bawah, Inbox ada di dalam More, jadi More yang ditandai sedang dibuka.
+  assert.deepEqual(menuLinks(html, 'tab'), [
+    ['/', 'Overview', false],
+    ['/transactions', 'Transactions', false],
+    ['/transactions/new', 'Add', false],
+    ['/review', 'Review', false],
+    ['/more', 'More', true],
+  ])
+  assert.match(html, /viewport-fit=cover/)
   assert.match(html, /<html lang="en">/)
   assert.equal(html.match(/<h1/g).length, 1)
   for (const tag of ['<header', '<nav', '<main id="isi"', '<footer']) assert.ok(html.includes(tag), tag)
   const firstFocusable = html.slice(html.indexOf('<body')).match(/<(a|button|input|select|textarea|summary)\b[^>]*>/)[0]
   assert.match(firstFocusable, /^<a [^>]*href="#isi"/, 'the skip link is the first focusable element')
   assert.ok(html.indexOf('still a draft') > html.indexOf('</main>'), 'draft note in the page footer')
+})
+
+test('WB-87 More lists the pages that do not fit in the tab bar, and More stays marked on them (LN-03, LN-25)', async () => {
+  const { get } = setup()
+  const more = await (await get('/more')).text()
+  assert.match(more, /<h1>More<\/h1>/)
+  const rows = [...more.matchAll(/<a href="([^"]+)"><span><span class="subjek">([^<]+)<\/span><span class="pengirim">[^<]+<\/span>/g)]
+  assert.deepEqual(rows.map((m) => [m[1], m[2]]), [['/inbox', 'Inbox'], ['/sources', 'Sources'], ['/settings', 'Settings']])
+  for (const path of ['/more', '/inbox', '/sources', '/sources/new', '/settings']) {
+    const tab = menuLinks(await (await get(path)).text(), 'tab')
+    assert.deepEqual(tab.filter((t) => t[2]).map((t) => t[0]), ['/more'], path)
+  }
 })
 
 test('WB-81 the list is grouped by WIB day (TP-10, TP-11)', async () => {
@@ -295,7 +320,7 @@ test('WB-81 the list is grouped by WIB day (TP-10, TP-11)', async () => {
     row({ id: 2, messageId: 'b', subject: 'Email B', receivedAt: '2026-01-01T16:59:00.000Z' }),
     row({ id: 3, messageId: 'c', subject: 'Email C', receivedAt: '2026-01-01T17:30:00.000Z' }),
   )
-  const html = await (await get('/')).text()
+  const html = await (await get('/inbox')).text()
   const days = [...html.matchAll(/<h2 class="hari">([^<]+)<\/h2>/g)].map((m) => m[1])
   assert.deepEqual(days, ['Friday, 2 Jan 2026', 'Thursday, 1 Jan 2026'])
   const [friday, thursday] = html.split('<h2 class="hari">').slice(1)
@@ -306,7 +331,7 @@ test('WB-81 the list is grouped by WIB day (TP-10, TP-11)', async () => {
 test('WB-82 rows hold subject, sender, time, and a human status, with a summary above (TP-12, TP-13, TP-16)', async () => {
   const { store, get } = setup()
   store.rows.push(row())
-  const html = await (await get('/')).text()
+  const html = await (await get('/inbox')).text()
   assert.match(html, /<span class="subjek">Subjek uji<\/span>/)
   assert.match(html, /<span class="pengirim">bank@contoh\.test<\/span>/)
   assert.match(html, /<span class="jam">00:30 WIB<\/span>/)
@@ -322,7 +347,7 @@ test('WB-83 only the gagal status uses the accent, unknown statuses are shown as
     row({ id: 2, messageId: 'b', status: 'terparse' }),
     row({ id: 3, messageId: 'c', status: 'status-asing' }),
   )
-  const html = await (await get('/')).text()
+  const html = await (await get('/inbox')).text()
   assert.match(html, /<span class="lencana tindakan">Couldn(&#39;|')t read<\/span>/)
   assert.match(html, /<span class="lencana">Read<\/span>/)
   assert.match(html, /<span class="lencana">status-asing<\/span>/)
@@ -345,7 +370,7 @@ test('WB-84 detail: what people read is on top, technical details are folded (TP
 })
 
 test('WB-85 the 500 page has a "Needs action" badge, the 404 page does not (TP-30)', async () => {
-  const broken = await (await setup({ store: brokenStore() }).get('/')).text()
+  const broken = await (await setup({ store: brokenStore() }).get('/inbox')).text()
   assert.match(broken, /<span class="lencana tindakan">Needs action<\/span>/)
   for (const path of ['/tidak-ada', '/email/999']) {
     assert.doesNotMatch(await (await setup().get(path)).text(), /Needs action/, path)
@@ -355,7 +380,7 @@ test('WB-85 the 500 page has a "Needs action" badge, the 404 page does not (TP-3
 test('WB-86 pages load no outside scripts, images, fonts, or stylesheets (TP-40)', async () => {
   const { store, get } = setup()
   store.rows.push(row())
-  for (const path of ['/', '/email/1', '/tidak-ada']) {
+  for (const path of ['/inbox', '/email/1', '/tidak-ada']) {
     const html = await (await get(path)).text()
     assert.doesNotMatch(html, /<script|<img|<link|<iframe|<object|<embed/i, path)
     assert.doesNotMatch(html, /url\(|@import|@font-face/i, path)

@@ -218,6 +218,10 @@ Terms that come up in this project, explained with examples from the project its
 
 ## Interface design
 
+**Tab bar.** A row of tabs fixed to the bottom of a phone screen, each with an icon and a label. In Wragad it replaces the side menu below 60rem and holds Overview, Transactions, Add, Review, and More.
+
+**Side menu.** The menu on the left of wide screens. In Wragad it is 15rem wide and stays in place while the page scrolls.
+
 **Specification, spec-driven work.** Writing down first what has to be true, as numbered requirements that each have a way to check them, and only then writing the code. Example in this project: `10-spesifikasi-tampilan.md`, where every requirement points to a test or a browser check that proves it.
 
 **Design token.** A named design value that is reused, for example `--aksen` for the accent color. Changing one token changes every place that uses it. The list is in `DESIGN.md`.

@@ -1,7 +1,7 @@
 import { formatRupiah } from './money.js'
 import type { Category, SummaryRow, Transaction } from './store.js'
 import type { FormErrors, FormValues } from './transaksi-form.js'
-import { formatMonth, shiftMonth, wibParts } from './waktu.js'
+import { formatMonth, isMonth, shiftMonth, wibParts } from './waktu.js'
 import { count, EmptyState, formatDay, formatTime, Layout } from './web.js'
 
 // Arah uang dibawa oleh tanda dan teks. Warna tidak dipakai, supaya tetap terbaca tanpa warna.
@@ -16,12 +16,27 @@ export function Amount(props: { t: Pick<Transaction, 'amount' | 'direction'> }) 
   )
 }
 
-function MonthLinks(props: { base: string; month: string }) {
+// Pindah ke bulan sebelum dan sesudahnya. Hanya bulan yang sah dan sudah datang yang ditawarkan.
+function PeriodNav(props: { base: string; month: string }) {
+  const prev = shiftMonth(props.month, -1)
+  const next = shiftMonth(props.month, 1)
+  const thisMonth = wibParts(new Date().toISOString()).month
   return (
-    <p class="aksi">
-      <a href={`${props.base}?month=${shiftMonth(props.month, -1)}`}>{formatMonth(shiftMonth(props.month, -1))}</a>
-      <a href={`${props.base}?month=${shiftMonth(props.month, 1)}`}>{formatMonth(shiftMonth(props.month, 1))}</a>
-    </p>
+    <nav class="periode" aria-label="Month">
+      {isMonth(prev) && prev <= thisMonth && (
+        <a href={`${props.base}?month=${prev}`}>
+          <span aria-hidden="true">‹&nbsp;</span>
+          {formatMonth(prev)}
+        </a>
+      )}
+      <strong aria-current="page">{formatMonth(props.month)}</strong>
+      {props.month < thisMonth && (
+        <a href={`${props.base}?month=${next}`}>
+          {formatMonth(next)}
+          <span aria-hidden="true">&nbsp;›</span>
+        </a>
+      )}
+    </nav>
   )
 }
 
@@ -85,7 +100,8 @@ export function transactionsPage(props: { month: string; transactions: Transacti
   const { month, transactions } = props
   return (
     <Layout title={`Transactions in ${formatMonth(month)}`} current="transactions">
-      <h1>Transactions in {formatMonth(month)}</h1>
+      <h1>Transactions</h1>
+      <PeriodNav base="/transactions" month={month} />
       {transactions.length > 0 && (
         <>
           <p class="ringkas">{count(transactions.length, 'transaction')} recorded.</p>
@@ -118,8 +134,7 @@ export function transactionsPage(props: { month: string; transactions: Transacti
           </ul>
         </section>
       ))}
-      <h2>Other months</h2>
-      <MonthLinks base="/transactions" month={month} />
+
     </Layout>
   )
 }
@@ -319,10 +334,10 @@ export function monthPage(props: {
   const outgoing = summary.filter((r) => r.direction === 'keluar')
   const out = sum('keluar')
   const net = sum('masuk') - out
-  const heading = `Overview for ${formatMonth(month)}`
   return (
-    <Layout title={heading} current="overview">
-      <h1>{heading}</h1>
+    <Layout title={`Overview for ${formatMonth(month)}`} current="overview">
+      <h1>Overview</h1>
+      <PeriodNav base="/" month={month} />
       {props.owner && <p class="ringkas">Financial records for {props.owner}.</p>}
       {(props.waiting ?? 0) > 0 && (
         <div class="kabar" role="status">
@@ -363,7 +378,7 @@ export function monthPage(props: {
         <div class="dua">
           <section class="kartu">
             <header class="kartu-kepala">
-              <h2>Expenses by category</h2>
+              <h2>Spending by category</h2>
             </header>
             <div class="isi">
               {outgoing.length === 0 ? (
@@ -404,8 +419,7 @@ export function monthPage(props: {
           </section>
         </div>
       )}
-      <h2>Other months</h2>
-      <MonthLinks base="/overview" month={month} />
+
     </Layout>
   )
 }

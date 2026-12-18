@@ -218,9 +218,9 @@ test('WB-151 display name: saved, shown on the overview, can be cleared again, t
   const { get, post } = setup()
   assert.equal((await post('/settings/name', { nama: ' [UJI] Pemilik ' })).headers.get('location'), '/settings?saved')
   assert.match(await (await get('/settings')).text(), /value="\[UJI\] Pemilik"/)
-  assert.match(await (await get('/overview?month=2026-01')).text(), /<p class="ringkas">Financial records for \[UJI\] Pemilik\.<\/p>/)
+  assert.match(await (await get('/?month=2026-01')).text(), /<p class="ringkas">Financial records for \[UJI\] Pemilik\.<\/p>/)
   await post('/settings/name', { nama: '' })
-  assert.doesNotMatch(await (await get('/overview?month=2026-01')).text(), /Financial records for/)
+  assert.doesNotMatch(await (await get('/?month=2026-01')).text(), /Financial records for/)
   assert.equal((await post('/settings/name', { nama: 'n'.repeat(61) })).status, 400)
 })
 
@@ -249,7 +249,7 @@ test('WB-153 Sources and Settings form input is shown as text, not tags', async 
   assert.equal((await post('/sources', pform({ nama: '<script>alert(1)</script>', kata_tolak: '<b>x</b>' }))).status, 303)
   assert.equal((await post('/settings/name', { nama: '<img src=x onerror=alert(1)>' })).status, 303)
   assert.equal((await post('/settings/categories', { nama: '<i>k</i>' })).status, 303)
-  for (const path of ['/sources', '/settings', '/overview']) {
+  for (const path of ['/sources', '/settings', '/']) {
     assert.doesNotMatch(await (await get(path)).text(), /<script>alert|<img src=x|<b>x<\/b>|<i>k<\/i>/, path)
   }
 })

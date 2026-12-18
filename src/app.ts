@@ -12,7 +12,7 @@ import { reviewRoutes } from './routes-tinjau.js'
 import { transactionRoutes } from './routes-transaksi.js'
 import type { Store } from './store.js'
 import { readLastSync, type SyncResult } from './sync.js'
-import { emailPage, listPage, messagePage } from './web.js'
+import { emailPage, listPage, messagePage, render } from './web.js'
 
 // Yang dibutuhkan rute dari luar. Diisi oleh pintu masuk (node.ts atau worker.ts),
 // jadi rute tidak tahu ia jalan di Docker atau di Cloudflare.
@@ -99,11 +99,11 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     return metrics ? c.text(metrics.render()) : c.notFound()
   })
 
-  app.get('/', async (c) => {
+  app.get('/inbox', async (c) => {
     const { store, sync } = deps(c.env)
     // Tanpa penarik (misalnya di Cloudflare) kabarnya tidak tampil, jadi tidak perlu dibaca.
     const last = sync ? await readLastSync(store) : null
-    return c.html(listPage(await store.listEmails(), { enabled: sync !== undefined, last }))
+    return render(c, deps(c.env).store, listPage(await store.listEmails(), { enabled: sync !== undefined, last }))
   })
 
   // Tombol "Tarik email sekarang". Hasilnya disimpan penarik, lalu halaman daftar menampilkannya.
@@ -111,14 +111,14 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     const { sync } = deps(c.env)
     if (!sync) return c.notFound()
     await sync()
-    return c.redirect('/', 303)
+    return c.redirect('/inbox', 303)
   })
 
   app.get('/email/:id', async (c) => {
     const id = Number(c.req.param('id'))
     const email = Number.isInteger(id) && id > 0 ? await deps(c.env).store.getEmail(id) : null
     if (!email) {
-      return c.html(
+      return render(c, deps(c.env).store,
         messagePage(
           'Email not found',
           `There is no email with ID "${c.req.param('id')}".`,
@@ -128,7 +128,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
       )
     }
     const problem = c.req.query('ai')
-    return c.html(
+    return render(c, deps(c.env).store,
       emailPage(email, {
         aiEnabled: deps(c.env).ai !== undefined,
         aiProblem: problem === 'koneksi' || problem === 'ditolak' ? problem : undefined,
@@ -180,7 +180,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   })
 
   app.notFound((c) =>
-    c.html(
+    render(c, null,
       messagePage(
         'Page not found',
         `There is no page at ${new URL(c.req.url).pathname}.`,
@@ -193,7 +193,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   app.onError((err, c) => {
     // Penolakan yang disengaja (formulir dari situs lain, badan terlalu besar) bukan kerusakan.
     if (err instanceof HTTPException && err.status < 500) {
-      return c.html(
+      return render(c, null,
         messagePage(
           'Request rejected',
           'This form was not sent from a Wragad page, or its content is too large.',
@@ -209,7 +209,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     const what = deps(c.env).showErrorDetail
       ? `The database did not respond as expected: ${err.message}`
       : 'The app could not fetch data. The details are in the app log.'
-    return c.html(
+    return render(c, null,
       messagePage(
         'The page could not load',
         what,

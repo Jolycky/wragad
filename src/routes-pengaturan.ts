@@ -4,7 +4,7 @@ import type { Deps } from './app.js'
 import { addMissingDefaults, loadProviders, readProviderForm } from './providers.js'
 import { MAX_FORM_BYTES } from './routes-transaksi.js'
 import type { Provider } from './store.js'
-import { messagePage } from './web.js'
+import { messagePage, render } from './web.js'
 import { providerFormPage, type SettingsErrors, settingsPage, sourcesPage } from './web-pengaturan.js'
 
 const MAX_NAME = 60
@@ -23,7 +23,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   }
   const noticeOf = (c: Context) => Object.keys(NOTICES).find((key) => c.req.query(key) !== undefined)
   const notFound = (c: Context, what: string) =>
-    c.html(
+    render(c, deps(c.env).store,
       messagePage(`${what} not found`, `There is no ${what.toLowerCase()} with ID "${c.req.param('id')}".`, 'The link may have a typo.'),
       404,
     )
@@ -41,7 +41,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   app.get('/sources', async (c) => {
     const { store } = deps(c.env)
     const notice = noticeOf(c)
-    return c.html(
+    return render(c, deps(c.env).store,
       sourcesPage({
         providers: await loadProviders(store),
         stats: await store.emailStats(),
@@ -51,14 +51,14 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   })
 
   app.get('/sources/new', (c) =>
-    c.html(providerFormPage({ values: { nama: '', domain: '', kata_terima: '', kata_tolak: '', aktif: 'ya' }, errors: {} })),
+    render(c, deps(c.env).store, providerFormPage({ values: { nama: '', domain: '', kata_terima: '', kata_tolak: '', aktif: 'ya' }, errors: {} })),
   )
 
   app.post('/sources', async (c) => {
     const form = readProviderForm(await c.req.parseBody())
-    if (!form.fields) return c.html(providerFormPage({ values: form.values, errors: form.errors }), 400)
+    if (!form.fields) return render(c, deps(c.env).store, providerFormPage({ values: form.values, errors: form.errors }), 400)
     if (!(await deps(c.env).store.addProvider(form.fields))) {
-      return c.html(providerFormPage({ values: form.values, errors: { domain: DOMAIN_TAKEN } }), 400)
+      return render(c, deps(c.env).store, providerFormPage({ values: form.values, errors: { domain: DOMAIN_TAKEN } }), 400)
     }
     return c.redirect('/sources?saved', 303)
   })
@@ -72,7 +72,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     const id = idOf(c)
     const provider = id ? await deps(c.env).store.getProvider(id) : null
     if (!id || !provider) return notFound(c, 'Provider')
-    return c.html(providerFormPage({ id, values: valuesOf(provider), errors: {} }))
+    return render(c, deps(c.env).store, providerFormPage({ id, values: valuesOf(provider), errors: {} }))
   })
 
   app.post('/sources/:id', async (c) => {
@@ -80,9 +80,9 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     const id = idOf(c)
     if (!id || !(await store.getProvider(id))) return notFound(c, 'Provider')
     const form = readProviderForm(await c.req.parseBody())
-    if (!form.fields) return c.html(providerFormPage({ id, values: form.values, errors: form.errors }), 400)
+    if (!form.fields) return render(c, deps(c.env).store, providerFormPage({ id, values: form.values, errors: form.errors }), 400)
     if (!(await store.updateProvider(id, form.fields))) {
-      return c.html(providerFormPage({ id, values: form.values, errors: { domain: DOMAIN_TAKEN } }), 400)
+      return render(c, deps(c.env).store, providerFormPage({ id, values: form.values, errors: { domain: DOMAIN_TAKEN } }), 400)
     }
     return c.redirect('/sources?saved', 303)
   })
@@ -101,12 +101,12 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   const nameError = (name: string) =>
     !name ? 'Fill in the name.' : name.length > MAX_NAME ? `Use at most ${MAX_NAME} characters.` : null
 
-  app.get('/settings', async (c) => c.html(await settings(c)))
+  app.get('/settings', async (c) => render(c, deps(c.env).store, await settings(c)))
 
   app.post('/settings/name', async (c) => {
     const name = text((await c.req.parseBody()).nama)
     if (name.length > MAX_NAME) {
-      return c.html(await settings(c, { owner: name, errors: { nama: `Use at most ${MAX_NAME} characters.` } }), 400)
+      return render(c, deps(c.env).store, await settings(c, { owner: name, errors: { nama: `Use at most ${MAX_NAME} characters.` } }), 400)
     }
     await deps(c.env).store.setSetting('nama', name)
     return c.redirect('/settings?saved', 303)
@@ -119,7 +119,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     // Huruf besar dan kecil dianggap sama, supaya "Makan" dan "makan" tidak menjadi dua kategori.
     const twin = (await store.listCategories()).some((k) => k.name.toLowerCase() === name.toLowerCase())
     const error = nameError(name) ?? (twin ? TAKEN : (await store.addCategory(name)) ? null : TAKEN)
-    if (error) return c.html(await settings(c, { newCategory: name, errors: { kategori: error } }), 400)
+    if (error) return render(c, deps(c.env).store, await settings(c, { newCategory: name, errors: { kategori: error } }), 400)
     return c.redirect('/settings?saved', 303)
   })
 
@@ -132,7 +132,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     const TAKEN = 'Another category already uses that name.'
     const twin = categories.some((k) => k.id !== id && k.name.toLowerCase() === name.toLowerCase())
     const error = nameError(name) ?? (twin ? TAKEN : (await store.renameCategory(id, name)) ? null : TAKEN)
-    if (error) return c.html(await settings(c, { errors: { ganti: { id, message: error, value: name } } }), 400)
+    if (error) return render(c, deps(c.env).store, await settings(c, { errors: { ganti: { id, message: error, value: name } } }), 400)
     return c.redirect('/settings?saved', 303)
   })
 }

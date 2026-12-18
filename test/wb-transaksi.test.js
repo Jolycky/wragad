@@ -173,13 +173,20 @@ test('WB-104 storage: categories are unique and sorted, the summary totals by di
 
 test('WB-110 an empty Transactions screen names its month and the next step', async () => {
   const html = await (await setup().get('/transactions?month=2026-01')).text()
-  assert.match(html, /<h1>Transactions in January 2026<\/h1>/)
+  assert.match(html, /<h1>Transactions<\/h1>\s*<nav class="periode" aria-label="Month">.*?<strong aria-current="page">January 2026<\/strong>/s)
   assert.match(html, /<div class="kosong"><h2>No transactions in January 2026 yet<\/h2><p>What you record will line up here by day/)
   assert.equal((html.match(/<a class="tombol" href="\/transactions\/new">/g) ?? []).length, 1, 'one Add transaction button')
   assert.match(html, /<div class="kosong">(?:(?!<\/div>).)*<a class="tombol" href="\/transactions\/new">/s, 'the button sits inside the empty block')
   assert.doesNotMatch(html, /transactions? recorded\./)
-  assert.match(html, /href="\/transactions\?month=2025-12">December 2025<\/a>/)
-  assert.match(html, /href="\/transactions\?month=2026-02">February 2026<\/a>/)
+  // Bulan sebelum dan sesudahnya. Bulan yang belum datang tidak ditawarkan (LN-30).
+  assert.match(html, /href="\/transactions\?month=2025-12"><span aria-hidden="true">‹(?:&nbsp;|\u00a0)<\/span>December 2025<\/a>/)
+  assert.match(html, /href="\/transactions\?month=2026-02">February 2026<span aria-hidden="true">(?:&nbsp;|\u00a0)›<\/span><\/a>/)
+  const now = await (await setup().get(`/transactions?month=${wibParts(new Date().toISOString()).month}`)).text()
+  // Bulan dibaca sesudah jawaban datang, supaya uji tidak gagal kalau pergantian bulan jatuh di tengahnya.
+  const thisMonth = wibParts(new Date().toISOString()).month
+  assert.doesNotMatch(now, new RegExp(`month=${shiftMonth(thisMonth, 1)}`), 'no link to a month that has not come yet')
+  const first = await (await setup().get('/transactions?month=2000-01')).text()
+  assert.doesNotMatch(first, /month=1999-12/, 'no link before the earliest valid month')
 })
 
 test('WB-111 an invalid month is replaced by the current month, not an error', async () => {
@@ -187,7 +194,7 @@ test('WB-111 an invalid month is replaced by the current month, not an error', a
   const res = await setup().get('/transactions?month=2026-99')
   const after = formatMonth(wibParts(new Date().toISOString()).month)
   assert.equal(res.status, 200)
-  assert.match(await res.text(), new RegExp(`<h1>Transactions in (${before}|${after})</h1>`))
+  assert.match(await res.text(), new RegExp(`<strong aria-current="page">(${before}|${after})</strong>`))
 })
 
 test('WB-112 an empty form holds today, direction out, and no category choice if there are no categories', async () => {
@@ -314,12 +321,33 @@ test('WB-121 a form body over the limit gets a 413', async () => {
 })
 
 test('WB-122 empty Overview screen: zero totals, then a block that says why and the next step', async () => {
-  const html = await (await setup().get('/overview?month=2026-01')).text()
-  assert.match(html, /<h1>Overview for January 2026<\/h1>/)
+  const html = await (await setup().get('/?month=2026-01')).text()
+  assert.match(html, /<title>Overview for January 2026 · Wragad<\/title>.*<h1>Overview<\/h1>/s)
   assert.deepEqual(numbers(html), [['Expenses', 'Rp0'], ['Income', 'Rp0'], ['Net', 'Rp0']])
   assert.match(html, /<div class="kosong"><h2>No transactions in January 2026 yet<\/h2><p>The three numbers above are still zero\./)
   assert.match(html, /<a class="tombol" href="\/transactions\/new">/)
   assert.doesNotMatch(html, /<table/)
+})
+
+test('WB-126 the Overview is the home page: the old address redirects with its month, and the page steps by month (LN-01, LN-30)', async () => {
+  const { get } = setup()
+  for (const [from, to] of [['/overview?month=2026-01', '/?month=2026-01'], ['/overview', '/']]) {
+    const res = await get(from)
+    assert.deepEqual([res.status, res.headers.get('location')], [301, to])
+  }
+  const html = await (await get('/?month=2026-01')).text()
+  assert.match(html, /<nav class="menu"[^>]*>.*?<a href="\/" aria-current="page">/s)
+  assert.match(html, /<nav class="periode" aria-label="Month"><a href="\/\?month=2025-12">/)
+  assert.match(html, /<strong aria-current="page">January 2026<\/strong><a href="\/\?month=2026-02">/)
+  assert.match(html, /<h2>Spending by category<\/h2>|No transactions in January 2026 yet/)
+  const now = await (await get('/')).text()
+  const thisMonth = wibParts(new Date().toISOString()).month
+  assert.doesNotMatch(now, new RegExp(`/\\?month=${shiftMonth(thisMonth, 1)}`), 'no next-month link on the current month')
+  // Di tab bawah, halaman utama ditandai sedang dibuka.
+  for (const [path, tab] of [['/', '/'], ['/transactions', '/transactions'], ['/review', '/review']]) {
+    const bar = (await (await get(path)).text()).match(/<nav class="tab"[^>]*>.*?<\/nav>/s)[0]
+    assert.deepEqual([...bar.matchAll(/<a href="([^"]+)" aria-current="page"/g)].map((m) => m[1]), [tab], path)
+  }
 })
 
 test('WB-123 the Overview screen totals expenses and income, then breaks expenses down by category', async () => {
@@ -330,7 +358,7 @@ test('WB-123 the Overview screen totals expenses and income, then breaks expense
   await post('/transactions', form({ jumlah: '7000' }))
   await post('/transactions', form({ jumlah: '90000', arah: 'masuk' }))
   await post('/transactions', form({ jumlah: '1', tanggal: '2026-02-01' }))
-  const html = await (await get('/overview?month=2026-01')).text()
+  const html = await (await get('/?month=2026-01')).text()
   assert.deepEqual(numbers(html), [['Expenses', 'Rp22.000'], ['Income', 'Rp90.000'], ['Net', 'Plus +Rp68.000']])
   assert.match(html, /<div class="angka utama"><dt>Expenses<\/dt>/, 'expenses are the main number')
   const rows = [...html.matchAll(/<li><span class="rinci-atas"><span class="subjek">([^<]+)<\/span><span class="jumlah">([^<]+)<\/span><\/span><span class="batang" aria-hidden="true"><span style="width: (\d+)%"><\/span><\/span><span class="pengirim">(\d+) transactions?, (\d+)% of expenses<\/span><\/li>/g)].map((m) => m.slice(1))
@@ -342,7 +370,7 @@ test('WB-123 the Overview screen totals expenses and income, then breaks expense
 test('WB-125 the overview shows only the five latest transactions, and a day with no expenses still has a total', async () => {
   const { post, get } = setup()
   for (let day = 1; day <= 6; day++) await post('/transactions', form({ tanggal: `2026-01-0${day}`, merchant: `[UJI] Hari ${day}` }))
-  const month = await (await get('/overview?month=2026-01')).text()
+  const month = await (await get('/?month=2026-01')).text()
   const shown = [...month.matchAll(/<span class="subjek">\[UJI\] Hari (\d)<\/span>/g)].map((m) => m[1])
   assert.deepEqual(shown, ['6', '5', '4', '3', '2'], 'the five newest, the oldest is left out')
 
@@ -354,7 +382,7 @@ test('WB-125 the overview shows only the five latest transactions, and a day wit
 test('WB-124 a month with only income shows no empty table', async () => {
   const { post, get } = setup()
   await post('/transactions', form({ arah: 'masuk' }))
-  const html = await (await get('/overview?month=2026-01')).text()
+  const html = await (await get('/?month=2026-01')).text()
   assert.match(html, /No expenses recorded this month\./)
   assert.doesNotMatch(html, /<table/)
 })

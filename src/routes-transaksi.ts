@@ -4,7 +4,7 @@ import type { Deps } from './app.js'
 import type { StoredEmail } from './store.js'
 import { readTransactionForm } from './transaksi-form.js'
 import { isMonth, monthRange, wibParts } from './waktu.js'
-import { messagePage } from './web.js'
+import { messagePage, morePage, render } from './web.js'
 import {
   emptyFormValues,
   formValuesOf,
@@ -29,7 +29,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     return Number.isInteger(id) && id > 0 ? id : null
   }
   const notFound = (c: Context) =>
-    c.html(
+    render(c, deps(c.env).store,
       messagePage(
         'Transaction not found',
         `There is no transaction with ID "${c.req.param('id')}".`,
@@ -54,7 +54,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
           : Number.isInteger(deleted) && deleted > 0
             ? { kind: 'deleted', id: deleted }
             : undefined
-    return c.html(transactionsPage({ month, transactions: await deps(c.env).store.listTransactions(from, to), notice }))
+    return render(c, deps(c.env).store, transactionsPage({ month, transactions: await deps(c.env).store.listTransactions(from, to), notice }))
   })
 
   // Email asal untuk transaksi yang dicatat dari halaman email. Email yang sudah Terbaca tidak dipakai lagi.
@@ -67,7 +67,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
   app.get('/transactions/new', async (c) => {
     const email = await emailFor(c, c.req.query('email'))
     const fromEmail = email && email.status !== 'terparse' ? email : null
-    return c.html(
+    return render(c, deps(c.env).store,
       transactionFormPage({
         // Dari email, tanggal dan jamnya diisi waktu email diterima.
         values: emptyFormValues(fromEmail ? fromEmail.receivedAt : new Date().toISOString()),
@@ -86,14 +86,14 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const fromEmail = email ? { id: email.id, subject: email.subject } : undefined
     const form = readTransactionForm(body, categories)
     if (!form.fields) {
-      return c.html(transactionFormPage({ values: form.values, errors: form.errors, categories, fromEmail }), 400)
+      return render(c, deps(c.env).store, transactionFormPage({ values: form.values, errors: form.errors, categories, fromEmail }), 400)
     }
     const id = await store.addTransaction(
       { ...form.fields, source: 'manual', emailId: email?.id ?? null, dedupKey: email ? `email:${email.id}` : null },
       new Date().toISOString(),
     )
     if (id === null) {
-      return c.html(
+      return render(c, deps(c.env).store,
         transactionFormPage({
           values: form.values,
           errors: {},
@@ -113,7 +113,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const id = idOf(c)
     const transaction = id ? await store.getTransaction(id) : null
     if (!id || !transaction) return notFound(c)
-    return c.html(
+    return render(c, deps(c.env).store,
       transactionFormPage({
         id,
         values: formValuesOf(transaction),
@@ -133,7 +133,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const fromReview = body.from === 'review'
     const form = readTransactionForm(body, categories)
     if (!form.fields) {
-      return c.html(transactionFormPage({ id, values: form.values, errors: form.errors, categories, fromReview }), 400)
+      return render(c, deps(c.env).store, transactionFormPage({ id, values: form.values, errors: form.errors, categories, fromReview }), 400)
     }
     await store.updateTransaction(id, form.fields)
     return c.redirect(fromReview ? '/review?confirmed' : listUrl(form.fields.occurredAt, 'saved'), 303)
@@ -162,10 +162,18 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     return c.redirect(fromReview ? '/review?restored' : listUrl(transaction.occurredAt, 'restored'), 303)
   })
 
-  app.get('/overview', async (c) => {
+  // Ringkasan adalah halaman depan. Alamat lamanya tetap diarahkan ke sini, dengan bulan yang sama.
+  app.get('/overview', (c) => {
+    const month = c.req.query('month')
+    return c.redirect(month ? `/?month=${encodeURIComponent(month)}` : '/', 301)
+  })
+
+  app.get('/more', (c) => render(c, deps(c.env).store, morePage()))
+
+  app.get('/', async (c) => {
     const month = monthOf(c)
     const { from, to } = monthRange(month)
-    return c.html(
+    return render(c, deps(c.env).store,
       monthPage({
         month,
         summary: await deps(c.env).store.summarize(from, to),
