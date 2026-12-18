@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 181 tests, 181 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, the AI reader, category icons, Accounts, and Budgets were added.
+18 December 2026: 181 tests, 181 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, the AI reader, category icons, Accounts, Budgets, and Notifications were added.
 
 To make sure the tests really guard the code, the code was broken on purpose ten times, one at a time. All of them were caught:
 

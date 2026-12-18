@@ -45,7 +45,7 @@ Notifications are a list inside the app with a count in the menu. Nothing is pus
 | ID | Requirement |
 |---|---|
 | NT-10 | Each notification has a "Dismiss" button (a form POST, so it works without JavaScript) |
-| NT-11 | A dismissed notification returns only when it gets worse: a budget reaching a higher level, or more items waiting than when it was dismissed. Dismissed entries are kept in `pengaturan` under the key `notifikasi_tutup` as JSON, and entries whose notification no longer exists are dropped on the next dismiss |
+| NT-11 | A dismissed notification returns only when it gets worse: a budget reaching a higher level, more transactions waiting in Review, or more failed emails than when it was dismissed. Dismissed entries are kept in `pengaturan` under the key `notifikasi_tutup` as JSON, and entries whose notification no longer exists are dropped on the next dismiss |
 
 ### Placement
 

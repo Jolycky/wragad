@@ -16,7 +16,7 @@ Only the flow and layout are taken. No Spendee name, logo, colour, or icon is us
 
 ## Scope
 
-This change moves the navigation and turns the home page into the Overview. Category icons and the donut chart come in the next change, Accounts and Budgets after that. A menu item appears only when its page exists.
+This change moves the navigation and turns the home page into the Overview. Category icons and the donut chart come in the next change, Accounts and Budgets after that. A menu item appears only when its page exists. All of these were built on 18 December 2026: docs/17, docs/18, and docs/19.
 
 ## Requirements
 
@@ -67,6 +67,6 @@ This change moves the navigation and turns the home page into the Overview. Cate
 
 ## Not built in this change
 
-- Accounts, Budgets, notifications, category icons, the donut chart.
+- Accounts, Budgets, notifications, category icons, the donut chart. (Not in this change; each was built later the same day, see docs/17 to docs/19.)
 - A period selector with week, year, or custom ranges. The Overview keeps month steps.
 - Remembering the last opened page.

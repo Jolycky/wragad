@@ -64,6 +64,12 @@ export function fakeStore() {
     async listBudgets() {
       return []
     },
+    async listAccounts() {
+      return []
+    },
+    async listUnsetAccounts() {
+      return []
+    },
   }
 }
 
