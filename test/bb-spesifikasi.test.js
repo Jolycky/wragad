@@ -433,7 +433,7 @@ async function queueReviewOnly(app, model) {
   return res.headers.get('location')
 }
 
-test('BB-40 when the model fails: junk is a failed email, an unreachable model stops the read, email headers and the Message-ID are not sent, and the key stays out of pages and the log (TA-03, TA-11, TA-23, TA-24)', async (t) => {
+test('BB-40 when the model fails: junk is a failed email, a model that answers with an error stops the read, email headers and the Message-ID are not sent, and the key stays out of pages and the log (TA-03, TA-11, TA-23, TA-24)', async (t) => {
   const model = await fakeModel(t)
   const app = await boot(t, { AI_BASE_URL: model.baseUrl, AI_MODEL: 'uji-model', AI_API_KEY: AI_KEY })
 
@@ -455,7 +455,7 @@ test('BB-40 when the model fails: junk is a failed email, an unreachable model s
   assert.equal(sent.headers.authorization, `Bearer ${AI_KEY}`, 'the key goes only in the header to the model')
   assert.ok(!sent.body.includes(AI_KEY))
 
-  // Model tidak bisa dihubungi: membaca berhenti dan email tetap Not processed.
+  // Model menjawab galat (500): membaca berhenti dan email tetap Not processed.
   model.status = 500
   await app.email('bb-menunggu-1')
   await app.email('bb-menunggu-2')
