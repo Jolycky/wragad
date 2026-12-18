@@ -17,7 +17,7 @@ One Node process, one SQLite file, one user. The same code can also run on Cloud
 | Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
 | Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail puller (all three only loaded on the Node path) |
 | JavaScript in the browser | None |
-| Tests | 169, with Node's built-in test runner |
+| Tests | 170, with Node's built-in test runner |
 
 ## 2. Goals and non-goals
 
@@ -99,7 +99,7 @@ The rule that keeps this structure: the core does not read `process.env` and doe
 
 ## 4. Data
 
-Five tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `transaksi` and `kategori` by `migrations/0002_transaksi.sql`, `penyedia` and `pengaturan` by `migrations/0003_penyedia_pengaturan.sql`. The `catatan_baca` column is added by `migrations/0004_catatan_baca.sql`.
+Five tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `transaksi` and `kategori` by `migrations/0002_transaksi.sql`, `penyedia` and `pengaturan` by `migrations/0003_penyedia_pengaturan.sql`. Columns were added later by `0004_catatan_baca.sql` and `0005_kategori_tampilan.sql`. The `catatan_baca` column is added by `migrations/0004_catatan_baca.sql`.
 
 **email_mentah**
 
@@ -136,7 +136,7 @@ Five tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `t
 | `dibuat_pada` | text | UTC |
 | `dihapus_pada` | text, nullable | Filled means deleted and still restorable |
 
-`kategori` only holds `id` and a unique `nama`.
+`kategori` holds `id`, a unique `nama`, and since `migrations/0005_kategori_tampilan.sql` an icon `ikon` (text from the fixed list in `src/web-kategori.tsx`) and a colour `warna` (1 to 7). Both may be empty; the screen then uses the tag icon and a colour from the ID.
 
 **penyedia**
 
@@ -181,8 +181,9 @@ Data rules:
 | `GET /sources`, `GET /sources/new`, `GET /sources/:id` | Provider list, email counts per status, its form | Host |
 | `POST /sources`, `POST /sources/:id`, `POST /sources/defaults` | Add, edit, and reinstall default providers | Host, form origin, 20 KB limit |
 | `GET /settings` | Display name and category list | Host |
+| `GET /settings/categories/:id` | Edit one category: name, icon, colour | Host |
 | `POST /mcp` | MCP endpoint for AI clients: five tools to read and record. Node path only, and only exists if `MCP_TOKEN` is set | Host, 1 MB limit, token |
-| `POST /settings/name`, `/settings/categories`, `/settings/categories/:id` | Save the name, add a category, rename it | Host, form origin, 20 KB limit |
+| `POST /settings/name`, `/settings/categories`, `/settings/categories/:id` | Save the name, add a category, save a category's name, icon, and colour | Host, form origin, 20 KB limit |
 
 "Host" means the name in the Host header must be `localhost`, `127.0.0.1`, `[::1]`, or one listed in `ALLOWED_HOSTS`.
 
@@ -288,7 +289,7 @@ App logs right now are only startup, migration, and error lines. Email contents 
 
 | Kind | Count | How |
 |---|---|---|
-| White box | 140 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
+| White box | 141 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
 | Black box | 29 | Runs `node dist/node.js` on a random port, only over HTTP |
 
 CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.

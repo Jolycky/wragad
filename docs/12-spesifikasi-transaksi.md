@@ -63,7 +63,7 @@ The owner can add one cash expense from a phone within 30 seconds, and see this 
 | No. | Requirement | Checked by |
 |---|---|---|
 | TR-40 | Shows three numbers for that month: expenses as the main number, income, and the net with a sign and text | WB-123, BB-21 |
-| TR-41 | Breaks expenses down per category, largest first, with a bar and its percentage share. The bars are drawn with CSS, without JavaScript | WB-123 |
+| TR-41 | Breaks expenses down per category, largest first, with its percentage share. Since 18 December 2026 the bars are replaced by a donut chart and legend, drawn with CSS without JavaScript (KT-30, KT-31 in docs/17) | WB-123 |
 | TR-42 | The empty state still shows the three numbers as Rp0, then a block that says why and what to do next | WB-122 |
 | TR-43 | A month without expenses does not show an empty table | WB-124 |
 | TR-44 | Shows at most the five latest transactions of that month, with a link to the full list | WB-123, WB-125 |

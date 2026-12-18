@@ -82,7 +82,7 @@ Capital letters only at the start of a sentence and in proper names. No all-caps
 - **Padding inside cards** is 1 rem on the left and right, the same for headers, list rows, and content, so the card title lines up with its content.
 - **Scrollable menus** on narrow screens have no scrollbar. The cue is a thin shadow at the edge that still has content.
 - **Card headers** have a `--surface` background: the group title on the left, that group's summary on the right (number of emails, or that day's expenses).
-- **No gradients.**
+- **No decorative gradients.** The one gradient is the donut chart's `conic-gradient`, which draws data, not decoration.
 
 ## Identity motif: cash-book sheet
 
@@ -101,7 +101,12 @@ The ink colour as a background is only used for the main number card and the pri
 
 ## Breakdown by category
 
-A list, not a table: the category name and its total on one line, below it a bar whose length is proportional to that category's share of all expenses, then a note with the number of transactions and the percentage. The bar is `--fg` on a `--garis` track. The bar is decoration for screen readers, because the percentage is already written as text.
+Since 18 December 2026 a donut chart with a legend, replacing the bars. The rules and the colour check are in `docs/17-spec-categories.md`.
+
+- **Colours:** seven category hues in a fixed order (blue, teal, yellow, pink, green, violet, red), tokens `--k1` to `--k7`, with their own steps for the dark theme. Orange is left out because it means "needs your action". With seven colours they repeat from the eighth category on; then the icon and the legend name tell categories apart. In the light theme teal, yellow, and pink are under 3:1 against white, so the chart never stands alone: the legend writes every name, amount, and share.
+- **Donut:** one segment per category in its colour, a thin gap of the card colour between segments, grey for expenses without a category. It is hidden from screen readers because the legend says the same in text.
+- **Category chip:** the category icon in ink on an 18% tint of its colour, inside a 2px ring of the full colour. The ring links a row to its segment; the ink icon stays readable on every hue. A transaction without a category gets a grey ring. The chip starts every transaction row and every legend row, and is decoration for screen readers because the name is written next to it.
+- **Icons:** 17 inline line icons on the same 24 x 24 grid as the menu icons, each named on the edit page (Food, Coffee, Groceries, and so on).
 
 ## References
 
@@ -165,4 +170,4 @@ Light and dark, following the system setting. There is no theme toggle: this app
 
 ## Deliberately absent
 
-Illustrations, animation, and menu items for screens that have not been built. The side menu and the navigation icons exist since 18 December 2026 (see Layout). Charts and category icons are planned in the next change. The number cards on Overview exist since 18 December 2026, and their content is always a real total.
+Illustrations, animation, and menu items for screens that have not been built. The side menu, the navigation icons, the category icons, and the donut chart exist since 18 December 2026 (see Layout and Breakdown by category). The number cards on Overview exist since 18 December 2026, and their content is always a real total.

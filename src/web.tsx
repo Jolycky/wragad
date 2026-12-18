@@ -21,6 +21,8 @@ const css = `
   --sudut: 6px; --sudut-kartu: 10px;
   /* Dua lapis permukaan: kanvas di belakang, kartu di depan. Bayangan hanya untuk kartu. */
   --kanvas: #f3f1ec; --bayang: 0 1px 2px rgb(28 27 25 / 0.07), 0 8px 20px -12px rgb(28 27 25 / 0.18);
+  /* Tujuh warna kategori, urutan tetap. Diuji dengan validate_palette.js, hasilnya di docs/17-spec-categories.md. */
+  --k1: #257de0; --k2: #00b894; --k3: #f2a600; --k4: #ee7fac; --k5: #008a17; --k6: #6a4ce2; --k7: #ec4647;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -28,6 +30,7 @@ const css = `
     --garis: #33302c; --batas: #8c887f;
     --kanvas: #0f0e0d; --bayang: none;
     --aksen: #f5b783; --aksen-latar: #3a2312; --aksen-batas: #d98a47;
+    --k1: #338ced; --k2: #00a888; --k3: #d28e05; --k4: #e24d8b; --k5: #0aac23; --k6: #9887ef; --k7: #eb6263;
   }
 }
 * { box-sizing: border-box; }
@@ -62,6 +65,32 @@ body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 /* Angka yang menunggu tindakan pemilik, jadi memakai aksen. Artinya juga dibawa teks tersembunyi. */
 .hitung { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--aksen-batas); border-radius: 0.625rem; background: var(--aksen-latar); color: var(--aksen); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tab .hitung { position: absolute; top: 0.25rem; left: calc(50% + 0.375rem); }
+/* Chip kategori: ikon tinta di atas warna kategori yang dipudarkan, dalam cincin warna penuh. Cincinnya
+   yang menyambungkan baris ke potongan grafik. Tanpa kategori: chip netral. */
+.chip { --k: var(--batas); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.25rem; height: 2.25rem; border: 2px solid var(--k); border-radius: 50%; background: color-mix(in oklab, var(--k) 18%, var(--bg)); color: var(--fg); }
+.chip .ikon { width: 1.125rem; height: 1.125rem; }
+.k1 { --k: var(--k1); } .k2 { --k: var(--k2); } .k3 { --k: var(--k3); } .k4 { --k: var(--k4); }
+.k5 { --k: var(--k5); } .k6 { --k: var(--k6); } .k7 { --k: var(--k7); }
+/* Baris transaksi dengan chip di depannya. */
+.daftar a.berchip { grid-template-columns: auto 1fr; align-items: center; column-gap: 0.75rem; }
+.daftar a.berchip > .sisi { grid-column: 2; }
+/* Grafik donat pengeluaran per kategori. Potongannya digambar sebagai conic-gradient di atribut style,
+   dengan celah tipis sewarna kartu di antara potongan. Lubangnya dibuat dengan mask. */
+.grafik { display: grid; gap: 1.25rem; align-items: center; }
+.donat { width: 9rem; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; mask: radial-gradient(circle, transparent 56%, #000 57%); }
+.legenda { display: grid; gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
+.legenda li { display: grid; grid-template-columns: auto 1fr; column-gap: 0.75rem; align-items: center; }
+.legenda .rinci-atas { min-width: 0; }
+.legenda .pengirim { grid-column: 2; }
+.legenda a { display: inline-flex; align-items: center; min-height: 44px; }
+/* Pilihan ikon dan warna di halaman ubah kategori. */
+.pilih-ikon { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
+.isian .pilih-ikon label { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-height: 44px; padding: 0.5rem 0.25rem; border: 1px solid var(--garis); border-radius: var(--sudut); font-size: 0.875rem; font-weight: 400; text-align: center; cursor: pointer; }
+.pilih-ikon input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.isian .pilih-ikon label:has(input:checked) { border: 2px solid var(--fg); font-weight: 600; }
+.pilih-ikon label:has(input:focus-visible) { outline: 3px solid var(--fg); outline-offset: 2px; }
+.pilih-ikon label:hover { background: var(--surface); }
+
 /* Pindah bulan di Ringkasan dan Transaksi. */
 .periode { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0.25rem 0 0; }
 .periode a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -177,7 +206,10 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .angka.utama dd { font-size: clamp(1.75rem, 1.3rem + 2.4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
 .dua { display: grid; gap: 0 1.5rem; }
 /* Kolom di dalam .dua sempit, jadi barisnya selalu ditumpuk: nama di atas, waktu dan jumlah di bawahnya. */
-.dua .daftar a { grid-template-columns: 1fr; }
+.dua .daftar a:not(.berchip) { grid-template-columns: 1fr; }
+/* Di kolom sempit baris berchip tetap dua kolom: chip, lalu nama dengan waktu dan jumlah di bawahnya. */
+.dua .daftar a.berchip { grid-template-columns: auto 1fr; }
+.dua .daftar a.berchip > .sisi { grid-column: 2; }
 .dua .sisi { flex-direction: row; }
 .dua .jumlah { margin-left: auto; order: 1; }
 
@@ -200,11 +232,15 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 @media (min-width: 34rem) {
   .lebar, .atas-sempit { padding-inline: 1.5rem; }
   .daftar a { grid-template-columns: 1fr auto; align-items: center; }
+  .daftar a.berchip { grid-template-columns: auto 1fr auto; }
+  .daftar a.berchip > .sisi { grid-column: 3; }
   .sisi { flex-direction: row-reverse; }
   .jumlah { margin-left: 0; order: 0; }
   dl { grid-template-columns: max-content 1fr; }
   .berdua { grid-template-columns: 1fr 1fr; }
   .total { grid-template-columns: 1.4fr 1fr 1fr; }
+  .grafik { grid-template-columns: 9rem 1fr; }
+  .donat { margin: 0; }
   .angka.utama { grid-column: auto; }
   dt { font-size: 1rem; }
   dd { margin-bottom: 0.25rem; }

@@ -5,7 +5,16 @@ import { addMissingDefaults, loadProviders, readProviderForm } from './providers
 import { MAX_FORM_BYTES } from './routes-transaksi.js'
 import type { Provider } from './store.js'
 import { messagePage, render } from './web.js'
-import { providerFormPage, type SettingsErrors, settingsPage, sourcesPage } from './web-pengaturan.js'
+import {
+  type CategoryFormErrors,
+  categoryFormPage,
+  categoryValues,
+  providerFormPage,
+  type SettingsErrors,
+  settingsPage,
+  sourcesPage,
+} from './web-pengaturan.js'
+import { CATEGORY_COLORS, isCategoryIcon } from './web-kategori.js'
 
 const MAX_NAME = 60
 const NOTICES: Record<string, string> = {
@@ -123,16 +132,45 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     return c.redirect('/settings?saved', 303)
   })
 
+  app.get('/settings/categories/:id', async (c) => {
+    const { store } = deps(c.env)
+    const id = idOf(c)
+    const category = id ? (await store.listCategories()).find((k) => k.id === id) : undefined
+    if (!category) return notFound(c, 'Category')
+    return render(c, store, categoryFormPage({ category, values: categoryValues(category), errors: {} }))
+  })
+
+  // Menyimpan nama, ikon, dan warna kategori (KT-03, KT-12).
   app.post('/settings/categories/:id', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
     const categories = await store.listCategories()
-    if (!id || !categories.some((k) => k.id === id)) return notFound(c, 'Category')
-    const name = text((await c.req.parseBody()).nama)
-    const TAKEN = 'Another category already uses that name.'
-    const twin = categories.some((k) => k.id !== id && k.name.toLowerCase() === name.toLowerCase())
-    const error = nameError(name) ?? (twin ? TAKEN : (await store.renameCategory(id, name)) ? null : TAKEN)
-    if (error) return render(c, deps(c.env).store, await settings(c, { errors: { ganti: { id, message: error, value: name } } }), 400)
-    return c.redirect('/settings?saved', 303)
+    const category = categories.find((k) => k.id === id)
+    if (!id || !category) return notFound(c, 'Category')
+    const body = await c.req.parseBody()
+    // Formulir yang hanya mengirim nama tetap boleh. Ikon dan warna yang tidak dikirim disimpan apa adanya,
+    // termasuk yang masih kosong, supaya bawaan tampilan tidak ikut tertulis ke database.
+    const sentIcon = body.ikon !== undefined
+    const sentColor = body.warna !== undefined
+    const values = {
+      nama: text(body.nama),
+      ikon: sentIcon ? text(body.ikon) : categoryValues(category).ikon,
+      warna: sentColor ? text(body.warna) : categoryValues(category).warna,
+    }
+    const errors: CategoryFormErrors = {}
+    const twin = categories.some((k) => k.id !== id && k.name.toLowerCase() === values.nama.toLowerCase())
+    const nameProblem = nameError(values.nama) ?? (twin ? 'Another category already uses that name.' : null)
+    if (nameProblem) errors.nama = nameProblem
+    if (sentIcon && !isCategoryIcon(values.ikon)) errors.ikon = 'Pick one of the icons below.'
+    // Hanya satu angka 1 sampai 7. Number() akan menerima juga bentuk seperti 0x3 atau 3e0.
+    if (sentColor && !new RegExp(`^[1-${CATEGORY_COLORS.length}]$`).test(values.warna)) errors.warna = 'Pick one of the colours below.'
+    if (Object.keys(errors).length === 0) {
+      const icon = sentIcon ? values.ikon : category.icon
+      const color = sentColor ? Number(values.warna) : category.color
+      const saved = await store.updateCategory(id, { name: values.nama, icon, color })
+      if (saved) return c.redirect('/settings?saved', 303)
+      errors.nama = 'Another category already uses that name.'
+    }
+    return render(c, store, categoryFormPage({ category, values, errors }), 400)
   })
 }
