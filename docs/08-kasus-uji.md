@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 234 tests, 234 passed. Coverage: 99.35% of lines, 97.91% of branches, 98.74% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
+18 December 2026: 235 tests, 235 passed. Coverage: 99.35% of lines, 97.84% of branches, 98.74% of functions, for the files the tests load. The branch figure moves a little between runs of the same code (97.63% and 97.84% on two runs of the final code), so read it to the nearest half point. The white box tests alone, which run in one process, give 99.63% of lines, 97.92% of branches, and 98.96% of functions. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
 To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
@@ -43,7 +43,7 @@ To make sure the tests really guard the code, the code was broken on purpose, on
 | Requests to `/metrics` counted too | WB-72, BB-19 |
 | Emails not counted | WB-73, BB-20 |
 
-On 18 December the same was done for Accounts, Budgets, and Notifications: twelve more breakages, all caught after the tests in WB-260 to WB-268 were added. The table is in `20-spec-pengujian.md`, section 1.3. The black box tests BB-30 to BB-47 were broken the same way: fourteen breakages, all caught (section 2.6). The notification panel and the menu icons (WB-281 to WB-284, BB-50) were broken ten ways, all caught (section 3).
+On 18 December the same was done for Accounts, Budgets, and Notifications: twelve more breakages, all caught after the tests in WB-260 to WB-268 were added. The table is in `20-spec-pengujian.md`, section 1.3. The black box tests BB-30 to BB-47 were broken the same way: fourteen breakages, all caught (section 2.6). The notification panel and the menu icons (WB-281 to WB-285, BB-50) were broken ten ways, all caught, and a real fault found in review is guarded by WB-285 and BB-50 (section 3).
 
 ## Not tested yet
 
@@ -140,10 +140,6 @@ File: `test/wb-app.test.js`
 | WB-270 | Links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for amounts like −Rp12.345.678: one column on a phone, two from 34rem, three across from 48rem without the side menu and from 66rem with it (docs/03) |
 | WB-271 | The theme switch: the cookie sets `data-theme`, a bad cookie is ignored, POST /theme sets the cookie and returns to a path inside the app (control characters, `//host`, and full addresses go to the Overview), an oversized body gets a 413, and other sites are refused (LN-40 to LN-44, LN-46) |
 | WB-272 | The dark colours are written once and used twice: by the Dark button and by a dark device that has not chosen (LN-45) |
-| WB-281 | Every page, including the 404 page, carries one closed Notifications dialog with `closedby="any"`, outside `<main>`. Two buttons open it (the bell first, then the menu item), each with `command="show-modal"` and `commandfor="notices"`. No link to `/notifications` is left in the menu or the bar. The Close button is a `method="dialog"` form with the first focus and a name (PN-01, PN-02, PN-06, PN-08) |
-| WB-282 | The panel lists what the page lists, with a name that contains a tag escaped. The list sits flush in the panel, not as a card. Dismiss carries the page it was opened on. With nothing to show it says so, and when the page did not count (a failing store, or an error page) it says "not available on this page" instead of "nothing" (PN-03) |
-| WB-283 | Dismiss goes back to the page it was pressed on, with its query. `//host`, `/\host`, a full address, a tab character, and an empty value go to the Overview. A form with no destination goes to `/notifications` as before (PN-05, PN-06) |
-| WB-284 | Menu icons: one 2 px round line style on a 24 grid, solid only for the open page (shapes marked `isi` fill, details marked `ko` take the item's background), a house, a card with a list, a card with a stripe, and three bars for the four shared pages, and no icon without a text or a name on any page (IK-01, IK-02, IK-03, IK-05) |
 
 ### White box: money, time, forms, and transactions
 
@@ -296,6 +292,18 @@ File: `test/wb-anggaran.test.js`. Tests budget levels, the notification list and
 | WB-234 | Adding, changing, and removing a budget, with wrong input rejected (AG-13) |
 | WB-235 | Notifications: empty state, count in the menu and the bell, dismiss hides it (NT-10, NT-20, NT-21) |
 
+### White box: notification panel and menu icons
+
+File: `test/wb-panel.test.js`. Tests the Notifications dialog on every page, the list inside it, where Dismiss and the theme switch return to, and the menu icons. The requirements are in `22-spec-notification-panel.md`.
+
+| No. | Case |
+|---|---|
+| WB-281 | Every page, including the 404 page, carries one closed Notifications dialog with `closedby="any"`, outside `<main>`. Two buttons open it (the bell first, then the menu item), each with `command="show-modal"` and `commandfor="notices"`. No link to `/notifications` is left in the menu or the bar. The Close button is a `method="dialog"` form with the first focus and a name (PN-01, PN-02, PN-06, PN-08) |
+| WB-282 | The panel lists what the page lists, with a name that contains a tag escaped. The list sits flush in the panel, not as a card. Dismiss carries the page it was opened on. With nothing to show it says so, and when the page did not count (a failing store, or an error page) it says "not available on this page" instead of "nothing" (PN-03) |
+| WB-283 | Dismiss goes back to the page it was pressed on, with its query. `//host`, `/\host`, a full address, a tab character, and an empty value go to the Overview. A form with no destination goes to `/notifications` as before (PN-05, PN-06) |
+| WB-284 | Menu icons: one 2 px round line style on a 24 grid, solid only for the open page (shapes marked `isi` fill, details marked `ko` take the item's background), a house, a card with a list, a card with a stripe, and three bars for the four shared pages, and no icon without a text or a name on any page (IK-01, IK-02, IK-03, IK-05) |
+| WB-285 | A page that answers a failed POST sends Dismiss and the theme switch to the Overview, because its own address has no GET route. A page opened with GET keeps its own address, query included (PN-05) |
+
 ### White box: branches the other tests skipped
 
 File: `test/wb-cabang.test.js`. The list came from the per-branch coverage report, see `20-spec-pengujian.md` section 1.1.
@@ -397,4 +405,4 @@ File: `test/bb-spesifikasi.test.js`. Written from `12` and `15` to `19` with equ
 | BB-46 | MCP tools and web screens agree on a transaction recorded over MCP (TR-14, TA-35) |
 | BB-47 | One email moves the Review count, the account balance, the budget, and the bell in turn (TA-35, AK-02, AG-02, NT-01, NT-20) |
 | BB-48 | Light and Dark: the choice is a cookie that every page follows, it survives a restart, and other sites cannot change it (LN-40, LN-41, LN-44) |
-| BB-50 | The Notifications panel is on every page with the same list and the count on the bell. Dismiss from the panel returns to the page it was pressed on. A destination outside the app is not followed, and another site cannot dismiss (PN-01, PN-03, PN-04, PN-05) |
+| BB-50 | The Notifications panel is on every page with the same list and the count on the bell. Dismiss from the panel returns to the page it was pressed on. A form that failed ends on the Overview, not on a page that does not exist. A destination outside the app is not followed, and another site cannot dismiss (PN-01, PN-03, PN-04, PN-05) |

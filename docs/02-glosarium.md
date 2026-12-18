@@ -246,11 +246,11 @@ Terms that come up in this project, explained with examples from the project its
 
 **Top layer.** A layer the browser keeps above everything else on the page, whatever the `z-index` values are. A modal dialog and its backdrop live there, so no other element can cover them.
 
-**Invoker command.** Two attributes on a `<button>`, `command="show-modal"` and `commandfor="notices"`, that make the browser open the element with that `id` without any JavaScript. Newer than `<dialog>` itself: Baseline 2025, meaning the latest versions of the main browsers have it since December 2025. A browser without it shows the button, but pressing it does nothing.
+**Invoker command.** Two attributes on a `<button>`, `command="show-modal"` and `commandfor="notices"`, that make the browser open the element with that `id` without any JavaScript. Newer than `<dialog>` itself: Baseline 2025, which means the current versions of the main browsers support it. A browser without it shows the button, but pressing it does nothing.
 
-**Light dismiss.** Closing a dialog by clicking outside it. For a modal dialog, `closedby="any"` asks the browser to do this. It is newer than the invoker command, so a browser can open the panel and still ignore a click outside; Escape and the Close button always work.
+**Light dismiss.** Closing a dialog by clicking outside it. For a modal dialog, `closedby="any"` asks the browser to do this. Fewer browsers support it than the invoker command (MDN lists it as limited availability), so a browser can open the panel and still ignore a click outside; Escape and the Close button always work.
 
-**Solid icon.** The state of a menu icon when its page is open: shapes marked `isi` (Indonesian for "fill") are filled with the text colour, and details marked `ko` (knock-out) are drawn in the colour of the item's background so they read as cut-outs. Other pages keep outline icons. The colour of the cut-out is the custom property `--ko`.
+**Solid icon.** The state of a menu icon when its page is open: shapes marked `isi` (Indonesian for "fill") are filled with the text colour, and details marked `ko` (knock-out) are drawn in the colour of the item's background so they read as cut-outs. Other pages keep outline icons. The cut-out colour is `--bg` in the tab bar and `--surface` in the side menu, where the custom property `--ko` sets it.
 
 **Category chip.** The small round mark before a transaction: the category's icon on a tint of its colour, ringed in the full colour.
 

@@ -555,7 +555,11 @@ async function menuCounts(store: CountingStore | null): Promise<{ waiting: numbe
 // Pengganti c.html untuk halaman yang memakai Layout. Tanpa penyimpan (halaman error), angka menu tidak tampil.
 export function render(c: Context, store: CountingStore | null, page: Child, status?: ContentfulStatusCode) {
   const theme = parseTheme(getCookie(c, 'theme'))
-  const back = safeBack(new URL(c.req.url).pathname + new URL(c.req.url).search)
+  // Tombol di dalam halaman (Light/Dark, Dismiss) kembali ke alamat halaman ini. Halaman jawaban sebuah POST
+  // (formulir yang gagal) tidak punya alamat yang bisa dibuka lagi: jalurnya bisa tanpa rute GET, jadi kembalinya ke Overview.
+  const url = new URL(c.req.url)
+  const opensWithGet = c.req.method === 'GET' || c.req.method === 'HEAD'
+  const back = opensWithGet ? safeBack(url.pathname + url.search) : '/'
   return c.html(
     <ThemeContext.Provider value={{ theme, back }}>
       <StoreContext.Provider value={store}>{page}</StoreContext.Provider>

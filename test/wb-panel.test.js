@@ -182,3 +182,19 @@ test('WB-284 menu icons: one line style, the open page is solid, and an icon nev
     }
   }
 })
+
+test('WB-285 a page that answers a failed POST sends Dismiss and the theme switch to the Overview, because its own address cannot be opened (PN-05)', async () => {
+  const { store, get, post } = setup()
+  await spendToSeventyFive(store)
+  const backs = (page) => [...new Set([...bare(page).matchAll(/name="back" value="([^"]*)"/g)].map((m) => m[1]))]
+
+  // /settings/name only accepts POST: opening the address the browser shows after a failed form would be "Page not found".
+  const failed = await post('/settings/name', { nama: 'x'.repeat(61) })
+  assert.equal(failed.status, 400)
+  const page = await failed.text()
+  assert.match(panel(page), /<form[^>]*action="\/notifications\/dismiss"/, 'the notice is in the panel, so Dismiss is there to test')
+  assert.deepEqual(backs(page), ['/'], 'Dismiss and both theme switches')
+
+  // A page opened with GET keeps its own address, query included.
+  assert.deepEqual(backs(await html(get('/transactions?month=2026-01'))), ['/transactions?month=2026-01'])
+})

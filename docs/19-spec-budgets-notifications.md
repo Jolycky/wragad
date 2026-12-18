@@ -52,7 +52,7 @@ Notifications are a list inside the app with a count in the menu. Nothing is pus
 | ID | Requirement |
 |---|---|
 | NT-20 | The side menu has "Notifications" after Review, with the number not dismissed. On phones the top bar has a bell with the same number, at least 44 px, named "Notifications" for screen readers. Since docs/22 both are buttons that open the Notifications panel, not links |
-| NT-21 | `/notifications` lists them, newest kind first: budgets, then Review, then failed emails. Empty state: "Nothing needs your attention", with one line saying what would show up here. Since docs/22 the panel shows the same list on every page, and this page stays for a saved address |
+| NT-21 | `/notifications` lists them, newest kind first: budgets, then Review, then failed emails. Empty state: "Nothing needs your attention", with one line saying what would show up here. Since docs/22 the panel shows the same list on every page that counted notifications (an error page did not, and says so), and this page stays for a saved address |
 | NT-22 | Budgets sits in the side menu after Accounts, and on phones it is listed on More |
 
 ## Not built in this change

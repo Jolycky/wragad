@@ -17,7 +17,7 @@ One Node process, one SQLite file, one user. The same code can also run on Cloud
 | Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
 | Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail sync (all three only loaded on the Node path) |
 | JavaScript in the browser | None |
-| Tests | 234, with Node's built-in test runner |
+| Tests | 235, with Node's built-in test runner |
 
 ## 2. Goals and non-goals
 
@@ -302,8 +302,8 @@ App logs right now are only startup, migration, and error lines. Email contents 
 
 | Kind | Count | How |
 |---|---|---|
-| White box | 181 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
-| Black box | 48 | Runs `node dist/node.js` on a random port, only over HTTP |
+| White box | 186 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
+| Black box | 49 | Runs `node dist/node.js` on a random port, only over HTTP |
 
 CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.
 

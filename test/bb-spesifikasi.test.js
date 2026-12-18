@@ -771,6 +771,14 @@ test('BB-50 the Notifications panel is on every page with the same list, and Dis
     assert.match(panel(html), new RegExp(`name="back" value="${escapeRe(path)}"`), path)
   }
 
+  // Halaman jawaban sebuah POST yang gagal (nama terlalu panjang) tidak punya alamat yang bisa dibuka lagi: /settings/name
+  // hanya menerima POST. Dismiss dari panelnya harus berakhir di halaman yang ada, bukan di "Page not found".
+  const failedForm = await app.post('/settings/name', { nama: 'x'.repeat(61) })
+  assert.equal(failedForm.status, 400)
+  const backFromFailed = /name="back" value="([^"]*)"/.exec(panel(await failedForm.text()))?.[1]
+  assert.equal(backFromFailed, '/', 'Dismiss on a failed form goes to the Overview')
+  assert.equal((await app.fetch(backFromFailed)).status, 200)
+
   // Dismiss dari panel membawa pemilik kembali ke halaman tadi, dan panel serta angkanya ikut kosong.
   const key = `budget:1:${monthNow()}`
   const dismissed = await app.post('/notifications/dismiss', { key, back: '/budgets' })

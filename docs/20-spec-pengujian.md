@@ -2,7 +2,7 @@
 
 How Wragad is tested on purpose, and what each technique found. The list of every case is in `08-kasus-uji.md`. This file explains the method and keeps the evidence.
 
-Testing was added in two steps. The first step is white box (section 1). The second step is black box (section 2).
+Testing was added in two steps. The first step is white box (section 1). The second step is black box (section 2). Section 3 is the notification panel, which got both kinds from the start.
 
 ## 1. White box
 
@@ -209,11 +209,11 @@ A real phone, a screen reader, the Cloudflare D1 runtime, real bank emails, real
 
 ## 3. The notification panel and the menu icons
 
-Added the same day, with the spec in `22-spec-notification-panel.md`. New tests: WB-281 to WB-284 in `test/wb-panel.test.js`, and BB-50 in `bb-spesifikasi`. Three older tests changed because Notifications stopped being a link: WB-80, WB-235, and BB-24.
+Added the same day, with the spec in `22-spec-notification-panel.md`. New tests: WB-281 to WB-285 in `test/wb-panel.test.js`, and BB-50 in `bb-spesifikasi`. Three older tests changed because Notifications stopped being a link: WB-80, WB-235, and BB-24.
 
 ### 3.1 Breaking the panel and icon code
 
-The same method as section 1.3. The tests that exercise the panel were run (`wb-panel`, `wb-app`, `wb-anggaran`, `bb-server`, and BB-50), one breakage at a time, with the file restored after each.
+The same method as section 1.3. The tests that exercise the panel were run (`wb-panel`, `wb-app`, `wb-anggaran`, `bb-server`, and BB-50), one breakage at a time, with the file restored after each. P1 to P10 were made up for the check. P11 is a real fault that review found after the first push.
 
 | No. | Breakage introduced | Caught by |
 |---|---|---|
@@ -227,9 +227,14 @@ The same method as section 1.3. The tests that exercise the panel were run (`wb-
 | P8 | A failed count shows "Nothing needs your attention" | WB-282 |
 | P9 | The panel always sends Dismiss back to the Overview | WB-282, BB-50 |
 | P10 | Notifications is a link again | WB-80, WB-235, WB-281, BB-24, BB-50 |
+| P11 | The way back is the address of the page even when that page answers a POST (a real fault, found in review; the tests were written first and failed on it) | WB-285, BB-50 |
 
-**What it found.** Nothing survived, but the first run said everything did. The script looked for `not ok` lines and this Node prints `✖` instead, so it saw no failures at all. Ten survivors out of ten, including the one that turns the button back into a link, was the sign that the script was wrong and not the tests. It was fixed and rerun. Two weaknesses in the tests themselves were also found while writing them. A pattern that cut out "the dialog" started at the word `<dialog>` inside a comment in the stylesheet, so the helper now drops the `<style>` block first and the comment no longer holds the tag. And the older tests matched "Nothing needs your attention" against the whole page, which the panel now satisfies on every page, so WB-235 and BB-44 read `<main>` and the dialog apart.
+**What it found.** Nothing survived the ten made-up breakages, but the first run said everything did. The script looked for `not ok` lines and this Node prints `✖` instead, so it saw no failures at all. Ten survivors out of ten, including the one that turns the button back into a link, was the sign that the script was wrong and not the tests. It was fixed and rerun. Two weaknesses in the tests themselves were also found while writing them. A pattern that cut out "the dialog" started at the word `<dialog>` inside a comment in the stylesheet, so the helper now drops the `<style>` block first and the comment no longer holds the tag. And the older tests matched "Nothing needs your attention" against the whole page, which the panel now satisfies on every page, so WB-235 and BB-44 read `<main>` and the dialog apart.
 
 ### 3.2 Browser pass
 
 Done by hand, in one browser. The checks and results are in the "Tried by hand" table of the spec. What it covers: opening, closing three ways, focus, keyboard, 375 px, Light and Dark, the error page, and the solid icons. What it does not: other browsers, a screen reader, a real phone.
+
+### 3.3 What review found
+
+The review bot found a real fault that the ten breakages did not cover. `render()` took the way back for the Dismiss and Light and Dark buttons from the address of the page, whatever the method. A form that fails validation is shown as the answer to a POST, and some of those addresses (`/settings/name`, `/settings/categories`, `/transactions/:id/confirm`) have no GET route. Pressing Dismiss there ended on "Page not found". The Light and Dark buttons from the earlier theme change had the same fault. WB-285 and one more step in BB-50 were written first and failed on exactly that, then passed once `render()` sent such pages back to the Overview. The other seven findings were about the documents and are fixed: a sentence that said the panel shows the list on every page, test counts that did not add up, four rows listed under the wrong test file, a missing limit for browsers without invoker support, a claim about which browser feature came first that this repository could not back, an intro that still said two steps, and a definition that named one cut-out colour where there are two.

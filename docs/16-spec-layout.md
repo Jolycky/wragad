@@ -67,14 +67,14 @@ This change moves the navigation and turns the home page into the Overview. Cate
 | LN-40 | A Light and Dark switch sits in the top bar on a phone (icons only) and at the bottom of the side menu (icon and word). Both are forms that post to `/theme`, with no JavaScript | WB-271, BB-48 |
 | LN-41 | The choice is the `theme` cookie (one year, HttpOnly, SameSite Lax). The page carries it as `data-theme` on `<html>`. A value other than `light` or `dark` is ignored | WB-271, BB-48 |
 | LN-42 | Without a choice the app follows the device, and the button for that mode already looks pressed | WB-271 (no `data-theme`, no `aria-pressed`), seen in the browser |
-| LN-43 | After posting, the owner returns to the page they were on, with its query (for example the month). Only a path that starts with a single `/` is accepted; anything else goes to the Overview | WB-271 |
+| LN-43 | After posting, the owner returns to the page they were on, with its query (for example the month). Only a path that starts with a single `/` is accepted; anything else goes to the Overview. A page that is the answer to a POST (a form that failed) has no address that can be opened again, so it also goes to the Overview (docs/22, PN-05) | WB-271, WB-285 |
 | LN-44 | A form from another site cannot change the theme | WB-271, BB-48 |
 | LN-45 | The dark values are written once and used for both the Dark button and a dark device that has not chosen | WB-272 |
 | LN-46 | Each button is named "Light mode" or "Dark mode" and, after a choice is saved, the one in use has `aria-pressed` (before a choice neither has it, and only CSS shows which mode the device uses). Both were measured at 44 x 44 px at 375 px wide, with no horizontal overflow | WB-271 (names and pressed state), measured in the browser (size) |
 
 ### Not changed
 
-- No client JavaScript. Every control is a link, a form (the theme switch included), or a button whose job the browser does (the two that open the Notifications panel, docs/22).
+- No client JavaScript. Every control is a link, a form (the theme switch included), or a button whose job the browser does (the two that open the Notifications panel, docs/22). In a browser without invoker support those two buttons do nothing, and `/notifications` is then reachable only by its address.
 - Colours, type, card shape, and the cash-book motif stay as DESIGN.md describes.
 
 ## Not built in this change
