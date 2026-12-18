@@ -100,7 +100,7 @@ body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 .legenda li { display: grid; grid-template-columns: auto 1fr; column-gap: 0.75rem; align-items: center; }
 .legenda .rinci-atas { min-width: 0; }
 .legenda .pengirim { grid-column: 2; }
-.legenda a { display: inline-flex; align-items: center; min-height: 44px; }
+.legenda a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 /* Pilihan ikon dan warna di halaman ubah kategori. */
 .pilih-ikon { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
 .isian .pilih-ikon label { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-height: 44px; padding: 0.5rem 0.25rem; border: 1px solid var(--garis); border-radius: var(--sudut); font-size: 0.875rem; font-weight: 400; text-align: center; cursor: pointer; }
@@ -174,13 +174,15 @@ details > dl, details > pre { margin-top: 0.5rem; }
 .jumlah { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto; order: 1; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; }
-.aksi a:not(.tombol) { display: inline-flex; align-items: center; min-height: 44px; }
+.aksi a:not(.tombol) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 .tombol { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--fg); border-radius: var(--sudut); background: var(--fg); color: var(--bg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: var(--bayang); }
 .tombol:hover { text-decoration: underline; text-decoration-thickness: 3px; }
 .tombol:active { opacity: 0.7; }
 .tombol.kedua { border-color: var(--batas); background: var(--bg); color: var(--fg); box-shadow: none; }
 .kabar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); box-shadow: var(--bayang); }
 .kabar p, .kabar form { margin: 0; }
+/* Tautan di akhir kalimat kabar tetap target sentuh penuh (docs/03, 44 x 44). */
+.kabar p a { display: inline-flex; align-items: center; min-height: 44px; }
 /* Penarikan yang gagal butuh tindakan, jadi memakai warna aksen. */
 /* Kabar penarikan selalu ada di halaman, jadi garisnya setenang kartu. Yang sementara (tersimpan, dihapus) lebih tegas. */
 .kabar.tarik { border-color: var(--garis); }
@@ -212,8 +214,9 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 /* Kolom yang boleh turun baris di layar sempit, supaya kolom pertama tidak terjepit. */
 .kanan.lentur { white-space: normal; }
 /* Tiga angka bulan ini. Uang keluar adalah titik fokus halaman: kartunya berwarna tinta dan angkanya paling besar. */
-/* Dua kartu kecil berdampingan selama masing-masing dapat 10rem. Di bawah itu turun satu kolom, supaya angkanya tidak patah di tengah. */
-.total { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin: 1.5rem 0 0; }
+/* Dua kartu kecil berdampingan selama masing-masing dapat 13rem: itu cukup untuk "−Rp12.345.678" dengan huruf 1.25rem
+   dan bantalan kartu. Di bawah itu turun satu kolom, supaya angkanya tidak patah di tengah. */
+.total { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin: 1.5rem 0 0; }
 .angka { min-width: 0; padding: 1rem; border: 1px solid var(--garis); border-radius: var(--sudut-kartu); background: var(--bg); box-shadow: var(--bayang); }
 .angka dt { font-size: 0.875rem; }
 .angka dd { margin: 0.125rem 0 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

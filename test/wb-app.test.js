@@ -390,3 +390,23 @@ test('WB-86 pages load no outside scripts, images, fonts, or stylesheets (TP-40)
     assert.doesNotMatch(html, /(src|href)="(https?:)?\/\//i, path)
   }
 })
+
+// Ditemukan lewat penjelajahan di 375 px (docs/20-spec-pengujian.md): tautan Edit selebar 28 px, tautan di kabar
+// setinggi 19 px, dan angka Net patah di tengah. Ini mengunci aturannya di lembar gaya.
+test('WB-270 links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for seven digits (docs/03)', async () => {
+  const { get } = setup()
+  const css = (await (await get('/')).text()).match(/<style>([\s\S]*?)<\/style>/)[1]
+  const block = (selector) => {
+    const found = css.match(new RegExp(`(?:^|\\n|\\})\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))
+    assert.ok(found, `a rule for ${selector}`)
+    return found[1]
+  }
+  for (const selector of ['.legenda a', '.aksi a:not(.tombol)']) {
+    assert.match(block(selector), /min-width: 44px/, `${selector} is at least 44 px wide`)
+    assert.match(block(selector), /min-height: 44px/, `${selector} is at least 44 px tall`)
+  }
+  assert.match(block('.kabar p a'), /min-height: 44px/, 'the link at the end of a notice is at least 44 px tall')
+  // "−Rp12.345.678" at 1.25rem needs about 13rem with the card padding. Narrower columns split the number.
+  const minimum = Number(block('.total').match(/minmax\((\d+(?:\.\d+)?)rem/)[1])
+  assert.ok(minimum >= 13, `number cards are at least 13rem wide, got ${minimum}rem`)
+})
