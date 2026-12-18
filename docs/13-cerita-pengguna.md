@@ -28,7 +28,7 @@ Status "Works" means there is an automated test that proves it. "Partial" means 
 
 | No. | Requirement | Checked by |
 |---|---|---|
-| SP-01 | Emails from the domain of an active provider, including its subdomains, that pass the subject rules (SP-03) get the Waiting to be read status. Domains that only look similar are not recognized | WB-131, BB-25 |
+| SP-01 | Emails from the domain of an active provider, including its subdomains, that pass the subject rules (SP-03) get the Waiting to be read status. Domains that only look similar are not recognized | WB-131, WB-132, BB-25 |
 | SP-02 | Emails from other senders are still saved and get the Ignored status | WB-137, WB-145, BB-25 |
 | SP-03 | Reject words win over accept words. If accept words are set, the subject must contain one of them | WB-132 |
 | SP-04 | Default providers are installed once. Ones the user has changed are not overwritten | WB-134 |
