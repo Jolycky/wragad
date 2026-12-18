@@ -55,7 +55,7 @@ The branches found, and the test that now runs each one that has a visible effec
 | Where | Why it stays |
 |---|---|
 | `src/node.ts`, the automatic pull and read after startup (72.7% of branches overall) | The timer runs whenever the interval is above zero, and each turn returns at once when Gmail is not connected. BB-45 covers that with the default interval. A turn with Gmail connected (the pull, the AI read, and the handler around them) would sign in to the real `imap.gmail.com` with a made-up address, so no test lets it happen. BB-49 sets the interval to 0 for that reason: its first version did dial Google. The rest of the startup (AI on or off, MCP closed or open, token length, the old Gmail values) is walked by the black box tests in section 2, whose server processes do count in the coverage number. |
-| `src/gmail.ts`, `options.urls ?? GOOGLE_URLS` and `options.openMail ?? openImap` (98.1% of its branches) | `node.ts` always passes the URLs, so the first default is never used by the app. The second is the real mail connection, which the tests replace with a fake session on purpose. |
+| `src/gmail.ts`, `options.urls ?? GOOGLE_URLS` and `options.openMail ?? openImap` (98.2% of its branches) | `node.ts` always passes the URLs, so the first default is never used by the app. The second is the real mail connection, which the tests replace with a fake session on purpose. |
 | `scripts/ekspor-latih.mjs`, the part that runs when the script is started directly | Same reason: it only runs from the command line. |
 | `text ?? ''`, `value ?? null`, and similar default operands in routes and pages | Both sides give the same visible result for the inputs that exist. A test would only restate the code. |
 | `src/mcp.ts`, `saved ? describe(saved) : { id }` | The transaction was just written one line earlier, so reading it back cannot return nothing. |
@@ -156,8 +156,10 @@ Two more tests came out of this work. WB-267 checks what a budget counts as spen
 | G56 | The "Gmail sign-in is the exception" sentence shows without a Gmail card | WB-273 |
 | G58 | A refused or failed return wipes the old refusal too | WB-278 |
 | G59 | The Inbox notice sends the owner to Settings for every kind of failure | WB-175 |
+| G61 | The new address is written before the new token, with no clearing first | WB-276 |
+| G62 | The old address is not cleared before the new token is written | WB-276 |
 
-**Fourteen more (G47 to G60), after the pull request review.** The reviewer found real gaps, so each fix got its own breakage before it was trusted. All 14 were caught in the end. G59 took three tries. The first did not compile, because TypeScript saw that its test could never be true. The second (`true &&`) was caught only by BB-45, a test about something else, so WB-175 now also checks that a failure other than a refused login has no link, and the third run was caught by it. The reconnect fix can be broken two ways: by never forgetting the old refusal (G47, G57), or by forgetting it too early (G58). The second way needed a test of its own, a refused return that must leave the warning in place, and that test was written before G58 was run.
+**Sixteen more (G47 to G62), after the pull request review.** The reviewer found real gaps, so each fix got its own breakage before it was trusted. All 16 were caught in the end. G59 took three tries. The first did not compile, because TypeScript saw that its test could never be true. The second (`true &&`) was caught only by BB-45, a test about something else, so WB-175 now also checks that a failure other than a refused login has no link, and the third run was caught by it. The reconnect fix can be broken two ways: by never forgetting the old refusal (G47, G57), or by forgetting it too early (G58). The second way needed a test of its own, a refused return that must leave the warning in place, and that test was written before G58 was run. G61 and G62 came from the second review round: a reconnect that stops halfway could leave the new address with the old account's token. WB-276 now stops the save at the token write and at the final address write, and checks that an address is never paired with a token that belongs to another account. Both orders of the fix are needed, which is why there are two breakages.
 
 **What the first 46 found.** Five survived the first run, and each one was a test that looked at the wrong thing:
 
@@ -171,7 +173,7 @@ Two more tests came out of this work. WB-267 checks what a budget counts as spen
 
 **Not tried on purpose.** Comparing the state with `===` instead of `timingSafeEqual` gives the same answer for every input; only the timing differs, and a test cannot see that. The real Google, the real consent screen, and whether Gmail accepts the access token are outside what any of these tests can reach (see document 21).
 
-**One unrelated failure.** BB-17 (the webhook secret, nothing to do with Gmail) failed once, in the run for G2, and passed when the same change was run again. It waits at most 5 seconds for the server to start, so a slow start under load is the likely cause. It was not investigated further.
+**One unrelated failure.** BB-17 (the webhook secret, nothing to do with Gmail) failed once, in the run for G2, and passed when the same change was run again. It waits at most 5 seconds for the server to start, so a slow start under load is the likely cause. It was not investigated further. BB-45 also failed once, in the first run of G62, next to WB-276, and passed when G62 was repeated. Both tests wait for the server to start, so a slow start under load is the likely cause of both.
 
 ## 2. Black box
 

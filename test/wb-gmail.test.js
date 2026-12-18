@@ -340,6 +340,30 @@ test('WB-276 the code is exchanged on the server, and only the address and refre
   assert.equal(await gmail.finish({ code: CODE, state }), 'failed')
   assert.match(String(logged.mock.calls.at(-1).arguments[0]), /Google answered network$/)
 
+  // Sambung ulang yang berhenti di tengah menyimpan: alamat dan token yang tersimpan tetap satu pasangan. Alamat
+  // baru yang lebih dulu ditulis, atau alamat lama yang dibiarkan, akan meninggalkan alamat satu akun dengan
+  // token akun lain, dan penarikan berikutnya membaca kotak surat yang salah.
+  const NEW_ADDRESS = 'baru@contoh.test'
+  const NEW_REFRESH = 'token-baru-uji-bukan-sungguhan'
+  for (const failingKey of ['gmail_token_segar', 'gmail_alamat']) {
+    const x = setup()
+    assert.equal(await x.connect(), 'ok')
+    x.google.tokenAnswer = () => json({ refresh_token: NEW_REFRESH, id_token: idToken({ email: NEW_ADDRESS }) })
+    const stopping = Object.create(x.store)
+    stopping.setSetting = async (key, value) => {
+      if (key === failingKey && (value === NEW_REFRESH || value === NEW_ADDRESS)) throw new Error('the disk is full')
+      return x.store.setSetting(key, value)
+    }
+    const flaky = createGmail(stopping, { urls: URLS, fetch: x.google.fetch, now: () => T0 })
+    await x.post('/gmail/connect', { client_id: CLIENT_ID })
+    const pending = (await pendingOf(x.store)).state
+    await assert.rejects(flaky.finish({ code: CODE, state: pending }), /the disk is full/)
+    const { address } = await flaky.status()
+    const token = await x.store.getSetting('gmail_token_segar')
+    const together = (address === ADDRESS && token === REFRESH) || (address === NEW_ADDRESS && token === NEW_REFRESH)
+    assert.ok(address === null || together, `stopping at ${failingKey} must not pair ${address} with the token ${token}`)
+  }
+
   const everything = logged.mock.calls.map((c) => c.arguments.join(' ')).join('\n')
   for (const secret of [CODE, REFRESH, CLIENT_SECRET]) assert.ok(!everything.includes(secret), 'no secret in the log')
 })

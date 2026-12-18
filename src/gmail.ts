@@ -226,11 +226,13 @@ export function createGmail(store: Store, options: Options = {}): GmailConnect {
         console.error(`Gmail sign-in failed: Google sent no ${typeof refresh === 'string' && refresh ? 'email address' : 'refresh token'}`)
         return 'failed'
       }
-      // Hasil penarikan lama bukan milik sambungan yang baru, jadi dilupakan lebih dulu. Kalau berhenti di tengah,
-      // yang tertinggal "belum tersambung", bukan sambungan baru dengan penolakan yang lama.
+      // Hasil penarikan lama bukan milik sambungan yang baru, jadi dilupakan lebih dulu. Lalu alamat lama dikosongkan,
+      // token baru ditulis, dan alamat baru terakhir. Alamat yang terisi selalu berpasangan dengan tokennya, jadi kalau
+      // berhenti di tengah yang tertinggal "belum tersambung", bukan alamat baru dengan token akun yang lama (GC-16).
       await forgetLastSync(store)
-      await store.setSetting(ADDRESS, address)
+      await store.setSetting(ADDRESS, '')
       await store.setSetting(REFRESH_TOKEN, refresh)
+      await store.setSetting(ADDRESS, address)
       return 'ok'
     },
 
