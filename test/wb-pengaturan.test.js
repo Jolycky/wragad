@@ -230,14 +230,22 @@ test('WB-151 display name: saved, shown on the overview, can be cleared again, t
 })
 
 test('WB-152 categories: add, duplicates rejected with a message, rename keeps icon and colour, empty name rejected, unknown ID 404', async () => {
-  const { get, post } = setup()
+  const { get, post, store } = setup()
   assert.equal((await post('/settings/categories', { nama: '[UJI] A' })).status, 303)
   const twin = await post('/settings/categories', { nama: '[UJI] A' })
   assert.equal(twin.status, 400)
   assert.match(await twin.text(), /id="f-kategori-salah">Fix this: A category with that name already exists\./)
   assert.equal((await post('/settings/categories', { nama: ' ' })).status, 400)
   await post('/settings/categories', { nama: '[UJI] B' })
+  // Kategori 2 diberi ikon dan warna, lalu namanya saja yang diganti: keduanya tetap (KT-03).
+  assert.equal((await post('/settings/categories/2', { nama: '[UJI] B', ikon: 'gift', warna: '5' })).status, 303)
   assert.equal((await post('/settings/categories/2', { nama: '[UJI] C' })).status, 303)
+  // Kategori 1 diganti namanya tanpa pernah memilih: ikon dan warna tetap kosong, bukan bawaan tampilan.
+  assert.equal((await post('/settings/categories/1', { nama: '[UJI] A' })).status, 303)
+  assert.deepEqual(
+    (await store.listCategories()).map((k) => [k.name, k.icon, k.color]),
+    [['[UJI] A', null, null], ['[UJI] C', 'gift', 5]],
+  )
   const clash = await post('/settings/categories/2', { nama: '[UJI] A' })
   assert.equal(clash.status, 400)
   assert.match(await clash.text(), /id="f-nama-salah">Fix this: Another category already uses that name\./)
@@ -254,13 +262,18 @@ test('WB-154 category edit page: icon and colour choices with labels, saved, wro
   await post('/settings/categories', { nama: '[UJI] Kopi' })
   // Belum pernah dipilih: ikon label dan warna dari nomor kategori (1 untuk kategori pertama).
   const list = await (await get('/settings')).text()
-  assert.match(list, /<span class="chip k1" aria-hidden="true">/)
+  assert.match(list, /<span class="chip k1" aria-hidden="true">.*?<span class="subjek">\[UJI\] Kopi<\/span><a href="\/settings\/categories\/1">Edit/s)
   const page = await (await get('/settings/categories/1')).text()
   assert.match(page, /<h1>Edit category<\/h1>/)
   assert.match(page, /<input type="radio" name="ikon" value="tag" checked=""\/>/)
   assert.match(page, /<input type="radio" name="warna" value="1" checked=""\/>/)
   assert.equal((page.match(/name="ikon"/g) ?? []).length, 17)
   assert.match(page, /<label><input type="radio" name="ikon" value="coffee"\/><svg[^>]*>.*?<\/svg>Coffee<\/label>/s)
+  // Tiap pilihan punya label teks yang terlihat (KT-11).
+  for (const [field, n] of [['ikon', 17], ['warna', 7]]) {
+    const labels = [...page.matchAll(new RegExp(`<label><input type="radio" name="${field}"[^>]*/>(.*?)</label>`, 'gs'))]
+    assert.equal(labels.filter((m) => m[1].replace(/<svg.*?<\/svg>|<span.*?<\/span>/gs, '').trim()).length, n, field)
+  }
   assert.match(page, /<label><input type="radio" name="warna" value="3"\/><span class="chip k3"[^>]*>.*?<\/span>Yellow<\/label>/s)
 
   assert.equal((await post('/settings/categories/1', { nama: '[UJI] Kopi', ikon: 'coffee', warna: '3' })).status, 303)
@@ -274,7 +287,14 @@ test('WB-154 category edit page: icon and colour choices with labels, saved, wro
   assert.match(text, /id="f-warna-salah">\s*Fix this: Pick one of the colours below\./)
   assert.equal((await get('/settings/categories/99')).status, 404)
   // Nilai yang ditolak tidak tersimpan.
-  assert.match(await (await get('/settings/categories/1')).text(), /value="coffee" checked=""/)
+  const kept = await (await get('/settings/categories/1')).text()
+  assert.match(kept, /value="coffee" checked=""/)
+  assert.match(kept, /name="warna" value="3" checked=""/)
+  // Angka dalam bentuk lain tetap ditolak (KT-03).
+  assert.equal((await post('/settings/categories/1', { nama: '[UJI] Kopi', ikon: 'coffee', warna: '0x3' })).status, 400)
+  // Simpan nama saja: ikon dan warna yang tersimpan tidak berubah.
+  assert.equal((await post('/settings/categories/1', { nama: '[UJI] Kopi hitam' })).status, 303)
+  assert.match(await (await get('/settings/categories/1')).text(), /value="coffee" checked=""[\s\S]*name="warna" value="3" checked=""/)
 })
 
 test('WB-153 Sources and Settings form input is shown as text, not tags', async () => {

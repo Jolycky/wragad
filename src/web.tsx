@@ -82,6 +82,7 @@ body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 .legenda li { display: grid; grid-template-columns: auto 1fr; column-gap: 0.75rem; align-items: center; }
 .legenda .rinci-atas { min-width: 0; }
 .legenda .pengirim { grid-column: 2; }
+.legenda a { display: inline-flex; align-items: center; min-height: 44px; }
 /* Pilihan ikon dan warna di halaman ubah kategori. */
 .pilih-ikon { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
 .isian .pilih-ikon label { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-height: 44px; padding: 0.5rem 0.25rem; border: 1px solid var(--garis); border-radius: var(--sudut); font-size: 0.875rem; font-weight: 400; text-align: center; cursor: pointer; }
@@ -205,7 +206,10 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .angka.utama dd { font-size: clamp(1.75rem, 1.3rem + 2.4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
 .dua { display: grid; gap: 0 1.5rem; }
 /* Kolom di dalam .dua sempit, jadi barisnya selalu ditumpuk: nama di atas, waktu dan jumlah di bawahnya. */
-.dua .daftar a { grid-template-columns: 1fr; }
+.dua .daftar a:not(.berchip) { grid-template-columns: 1fr; }
+/* Di kolom sempit baris berchip tetap dua kolom: chip, lalu nama dengan waktu dan jumlah di bawahnya. */
+.dua .daftar a.berchip { grid-template-columns: auto 1fr; }
+.dua .daftar a.berchip > .sisi { grid-column: 2; }
 .dua .sisi { flex-direction: row; }
 .dua .jumlah { margin-left: auto; order: 1; }
 
@@ -228,6 +232,8 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 @media (min-width: 34rem) {
   .lebar, .atas-sempit { padding-inline: 1.5rem; }
   .daftar a { grid-template-columns: 1fr auto; align-items: center; }
+  .daftar a.berchip { grid-template-columns: auto 1fr auto; }
+  .daftar a.berchip > .sisi { grid-column: 3; }
   .sisi { flex-direction: row-reverse; }
   .jumlah { margin-left: 0; order: 0; }
   dl { grid-template-columns: max-content 1fr; }

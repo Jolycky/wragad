@@ -77,11 +77,12 @@ function groupByDay(transactions: Transaction[]) {
 // Potongan donat sebagai conic-gradient: satu potongan per kategori dengan warnanya, dipisah celah
 // sewarna kartu selebar 1,5 derajat. Satu kategori saja berarti lingkaran penuh tanpa celah (KT-30).
 function donutGradient(rows: SummaryRow[], total: number) {
-  const GAP = rows.length > 1 ? 1.5 : 0
   const stops: string[] = []
   let at = 0
   for (const r of rows) {
     const end = at + (r.total / total) * 360
+    // Celah paling lebar separuh potongan, supaya potongan yang sangat kecil tetap terlihat.
+    const GAP = rows.length > 1 ? Math.min(1.5, (end - at) / 2) : 0
     const color = lookOf({ id: r.categoryId, icon: r.categoryIcon, color: r.categoryColor }).color
     stops.push(`${color ? `var(--k${color})` : 'var(--batas)'} ${at.toFixed(2)}deg ${(end - GAP).toFixed(2)}deg`)
     if (GAP) stops.push(`var(--bg) ${(end - GAP).toFixed(2)}deg ${end.toFixed(2)}deg`)

@@ -55,7 +55,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 |---|---|
 | LN-30 | Heading "Overview" and the month, with links to the previous and next month. Only valid months that have already come are linked: no next link on the current month, no link before January 2000 |
 | LN-31 | The focal point is the Expenses card (ink background, the largest number on the page). Income and Net sit next to it as plain cards |
-| LN-32 | A card "Spending by category" with the existing bars. The donut chart replaces the bars in the next change |
+| LN-32 | A card "Spending by category". It held the existing bars at first; since the next change it holds the donut chart (docs/17-spec-categories.md) |
 | LN-33 | A card "Latest transactions" with the five newest confirmed transactions of that month and a link "See all transactions" to that month's list |
 | LN-34 | When transactions wait for review, a notice links to Review, as today |
 | LN-35 | Empty month: one empty-state block that says no transactions are recorded for the month and offers "Add transaction" |

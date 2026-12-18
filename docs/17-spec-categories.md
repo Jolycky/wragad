@@ -14,10 +14,12 @@ Checked with the skill's `validate_palette.js` on 18 December 2026:
 
 | Theme | Surface | Result |
 |---|---|---|
-| Light | `#ffffff` | Every check passes except contrast: teal (2.54), yellow (2.05), and pink (2.54) are under 3:1 against white. The rule for that warning is visible labels, so the chart always has a text legend with the name, the amount, and the share |
+| Light | `#ffffff` | Every check passes except contrast: teal (2.54), yellow (2.05), and pink (2.54) are under 3:1 against white. The dataviz skill's rule for that warning is visible labels or a table view, so the chart always has a text legend with the name, the amount, and the share |
 | Dark | `#161513` | Every check passes |
 
-Colour never carries meaning alone: every category also has its name and its icon.
+Colour never carries meaning alone: every category also has its name and its icon. That is why these colours are allowed under 3:1 in the light theme, unlike `--batas`, which marks edges whose meaning nothing else carries. WCAG 1.4.11 asks 3:1 for graphics needed to understand the content; here the legend text carries the content.
+
+There are seven colours, so they repeat from the eighth category on, both for chosen and for default colours. When two categories share a colour, the ring no longer tells them apart: the icon and the name in the legend do.
 
 ## Requirements
 
@@ -26,8 +28,8 @@ Colour never carries meaning alone: every category also has its name and its ico
 | ID | Requirement |
 |---|---|
 | KT-01 | A category has an icon and a colour. Migration `0005` adds the columns `ikon` (text) and `warna` (number 1 to 7) to `kategori`. Both may be empty |
-| KT-02 | An empty icon shows as the tag icon. An empty colour takes a slot from the category's ID, so existing categories get different colours without anyone choosing |
-| KT-03 | Only icons from the fixed list and colours 1 to 7 are saved. Anything else is rejected with a message |
+| KT-02 | An empty icon shows as the tag icon. An empty colour takes a slot from the category's ID, so the first seven categories get different colours without anyone choosing; from the eighth on they repeat |
+| KT-03 | Only icons from the fixed list and colours 1 to 7 (written as a single digit) are saved. Anything else is rejected with a message. A save that sends only the name keeps the stored icon and colour as they are, including empty ones |
 
 ### Settings
 

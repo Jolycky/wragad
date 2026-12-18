@@ -148,21 +148,26 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     const category = categories.find((k) => k.id === id)
     if (!id || !category) return notFound(c, 'Category')
     const body = await c.req.parseBody()
-    // Formulir lama yang hanya mengirim nama tetap boleh: ikon dan warna yang tersimpan dipertahankan.
+    // Formulir yang hanya mengirim nama tetap boleh. Ikon dan warna yang tidak dikirim disimpan apa adanya,
+    // termasuk yang masih kosong, supaya bawaan tampilan tidak ikut tertulis ke database.
+    const sentIcon = body.ikon !== undefined
+    const sentColor = body.warna !== undefined
     const values = {
       nama: text(body.nama),
-      ikon: body.ikon === undefined ? categoryValues(category).ikon : text(body.ikon),
-      warna: body.warna === undefined ? categoryValues(category).warna : text(body.warna),
+      ikon: sentIcon ? text(body.ikon) : categoryValues(category).ikon,
+      warna: sentColor ? text(body.warna) : categoryValues(category).warna,
     }
     const errors: CategoryFormErrors = {}
     const twin = categories.some((k) => k.id !== id && k.name.toLowerCase() === values.nama.toLowerCase())
     const nameProblem = nameError(values.nama) ?? (twin ? 'Another category already uses that name.' : null)
     if (nameProblem) errors.nama = nameProblem
-    if (!isCategoryIcon(values.ikon)) errors.ikon = 'Pick one of the icons below.'
-    const color = Number(values.warna)
-    if (!Number.isInteger(color) || color < 1 || color > CATEGORY_COLORS.length) errors.warna = 'Pick one of the colours below.'
+    if (sentIcon && !isCategoryIcon(values.ikon)) errors.ikon = 'Pick one of the icons below.'
+    // Hanya satu angka 1 sampai 7. Number() akan menerima juga bentuk seperti 0x3 atau 3e0.
+    if (sentColor && !new RegExp(`^[1-${CATEGORY_COLORS.length}]$`).test(values.warna)) errors.warna = 'Pick one of the colours below.'
     if (Object.keys(errors).length === 0) {
-      const saved = await store.updateCategory(id, { name: values.nama, icon: values.ikon, color })
+      const icon = sentIcon ? values.ikon : category.icon
+      const color = sentColor ? Number(values.warna) : category.color
+      const saved = await store.updateCategory(id, { name: values.nama, icon, color })
       if (saved) return c.redirect('/settings?saved', 303)
       errors.nama = 'Another category already uses that name.'
     }

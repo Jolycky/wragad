@@ -218,7 +218,7 @@ Terms that come up in this project, explained with examples from the project its
 
 ## Interface design
 
-**Donut chart.** A ring split into segments, one per category, whose size follows the category's share. Wragad draws it with a CSS `conic-gradient`, so it needs no JavaScript. A legend next to it writes the same numbers as text.
+**Donut chart.** A ring split into segments, one per category, whose size follows the category's share. Wragad draws it with a CSS `conic-gradient`, a background that changes colour around a centre point like the hands of a clock, so each colour band becomes a segment. It needs no JavaScript. A legend next to it writes the same numbers as text.
 
 **Category chip.** The small round mark before a transaction: the category's icon on a tint of its colour, ringed in the full colour.
 
