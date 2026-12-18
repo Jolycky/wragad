@@ -190,6 +190,10 @@ Terms that come up in this project, explained with examples from the project its
 
 **Mutation testing.** Breaking the code on purpose and seeing whether the tests fail. If the tests still pass, those tests are not guarding anything.
 
+**Branch.** One side of a decision in code. `if (x) a else b` has two branches. Branch coverage counts how many sides ran during tests, which is stricter than line coverage: a line with `x ? a : b` runs even if only one side ever does.
+
+**Cyclomatic complexity, V(G).** The number of independent paths through a function, counted as the number of decisions plus one. A function with V(G) of 7 needs up to 7 tests to walk every independent path. Basis path testing writes those tests on purpose instead of hoping the other tests happen to cover them.
+
 **Fake store.** A simple stand-in for a part that is slow or awkward, for example an in-memory list instead of a database. It works because the routes only know the `Store` shape, not SQLite.
 
 ## Monitoring
