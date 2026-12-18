@@ -393,7 +393,7 @@ test('WB-86 pages load no outside scripts, images, fonts, or stylesheets (TP-40)
 
 // Ditemukan lewat penjelajahan di 375 px (docs/20-spec-pengujian.md): tautan Edit selebar 28 px, tautan di kabar
 // setinggi 19 px, dan angka Net patah di tengah. Ini mengunci aturannya di lembar gaya.
-test('WB-270 links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for seven digits (docs/03)', async () => {
+test('WB-270 links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for amounts like −Rp12.345.678 (docs/03)', async () => {
   const { get } = setup()
   const css = (await (await get('/')).text()).match(/<style>([\s\S]*?)<\/style>/)[1]
   const block = (selector) => {
@@ -409,4 +409,10 @@ test('WB-270 links beside a button or in a notice are 44 px targets, and the num
   // "−Rp12.345.678" at 1.25rem needs about 13rem with the card padding. Narrower columns split the number.
   const minimum = Number(block('.total').match(/minmax\((\d+(?:\.\d+)?)rem/)[1])
   assert.ok(minimum >= 13, `number cards are at least 13rem wide, got ${minimum}rem`)
+  // Tiga kolom tetap hanya di bawah lebar layar yang cukup. Dengan 1.4fr 1fr 1fr, dua kartu kecil dapat 13rem
+  // pada 48rem tanpa menu samping, dan pada 66rem dengan menu samping.
+  assert.equal(css.split('grid-template-columns: 1.4fr 1fr 1fr').length, 2, 'one rule makes the three columns')
+  const header = css.slice(0, css.indexOf('grid-template-columns: 1.4fr 1fr 1fr')).split('@media').pop().split('{')[0]
+  const widths = [...header.matchAll(/min-width: ([\d.]+)rem/g)].map((m) => Number(m[1]))
+  assert.ok(widths.length > 0 && widths.every((w) => w >= 48), `three columns start at 48rem or later, got "${header.trim()}"`)
 })

@@ -257,12 +257,16 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   .jumlah { margin-left: 0; order: 0; }
   dl { grid-template-columns: max-content 1fr; }
   .berdua { grid-template-columns: 1fr 1fr; }
-  .total { grid-template-columns: 1.4fr 1fr 1fr; }
   .grafik { grid-template-columns: 9rem 1fr; }
   .donat { margin: 0; }
-  .angka.utama { grid-column: auto; }
   dt { font-size: 1rem; }
   dd { margin-bottom: 0.25rem; }
+}
+/* Tiga angka sebaris (1.4fr 1fr 1fr) hanya kalau dua kartu kecilnya masih dapat 13rem: mulai 48rem tanpa menu samping,
+   dan mulai 66rem karena menu samping (15rem) dan bantalan halaman (5rem) memakan tempat. Di antaranya auto-fit yang memutuskan. */
+@media (min-width: 48rem) and (max-width: 59.99rem), (min-width: 66rem) {
+  .total { grid-template-columns: 1.4fr 1fr 1fr; }
+  .angka.utama { grid-column: auto; }
 }
 @media (min-width: 56rem) {
   .lebar, .atas-sempit { padding-inline: 2.5rem; }
