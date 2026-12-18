@@ -141,13 +141,14 @@ export function accountFormPage(props: { id?: number; values: AccountFormValues;
         >
           {(attrs) => <input type="text" autocomplete="off" required maxlength={100} value={values.nama} {...attrs} />}
         </Field>
+        {/* Tanpa inputmode="numeric": beberapa papan angka di HP tidak punya tanda minus. */}
         <Field
           name="saldo_awal"
           label="Opening balance"
           hint="What the account held before the transactions you record here. Empty means zero. Start with a minus sign for a card that owes money."
           error={errors.saldo_awal}
         >
-          {(attrs) => <input type="text" inputmode="numeric" autocomplete="off" value={values.saldo_awal} {...attrs} />}
+          {(attrs) => <input type="text" autocomplete="off" value={values.saldo_awal} {...attrs} />}
         </Field>
         <p class="aksi">
           <button class="tombol" type="submit">

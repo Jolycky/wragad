@@ -187,7 +187,7 @@ Data rules:
 | `GET /settings` | Display name and category list | Host |
 | `GET /settings/categories/:id` | Edit one category: name, icon, colour | Host |
 | `GET /accounts`, `/accounts/new`, `/accounts/:id` | Accounts with balances, the add form (`?name=` fills the name), the edit form | Host |
-| `POST /accounts`, `/accounts/:id` | Add an account, save its name and opening balance. A rename also renames the account text on its transactions | Host, form origin, 20 KB limit |
+| `POST /accounts`, `/accounts/:id` | Add an account, save its name and opening balance. A rename also renames the account text on its transactions: transactions first, the account second, without a database transaction. If the second write fails, saving the same form again finishes it | Host, form origin, 20 KB limit |
 | `POST /mcp` | MCP endpoint for AI clients: five tools to read and record. Node path only, and only exists if `MCP_TOKEN` is set | Host, 1 MB limit, token |
 | `POST /settings/name`, `/settings/categories`, `/settings/categories/:id` | Save the name, add a category, save a category's name, icon, and colour | Host, form origin, 20 KB limit |
 

@@ -15,7 +15,8 @@ export function parseRupiah(input: string): number | null {
 // Saldo awal akun: boleh kosong (nol), nol, atau diawali tanda minus untuk kartu yang mulai berutang.
 export function parseBalance(input: string): number | null {
   const text = input.trim()
-  if (text === '' || text === '0') return 0
+  // Nol dalam bentuk apa pun (0, 00, -0) berarti nol; parseRupiah menolak nol.
+  if (/^[-\u2212]?0+$/.test(text) || text === '') return 0
   const negative = /^[-−]/.test(text)
   const amount = parseRupiah(negative ? text.slice(1) : text)
   return amount === null ? null : negative ? -amount : amount

@@ -222,7 +222,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **Account.** Where money sits: cash, a bank account, a wallet, or a card. In Wragad an account is a name plus an opening balance; transactions belong to it when their "Paid with" text matches the name.
 
-**Opening balance.** What an account held before the first transaction you record for it. The balance shown is the opening balance plus checked income minus checked expenses.
+**Opening balance.** What an account held before the first transaction you record for it. It can be negative, for a card that already owes money. The balance shown is the opening balance plus checked income minus checked expenses.
 
 **Category chip.** The small round mark before a transaction: the category's icon on a tint of its colour, ringed in the full colour.
 

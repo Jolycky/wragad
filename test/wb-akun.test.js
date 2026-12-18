@@ -31,7 +31,7 @@ const tx = (over = {}) => ({
 
 test('WB-220 opening balance: empty is zero, a minus sign is allowed, commas and words are rejected', () => {
   assert.equal(parseBalance(''), 0)
-  assert.equal(parseBalance('0'), 0)
+  for (const zero of ['0', '00', '-0']) assert.equal(parseBalance(zero), 0, zero)
   assert.equal(parseBalance('1.250.000'), 1250000)
   assert.equal(parseBalance('-1.500.000'), -1500000)
   assert.equal(parseBalance('−500'), -500)

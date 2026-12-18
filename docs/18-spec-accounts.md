@@ -12,6 +12,8 @@ Transactions already carry the account as free text in `transaksi.akun`. An acco
 
 opening balance + confirmed income − confirmed expenses, over every transaction whose account text matches the name, ignoring upper and lower case.
 
+The case is ignored for the letters A to Z only (SQLite's `NOCASE`). "BCA" and "bca" match; "Épargne" and "épargne" do not. Bank and wallet names here are almost always plain letters, so folding every alphabet would need a stored second key for a case that has not come up. If it does, write the name the same way on both sides.
+
 Transactions waiting in Review and deleted transactions are not counted, the same rule as the Overview. Transfers between your own accounts are not modelled yet: moving money from a bank to cash shows as an expense in one account only if you record it so.
 
 ## Requirements
