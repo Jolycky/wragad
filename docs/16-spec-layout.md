@@ -24,7 +24,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 
 | ID | Requirement |
 |---|---|
-| LN-01 | `/` shows the Overview for the current month. `/overview` redirects to `/` with the same query |
+| LN-01 | `/` shows the Overview for the current month. `/overview` redirects to `/`, keeping the `month` parameter (the only one the Overview reads) |
 | LN-02 | The inbox moves from `/` to `/inbox` |
 | LN-03 | `/more` lists the pages that do not fit in the phone tab bar: Inbox, Sources, Settings, each with one line saying what it is for |
 
@@ -42,7 +42,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 
 | ID | Requirement |
 |---|---|
-| LN-20 | A slim top bar with the name Wragad. No menu row |
+| LN-20 | A slim top bar with the name Wragad. No menu row. The bar leaves room for the phone's top safe area |
 | LN-21 | A tab bar fixed to the bottom with five items: Overview, Transactions, Add, Review, More. Every item has an icon and a visible label |
 | LN-22 | Each tab is at least 44 px tall and the bar respects the phone's bottom safe area |
 | LN-23 | The page reserves the bar's height at the bottom, so the last row and the last button are never hidden |
@@ -53,7 +53,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 
 | ID | Requirement |
 |---|---|
-| LN-30 | Heading "Overview" and the month, with links to the previous and next month. The next-month link is not shown for the current month |
+| LN-30 | Heading "Overview" and the month, with links to the previous and next month. Only valid months that have already come are linked: no next link on the current month, no link before January 2000 |
 | LN-31 | The focal point is the Expenses card (ink background, the largest number on the page). Income and Net sit next to it as plain cards |
 | LN-32 | A card "Spending by category" with the existing bars. The donut chart replaces the bars in the next change |
 | LN-33 | A card "Latest transactions" with the five newest confirmed transactions of that month and a link "See all transactions" to that month's list |

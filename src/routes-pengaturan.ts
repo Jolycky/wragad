@@ -23,7 +23,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   }
   const noticeOf = (c: Context) => Object.keys(NOTICES).find((key) => c.req.query(key) !== undefined)
   const notFound = (c: Context, what: string) =>
-    render(c, deps(c.env).store, 
+    render(c, deps(c.env).store,
       messagePage(`${what} not found`, `There is no ${what.toLowerCase()} with ID "${c.req.param('id')}".`, 'The link may have a typo.'),
       404,
     )
@@ -41,7 +41,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   app.get('/sources', async (c) => {
     const { store } = deps(c.env)
     const notice = noticeOf(c)
-    return render(c, deps(c.env).store, 
+    return render(c, deps(c.env).store,
       sourcesPage({
         providers: await loadProviders(store),
         stats: await store.emailStats(),

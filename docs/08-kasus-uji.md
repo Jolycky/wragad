@@ -127,7 +127,7 @@ File: `test/wb-app.test.js`
 | WB-72 | Requests are counted per status, including 403 and 500, except /metrics itself |
 | WB-73 | Emails are counted as baru or ganda, rejected ones are not counted |
 | WB-74 | /metrics is rejected for unknown host names |
-| WB-80 | Frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer (TP-01..05, LN-10..25) |
+| WB-80 | Frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer (TP-01..05, LN-12, LN-21, LN-25) |
 | WB-81 | The list is grouped by WIB day (TP-10, TP-11) |
 | WB-82 | Rows hold subject, sender, time, and a human status, with a summary above (TP-12, TP-13, TP-16) |
 | WB-83 | Only the gagal status uses the accent, unknown statuses are shown as they are (TP-14, TP-15) |

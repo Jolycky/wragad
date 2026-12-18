@@ -118,7 +118,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     const id = Number(c.req.param('id'))
     const email = Number.isInteger(id) && id > 0 ? await deps(c.env).store.getEmail(id) : null
     if (!email) {
-      return render(c, deps(c.env).store, 
+      return render(c, deps(c.env).store,
         messagePage(
           'Email not found',
           `There is no email with ID "${c.req.param('id')}".`,
@@ -128,7 +128,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
       )
     }
     const problem = c.req.query('ai')
-    return render(c, deps(c.env).store, 
+    return render(c, deps(c.env).store,
       emailPage(email, {
         aiEnabled: deps(c.env).ai !== undefined,
         aiProblem: problem === 'koneksi' || problem === 'ditolak' ? problem : undefined,
@@ -180,7 +180,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   })
 
   app.notFound((c) =>
-    render(c, null, 
+    render(c, null,
       messagePage(
         'Page not found',
         `There is no page at ${new URL(c.req.url).pathname}.`,
@@ -193,7 +193,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   app.onError((err, c) => {
     // Penolakan yang disengaja (formulir dari situs lain, badan terlalu besar) bukan kerusakan.
     if (err instanceof HTTPException && err.status < 500) {
-      return render(c, null, 
+      return render(c, null,
         messagePage(
           'Request rejected',
           'This form was not sent from a Wragad page, or its content is too large.',
@@ -209,7 +209,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     const what = deps(c.env).showErrorDetail
       ? `The database did not respond as expected: ${err.message}`
       : 'The app could not fetch data. The details are in the app log.'
-    return render(c, null, 
+    return render(c, null,
       messagePage(
         'The page could not load',
         what,

@@ -38,7 +38,7 @@ export function reviewRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps:
             ? { kind: 'deleted', id: deleted }
             : undefined
     const stats = await store.emailStats()
-    return render(c, deps(c.env).store, 
+    return render(c, deps(c.env).store,
       reviewPage({
         unconfirmed: await store.listUnconfirmed(),
         failed: await store.listEmails(50, 'gagal'),
@@ -75,7 +75,7 @@ export function reviewRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps:
   app.post('/transactions/:id/confirm', async (c) => {
     const id = idOf(c)
     if (!id || !(await deps(c.env).store.confirmTransaction(id))) {
-      return render(c, deps(c.env).store, 
+      return render(c, deps(c.env).store,
         messagePage(
           'Transaction not found',
           `There is no transaction with ID "${c.req.param('id')}" that can be confirmed.`,

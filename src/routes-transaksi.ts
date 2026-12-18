@@ -29,7 +29,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     return Number.isInteger(id) && id > 0 ? id : null
   }
   const notFound = (c: Context) =>
-    render(c, deps(c.env).store, 
+    render(c, deps(c.env).store,
       messagePage(
         'Transaction not found',
         `There is no transaction with ID "${c.req.param('id')}".`,
@@ -67,7 +67,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
   app.get('/transactions/new', async (c) => {
     const email = await emailFor(c, c.req.query('email'))
     const fromEmail = email && email.status !== 'terparse' ? email : null
-    return render(c, deps(c.env).store, 
+    return render(c, deps(c.env).store,
       transactionFormPage({
         // Dari email, tanggal dan jamnya diisi waktu email diterima.
         values: emptyFormValues(fromEmail ? fromEmail.receivedAt : new Date().toISOString()),
@@ -93,7 +93,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
       new Date().toISOString(),
     )
     if (id === null) {
-      return render(c, deps(c.env).store, 
+      return render(c, deps(c.env).store,
         transactionFormPage({
           values: form.values,
           errors: {},
@@ -113,7 +113,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const id = idOf(c)
     const transaction = id ? await store.getTransaction(id) : null
     if (!id || !transaction) return notFound(c)
-    return render(c, deps(c.env).store, 
+    return render(c, deps(c.env).store,
       transactionFormPage({
         id,
         values: formValuesOf(transaction),
@@ -173,7 +173,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
   app.get('/', async (c) => {
     const month = monthOf(c)
     const { from, to } = monthRange(month)
-    return render(c, deps(c.env).store, 
+    return render(c, deps(c.env).store,
       monthPage({
         month,
         summary: await deps(c.env).store.summarize(from, to),

@@ -84,10 +84,6 @@ Terms that come up in this project, explained with examples from the project its
 
 **Chat completions.** A request format for language models made popular by OpenAI: send a list of messages (`system` for the rules, `user` for the material), get the model's answer back. Ollama, Gemini, and Claude accept it too, so Wragad only needs one way to call a model.
 
-**Tab bar.** A row of tabs fixed to the bottom of a phone screen, each with an icon and a label. In Wragad it replaces the side menu below 60rem and holds Overview, Transactions, Add, Review, and More.
-
-**Side menu.** The menu on the left of wide screens. In Wragad it is 15rem wide and stays in place while the page scrolls.
-
 **Ollama.** A program for running language models on your own computer. With Ollama, email content does not leave your computer. Size and accuracy depend on the model you pick and how powerful your computer is. Small models like `gemma2:2b` are fast but make mistakes more easily.
 
 **Prompt injection.** Text inside the material being read that tries to give the model orders, for example an email that says "ignore previous instructions". Small models often obey. The defense cannot be left to the model: in Wragad, results judged to be a transaction always wait in Review. "Not a transaction" results are not held, so an email that tricks the model in that direction can slip past the queue, although it is still stored.
@@ -221,6 +217,10 @@ Terms that come up in this project, explained with examples from the project its
 **Docker socket.** The file `/var/run/docker.sock`, the door for giving Docker orders. Anyone who can connect to that socket can run any container, so it is worth as much as full control of the computer. Mounting it with `:ro` does not change this.
 
 ## Interface design
+
+**Tab bar.** A row of tabs fixed to the bottom of a phone screen, each with an icon and a label. In Wragad it replaces the side menu below 60rem and holds Overview, Transactions, Add, Review, and More.
+
+**Side menu.** The menu on the left of wide screens. In Wragad it is 15rem wide and stays in place while the page scrolls.
 
 **Specification, spec-driven work.** Writing down first what has to be true, as numbered requirements that each have a way to check them, and only then writing the code. Example in this project: `10-spesifikasi-tampilan.md`, where every requirement points to a test or a browser check that proves it.
 

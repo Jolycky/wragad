@@ -181,9 +181,12 @@ test('WB-110 an empty Transactions screen names its month and the next step', as
   // Bulan sebelum dan sesudahnya. Bulan yang belum datang tidak ditawarkan (LN-30).
   assert.match(html, /href="\/transactions\?month=2025-12"><span aria-hidden="true">‹(?:&nbsp;|\u00a0)<\/span>December 2025<\/a>/)
   assert.match(html, /href="\/transactions\?month=2026-02">February 2026<span aria-hidden="true">(?:&nbsp;|\u00a0)›<\/span><\/a>/)
+  const now = await (await setup().get(`/transactions?month=${wibParts(new Date().toISOString()).month}`)).text()
+  // Bulan dibaca sesudah jawaban datang, supaya uji tidak gagal kalau pergantian bulan jatuh di tengahnya.
   const thisMonth = wibParts(new Date().toISOString()).month
-  const now = await (await setup().get(`/transactions?month=${thisMonth}`)).text()
   assert.doesNotMatch(now, new RegExp(`month=${shiftMonth(thisMonth, 1)}`), 'no link to a month that has not come yet')
+  const first = await (await setup().get('/transactions?month=2000-01')).text()
+  assert.doesNotMatch(first, /month=1999-12/, 'no link before the earliest valid month')
 })
 
 test('WB-111 an invalid month is replaced by the current month, not an error', async () => {
@@ -337,6 +340,14 @@ test('WB-126 the Overview is the home page: the old address redirects with its m
   assert.match(html, /<nav class="periode" aria-label="Month"><a href="\/\?month=2025-12">/)
   assert.match(html, /<strong aria-current="page">January 2026<\/strong><a href="\/\?month=2026-02">/)
   assert.match(html, /<h2>Spending by category<\/h2>|No transactions in January 2026 yet/)
+  const now = await (await get('/')).text()
+  const thisMonth = wibParts(new Date().toISOString()).month
+  assert.doesNotMatch(now, new RegExp(`/\\?month=${shiftMonth(thisMonth, 1)}`), 'no next-month link on the current month')
+  // Di tab bawah, halaman utama ditandai sedang dibuka.
+  for (const [path, tab] of [['/', '/'], ['/transactions', '/transactions'], ['/review', '/review']]) {
+    const bar = (await (await get(path)).text()).match(/<nav class="tab"[^>]*>.*?<\/nav>/s)[0]
+    assert.deepEqual([...bar.matchAll(/<a href="([^"]+)" aria-current="page"/g)].map((m) => m[1]), [tab], path)
+  }
 })
 
 test('WB-123 the Overview screen totals expenses and income, then breaks expenses down by category', async () => {

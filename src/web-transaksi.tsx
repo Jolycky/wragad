@@ -1,7 +1,7 @@
 import { formatRupiah } from './money.js'
 import type { Category, SummaryRow, Transaction } from './store.js'
 import type { FormErrors, FormValues } from './transaksi-form.js'
-import { formatMonth, shiftMonth, wibParts } from './waktu.js'
+import { formatMonth, isMonth, shiftMonth, wibParts } from './waktu.js'
 import { count, EmptyState, formatDay, formatTime, Layout } from './web.js'
 
 // Arah uang dibawa oleh tanda dan teks. Warna tidak dipakai, supaya tetap terbaca tanpa warna.
@@ -16,17 +16,19 @@ export function Amount(props: { t: Pick<Transaction, 'amount' | 'direction'> }) 
   )
 }
 
-// Pindah ke bulan sebelum dan sesudahnya. Bulan yang belum datang tidak ditawarkan.
+// Pindah ke bulan sebelum dan sesudahnya. Hanya bulan yang sah dan sudah datang yang ditawarkan.
 function PeriodNav(props: { base: string; month: string }) {
   const prev = shiftMonth(props.month, -1)
   const next = shiftMonth(props.month, 1)
   const thisMonth = wibParts(new Date().toISOString()).month
   return (
     <nav class="periode" aria-label="Month">
-      <a href={`${props.base}?month=${prev}`}>
-        <span aria-hidden="true">‹&nbsp;</span>
-        {formatMonth(prev)}
-      </a>
+      {isMonth(prev) && prev <= thisMonth && (
+        <a href={`${props.base}?month=${prev}`}>
+          <span aria-hidden="true">‹&nbsp;</span>
+          {formatMonth(prev)}
+        </a>
+      )}
       <strong aria-current="page">{formatMonth(props.month)}</strong>
       {props.month < thisMonth && (
         <a href={`${props.base}?month=${next}`}>

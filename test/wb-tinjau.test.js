@@ -219,8 +219,10 @@ test('WB-204 Review screen: marked in the menu with its waiting count (LN-14, LN
   const withoutAi = await (await page(store).get('/review')).text()
   assert.match(withoutAi, /Not processed: 1 email\. The AI reader is off/)
   // Satu transaksi Perlu dicek dan satu email gagal dibaca: dua yang menunggu, di menu samping dan di tab bawah.
-  const counts = [...withoutAi.matchAll(/<span class="hitung" aria-hidden="true">(\d+)<\/span><span class="sr">, (\d+) waiting<\/span>/g)]
-  assert.deepEqual(counts.map((m) => [m[1], m[2]]), [['2', '2'], ['2', '2']])
+  for (const cls of ['menu', 'tab']) {
+    const nav = withoutAi.match(new RegExp(`<nav class="${cls}"[^>]*>.*?</nav>`, 's'))[0]
+    assert.match(nav, /href="\/review"[^>]*>.*?<span class="hitung" aria-hidden="true">2<\/span><span class="sr">, 2 waiting<\/span>/s, cls)
+  }
   assert.match(withoutAi, /<h2>Needs review<\/h2>\s*<span class="jam">1 transaction<\/span>/)
   assert.match(withoutAi, /<span class="subjek">\[UJI\] Warung<\/span>/)
   assert.match(withoutAi, /href="\/email\/1">\s*View source email/)

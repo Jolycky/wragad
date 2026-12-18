@@ -49,10 +49,17 @@ export function fakeStore() {
     // Dua hitungan yang dipakai angka Tinjau di menu.
     async emailStats() {
       const counts = Map.groupBy(rows, (r) => r.status)
-      return [...counts].map(([status, list]) => ({ status, count: list.length, latest: list.at(-1).receivedAt }))
+      return [...counts].map(([status, list]) => ({
+        status,
+        count: list.length,
+        latest: list.map((r) => r.receivedAt).sort().at(-1),
+      }))
     },
     async countUnconfirmed() {
       return 0
+    },
+    async listCategories() {
+      return []
     },
   }
 }

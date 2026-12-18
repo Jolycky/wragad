@@ -273,7 +273,7 @@ const menuLinks = (html, cls) =>
     (m) => [m[1], m[3].replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, '').trim(), m[2].includes('aria-current="page"')],
   )
 
-test('WB-80 frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer (TP-01..05, LN-10..25)', async () => {
+test('WB-80 frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer (TP-01..05, LN-12, LN-21, LN-25)', async () => {
   const html = await (await setup().get('/inbox')).text()
   assert.match(html, /<p class="situs">Wragad<\/p>/)
   assert.deepEqual(menuLinks(html, 'menu'), [
@@ -307,7 +307,7 @@ test('WB-87 More lists the pages that do not fit in the tab bar, and More stays 
   assert.match(more, /<h1>More<\/h1>/)
   const rows = [...more.matchAll(/<a href="([^"]+)"><span><span class="subjek">([^<]+)<\/span><span class="pengirim">[^<]+<\/span>/g)]
   assert.deepEqual(rows.map((m) => [m[1], m[2]]), [['/inbox', 'Inbox'], ['/sources', 'Sources'], ['/settings', 'Settings']])
-  for (const path of ['/more', '/inbox', '/sources', '/sources/new']) {
+  for (const path of ['/more', '/inbox', '/sources', '/sources/new', '/settings']) {
     const tab = menuLinks(await (await get(path)).text(), 'tab')
     assert.deepEqual(tab.filter((t) => t[2]).map((t) => t[0]), ['/more'], path)
   }

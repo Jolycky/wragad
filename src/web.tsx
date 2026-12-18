@@ -44,7 +44,7 @@ a:active, summary:active { opacity: 0.7; }
 
 /* Rangka halaman, alasannya di docs/16-spec-layout.md. Di layar sempit: bilah atas tipis, isi, lalu tab
    yang menempel di bawah. Mulai 60rem tab diganti menu di kiri. Tanpa JavaScript: semuanya tautan. */
-.atas-sempit { display: flex; align-items: center; min-height: 3rem; padding: 0 1rem; border-bottom: 1px solid var(--garis); background: var(--bg); }
+.atas-sempit { display: flex; align-items: center; min-height: calc(3rem + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 1rem 0; border-bottom: 1px solid var(--garis); background: var(--bg); }
 .samping { display: none; }
 .situs { margin: 0; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
 .kembali { display: inline-flex; align-items: center; min-height: 44px; }
