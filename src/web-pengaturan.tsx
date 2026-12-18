@@ -171,7 +171,94 @@ export function providerFormPage(props: { id?: number; values: ProviderFormValue
 
 export type SettingsErrors = { nama?: string; kategori?: string }
 
+export type GmailCardErrors = { client_id?: string; client_secret?: string }
+// null: tidak ada kartu (Cloudflare). address null: belum tersambung.
+export type GmailCard = {
+  address: string | null
+  clientId: string
+  hasSecret: boolean
+  needsReconnect: boolean
+  message?: { text: string; failed: boolean }
+  errors: GmailCardErrors
+}
+
+// Kartu Gmail (docs/21, GC-03): tiga keadaan, yaitu belum tersambung, tersambung, dan perlu disambung lagi.
+function GmailSection(props: { card: GmailCard }) {
+  const { card } = props
+  return (
+    <section class="kartu" id="gmail">
+      <header class="kartu-kepala">
+        <h2>Gmail</h2>
+      </header>
+      <div class="isi">
+        {card.message && (
+          <div class={card.message.failed ? 'kabar gagal' : 'kabar'} role="status">
+            <p>{card.message.text}</p>
+          </div>
+        )}
+        {card.address ? (
+          <>
+            <p class="ringkas">
+              Connected as <strong>{card.address}</strong>. Wragad asks Gmail only for emails from your active senders, in
+              read-only mode, and never changes anything in your mailbox.
+            </p>
+            {card.needsReconnect && (
+              <div class="kabar gagal" role="status">
+                <p>
+                  Google no longer accepts this connection. This happens after a Google password change, after you remove
+                  Wragad in your Google account, or after 7 days while the Google project is in Testing. Connect again to
+                  keep pulling emails.
+                </p>
+                <form method="post" action="/gmail/connect">
+                  <input type="hidden" name="client_id" value={card.clientId} />
+                  <button class="tombol" type="submit">
+                    Connect Gmail again
+                  </button>
+                </form>
+              </div>
+            )}
+            <form class="isian" method="post" action="/gmail/disconnect">
+              <p class="aksi">
+                <button class="tombol kedua" type="submit">
+                  Disconnect Gmail
+                </button>
+              </p>
+            </form>
+          </>
+        ) : (
+          <>
+            <p class="ringkas">
+              Pull your bank emails straight from Gmail. Google asks you to sign in once, and Wragad keeps the sign-in so it
+              can pull on its own. You need a Google sign-in client of your own, made once in Google Cloud. The steps are in
+              the README, section "Connecting Gmail".
+            </p>
+            <form class="isian" method="post" action="/gmail/connect">
+              <Field name="client_id" label="Client ID" hint="Ends with apps.googleusercontent.com." error={card.errors.client_id}>
+                {(attrs) => <input type="text" autocomplete="off" maxlength={200} value={card.clientId} {...attrs} />}
+              </Field>
+              <Field
+                name="client_secret"
+                label="Client secret"
+                hint={card.hasSecret ? 'Saved. Leave empty to keep it.' : 'Stored in the database and never shown again.'}
+                error={card.errors.client_secret}
+              >
+                {(attrs) => <input type="password" autocomplete="off" maxlength={200} {...attrs} />}
+              </Field>
+              <p class="aksi">
+                <button class="tombol" type="submit">
+                  Connect Gmail
+                </button>
+              </p>
+            </form>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export function settingsPage(props: {
+  gmail: GmailCard | null
   owner: string
   categories: Category[]
   newCategory?: string
@@ -254,10 +341,13 @@ export function settingsPage(props: {
         </div>
       </section>
 
+      {props.gmail && <GmailSection card={props.gmail} />}
+
       <h2>What you cannot set here</h2>
       <p class="ringkas">
-        Passwords, secrets, and keys are not stored in the database and cannot be changed from the web pages. They all
-        live in the .env file on your computer. The list is in the README.
+        The webhook secret, the MCP token, and the AI key are not stored in the database and cannot be changed from the
+        web pages. They live in the .env file on your computer. The list is in the README. The Gmail sign-in above is the
+        exception: it is kept in the database, so it survives a restart.
       </p>
     </Layout>
   )

@@ -158,7 +158,7 @@ test('WB-175 failures are recorded by type, logged, and shown on the page withou
 
   const html = await (await page(login.store, login.sync).get('/inbox')).text()
   assert.match(html, /<div class="kabar tarik gagal" role="status">/)
-  assert.match(html, /failed\. Gmail rejected the login\. Check GMAIL_USER and GMAIL_APP_PASSWORD/)
+  assert.match(html, /failed\. Google no longer accepts the Gmail connection\. Connect Gmail again on the Settings page/)
   assert.doesNotMatch(html, /undefined/)
   assert.match(html, /Try pulling again/)
   assert.doesNotMatch(html, /rincian-dari-server/)
@@ -196,7 +196,7 @@ test('WB-178 without a Gmail sync there is no button and no /sync route', async 
   const { get, post } = page(store, undefined)
   const html = await (await get('/inbox')).text()
   assert.doesNotMatch(html, /action="\/sync"/)
-  assert.match(html, /Gmail is not connected\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
+  assert.match(html, /Gmail is not connected here\. On Cloudflare/)
   assert.equal((await post('/sync')).status, 404)
 })
 
@@ -281,7 +281,7 @@ function imapClient(over = {}) {
   }
   return { client, calls }
 }
-const IMAP = { host: 'surat.test', port: 993, user: 'uji@contoh.test', password: 'kunci-uji' }
+const IMAP = { host: 'surat.test', port: 993, user: 'uji@contoh.test', accessToken: 'token-akses-uji' }
 
 test('WB-182 the IMAP session opens the mailbox read-only, in the All Mail folder if it exists', async () => {
   const { client, calls } = imapClient()
@@ -291,6 +291,7 @@ test('WB-182 the IMAP session opens the mailbox read-only, in the All Mail folde
     return client
   })
   assert.deepEqual([options.host, options.port, options.secure, options.logger], ['surat.test', 993, true, false])
+  assert.deepEqual(options.auth, { user: 'uji@contoh.test', accessToken: 'token-akses-uji' }, 'the OAuth token, not a password')
   assert.deepEqual(calls[0], ['lock', '[Gmail]/Semua Email', { readOnly: true }])
 
   const since = new Date('2026-01-01T00:00:00.000Z')

@@ -2,8 +2,10 @@ import type { Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { Deps } from './app.js'
 import { addMissingDefaults, loadProviders, readProviderForm } from './providers.js'
+import { GMAIL_MESSAGES, gmailRoutes } from './routes-gmail.js'
 import { MAX_FORM_BYTES } from './routes-transaksi.js'
 import type { Provider } from './store.js'
+import { readLastSync } from './sync.js'
 import { messagePage, render } from './web.js'
 import {
   type CategoryFormErrors,
@@ -12,6 +14,7 @@ import {
   providerFormPage,
   type SettingsErrors,
   settingsPage,
+  type GmailCardErrors,
   sourcesPage,
 } from './web-pengaturan.js'
 import { CATEGORY_COLORS, isCategoryIcon } from './web-kategori.js'
@@ -96,10 +99,30 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     return c.redirect('/sources?saved', 303)
   })
 
-  const settings = async (c: Context, extra: { errors?: SettingsErrors; newCategory?: string; owner?: string } = {}) => {
+  const gmailCard = async (c: Context, extra: { gmailErrors?: GmailCardErrors; gmailClientId?: string }) => {
+    const { store, gmail } = deps(c.env)
+    if (!gmail) return null
+    const status = await gmail.status()
+    // Google menolak sambungan yang tersimpan: penarikan terakhir gagal dengan alasan login (GC-21).
+    const last = status.address ? await readLastSync(store) : null
+    return {
+      address: status.address,
+      clientId: extra.gmailClientId ?? status.clientId,
+      hasSecret: status.hasSecret,
+      needsReconnect: last !== null && !last.ok && last.reason === 'login',
+      message: GMAIL_MESSAGES[c.req.query('gmail') ?? ''],
+      errors: extra.gmailErrors ?? {},
+    }
+  }
+
+  const settings = async (
+    c: Context,
+    extra: { errors?: SettingsErrors; newCategory?: string; owner?: string; gmailErrors?: GmailCardErrors; gmailClientId?: string } = {},
+  ) => {
     const { store } = deps(c.env)
     const notice = noticeOf(c)
     return settingsPage({
+      gmail: await gmailCard(c, extra),
       owner: extra.owner ?? (await store.getSetting('nama')) ?? '',
       categories: await store.listCategories(),
       newCategory: extra.newCategory,
@@ -173,4 +196,6 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     }
     return render(c, store, categoryFormPage({ category, values, errors }), 400)
   })
+
+  gmailRoutes(app, deps, async (c, extra) => render(c, deps(c.env).store, await settings(c, extra), 400))
 }

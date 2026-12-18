@@ -5,6 +5,7 @@ import { csrf } from 'hono/csrf'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
 import type { AiReader } from './ai.js'
+import type { GmailConnect } from './gmail.js'
 import { ingest, parseIncoming } from './ingest.js'
 import type { Metrics } from './metrics.js'
 import { loadProviders } from './providers.js'
@@ -32,9 +33,11 @@ export type Deps = {
   // supaya berkas ini, yang juga dipakai di Cloudflare, tidak ikut memuat SDK MCP.
   mcpToken?: string
   mcp?: (request: Request) => Promise<Response>
-  // Menarik email dari Gmail. Hanya ada di jalur Node, dan hanya kalau akun Gmail diisi di .env.
+  // Menarik email dari Gmail. Hanya ada di jalur Node, dan hanya terpakai kalau Gmail sudah disambungkan.
   // Tanpa ini tombol tarik tidak tampil dan alamat /sync tidak ada.
   sync?: () => Promise<SyncResult>
+  // Sambungan Gmail lewat login Google: kartu di Settings dan tiga alamat /gmail/*. Hanya ada di jalur Node.
+  gmail?: GmailConnect
   // Pembaca AI. Hanya ada kalau AI_BASE_URL dan AI_MODEL diisi di .env. Tanpa ini layar Tinjau tetap jalan,
   // tanpa tombol baca.
   ai?: AiReader
@@ -80,7 +83,9 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
         defaultSrc: ["'none'"],
         styleSrc: ["'unsafe-inline'"],
         baseUri: ["'none'"],
-        formAction: ["'self'"],
+        // accounts.google.com: Chrome menerapkan form-action juga pada pengalihan sesudah formulir dikirim,
+        // dan tombol Connect Gmail berakhir di halaman masuk Google.
+        formAction: ["'self'", 'https://accounts.google.com'],
         frameAncestors: ["'none'"],
       },
       xFrameOptions: 'DENY',
@@ -112,18 +117,22 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     return metrics ? c.text(metrics.render()) : c.notFound()
   })
 
+  // Penarik hanya berlaku kalau ada dan, di jalur Node, Gmail sudah disambungkan (GC-17).
+  const canSync = async (d: Deps) => d.sync !== undefined && (!d.gmail || (await d.gmail.status()).address !== null)
+
   app.get('/inbox', async (c) => {
-    const { store, sync } = deps(c.env)
+    const d = deps(c.env)
+    const enabled = await canSync(d)
     // Tanpa penarik (misalnya di Cloudflare) kabarnya tidak tampil, jadi tidak perlu dibaca.
-    const last = sync ? await readLastSync(store) : null
-    return render(c, deps(c.env).store, listPage(await store.listEmails(), { enabled: sync !== undefined, last }))
+    const last = enabled ? await readLastSync(d.store) : null
+    return render(c, d.store, listPage(await d.store.listEmails(), { enabled, last, canConnect: d.gmail !== undefined }))
   })
 
   // Tombol "Tarik email sekarang". Hasilnya disimpan penarik, lalu halaman daftar menampilkannya.
   app.post('/sync', async (c) => {
-    const { sync } = deps(c.env)
-    if (!sync) return c.notFound()
-    await sync()
+    const d = deps(c.env)
+    if (!d.sync || !(await canSync(d))) return c.notFound()
+    await d.sync()
     return c.redirect('/inbox', 303)
   })
 

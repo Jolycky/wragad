@@ -216,7 +216,7 @@ form.isian.kartu { padding: 1.25rem 1rem; overflow: visible; }
 .isian label, .isian legend { display: block; font-weight: 600; padding: 0; }
 .petunjuk { display: block; color: var(--muted); font-size: 0.875rem; }
 .salah { display: block; color: var(--aksen); font-size: 0.875rem; font-weight: 600; }
-.isian input[type="text"], .isian input[type="date"], .isian input[type="time"], .isian select, .isian textarea { display: block; width: 100%; min-height: 44px; margin-top: 0.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); color: var(--fg); font: inherit; }
+.isian input[type="text"], .isian input[type="password"], .isian input[type="date"], .isian input[type="time"], .isian select, .isian textarea { display: block; width: 100%; min-height: 44px; margin-top: 0.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); color: var(--fg); font: inherit; }
 .isian [aria-invalid="true"] { border: 2px solid var(--aksen-batas); }
 .isian fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pilihan { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
@@ -632,7 +632,7 @@ export function EmptyState(props: {
 }
 
 const SYNC_FAILURES = {
-  login: 'Gmail rejected the login. Check GMAIL_USER and GMAIL_APP_PASSWORD in the .env file, then restart the app.',
+  login: 'Google no longer accepts the Gmail connection. Connect Gmail again on the Settings page.',
   koneksi: 'The email server could not be reached. Check your internet connection, then pull again.',
   lain: 'The cause is written in the app log. Check that log, then pull again.',
 }
@@ -642,7 +642,8 @@ export const AI_PROBLEMS: Record<AiProblem, string> = {
   ditolak: 'The model rejected the request. Check AI_MODEL and AI_API_KEY in the .env file. The details are in the app log.',
 }
 
-export type SyncView = { enabled: boolean; last: SyncResult | null }
+// canConnect: halaman Settings punya tombol Connect Gmail (jalur Node). Di Cloudflare tidak ada.
+export type SyncView = { enabled: boolean; last: SyncResult | null; canConnect?: boolean }
 
 // Kabar penarikan terakhir dan tombol untuk menarik sekarang. Tidak tampil kalau penarik belum diatur.
 // primary: tombolnya menjadi tombol utama halaman. Dipakai saat daftar masih kosong, karena menarik email
@@ -691,7 +692,13 @@ export function listPage(emails: StoredEmail[], sync: SyncView = { enabled: fals
       {emails.length === 0 ? (
         <EmptyState
           title="No emails have arrived yet"
-          action={sync.enabled ? undefined : { href: '/sources', label: 'Set up recognized senders' }}
+          action={
+            sync.enabled
+              ? undefined
+              : sync.canConnect
+                ? { href: '/settings#gmail', label: 'Connect Gmail' }
+                : { href: '/sources', label: 'Set up recognized senders' }
+          }
         >
           <p>Transaction emails from banks and wallets will line up here by day, each showing whether it was read.</p>
           {sync.enabled ? (
@@ -700,8 +707,9 @@ export function listPage(emails: StoredEmail[], sync: SyncView = { enabled: fals
             </p>
           ) : (
             <p>
-              Gmail is not connected. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the .env file, then restart
-              the app. The steps are in the README, section "Pulling email from Gmail".
+              {sync.canConnect
+                ? 'Gmail is not connected. Connect it on the Settings page, and Wragad will pull emails from your active senders on its own.'
+                : 'Gmail is not connected here. On Cloudflare, emails arrive through Email Routing or the webhook, as the README describes.'}
             </p>
           )}
         </EmptyState>
