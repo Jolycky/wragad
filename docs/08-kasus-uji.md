@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 238 tests (189 white box, 49 black box), 238 passed. Coverage: 99.52% of lines, 97.9% of branches, 99.06% of functions, for the files the tests load. The branch number moves by about a tenth between runs, because the server processes that the black box tests start are counted too. The method and the branches left on purpose are in `20-spec-pengujian.md`.
+18 December 2026: 244 tests (194 white box, 50 black box), 244 passed. Coverage: 99.53% of lines and 99.06% of functions, and between 97.90% and 97.96% of branches, for the files the tests load. The branch figure is not the same on every run of the same code: three runs of the final code gave those two figures. The white box tests alone, which run in one process, give 99.67% of lines, 97.83% of branches, and 98.56% of functions. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
 To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
@@ -43,7 +43,7 @@ To make sure the tests really guard the code, the code was broken on purpose, on
 | Requests to `/metrics` counted too | WB-72, BB-19 |
 | Emails not counted | WB-73, BB-20 |
 
-On 18 December the same was done for Accounts, Budgets, and Notifications: twelve more breakages, all caught after the tests in WB-260 to WB-268 were added. The table is in `20-spec-pengujian.md`, section 1.3. The black box tests BB-30 to BB-47 were broken the same way: fourteen breakages, all caught (section 2.6).
+On 18 December the same was done for Accounts, Budgets, and Notifications: twelve more breakages, all caught after the tests in WB-260 to WB-268 were added. The table is in `20-spec-pengujian.md`, section 1.3. The black box tests BB-30 to BB-47 were broken the same way: fourteen breakages, all caught (section 2.6). The notification panel and the menu icons (WB-281 to WB-285, BB-50) were broken ten ways, all caught, and a real fault found in review is guarded by WB-285 and BB-50 (section 3).
 
 ## Not tested yet
 
@@ -51,7 +51,7 @@ On 18 December the same was done for Accounts, Budgets, and Notifications: twelv
 - **Automatic pull after startup in `src/node.ts`**: it runs when the interval is above zero, and it only does something once Gmail is connected. BB-45 runs it with the default interval and nothing connected, so it returns without a pull. No test lets the app itself start a pull at startup with Gmail connected, because it would sign in to the real `imap.gmail.com` with a made-up address: BB-49 sets the interval to 0 for that reason. WB-277 does run pulls with Gmail connected, but in memory, with a fake mail session. The other startup branches are walked by BB-45 and BB-49 (72.7% of the branches of `node.js` are covered).
 - **Google sign-in** (`src/gmail.ts`): its tests use a fake Google server and a fake mail session. The real consent screen, Google's real answers, and whether Gmail accepts the access token have not been seen. Details in `21-spec-gmail-connect.md`.
 - **Docker**: the image, `compose.yaml`, and `compose.pantau.yaml` are tested by hand, not automatically.
-- **UI**: there are no automated browser tests. The tests only check the HTML and the stylesheet text. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`. A manual pass at 375, 768, and 1280 px was done on 18 December (`20-spec-pengujian.md`, section 2.7).
+- **UI**: there are no automated browser tests. The tests only check the HTML and the stylesheet text. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`. A manual pass at 375, 768, and 1280 px was done on 18 December (`20-spec-pengujian.md`, section 2.7). The notification panel was opened, closed, and used from the keyboard in one browser, Chrome 156 in the Claude desktop app (section 3). It has not been tried in Safari or Firefox, with a screen reader, or on a real phone.
 - **MCP endpoint**: tested with raw JSON-RPC and once with a client from the MCP SDK. Not yet tried with a real client such as Claude Desktop. Rejecting tokens shorter than 32 characters is tested in BB-45. The Docker image with the new dependencies has not been built.
 - **AI reader with a real model**: automated tests use a fake model. Ollama with `gemma2:2b` was tried by hand on made-up emails, details in `15-spesifikasi-tinjau-ai.md`. No cloud provider has been called yet.
 - **IMAP session** (`src/imap.ts`): its automated tests use a fake client, so the conversation with the mail server is not tested. That was tried by hand against a fake IMAP server, not against Gmail. Details in `14-spesifikasi-sinkron.md`. The automatic sync every few minutes in `src/node.ts` is not tested either.
@@ -130,7 +130,7 @@ File: `test/wb-app.test.js`
 | WB-72 | Requests are counted per status, including 403 and 500, except /metrics itself |
 | WB-73 | Emails are counted as baru or ganda, rejected ones are not counted |
 | WB-74 | /metrics is rejected for unknown host names |
-| WB-80 | Frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer (TP-01..05, LN-12, LN-21, LN-25) |
+| WB-80 | Frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer, and the Notifications item as a button that opens the dialog (TP-01..05, LN-12, LN-21, LN-25, PN-01) |
 | WB-81 | The list is grouped by WIB day (TP-10, TP-11) |
 | WB-82 | Rows hold subject, sender, time, and a human status, with a summary above (TP-12, TP-13, TP-16) |
 | WB-83 | Only the gagal status uses the accent, unknown statuses are shown as they are (TP-14, TP-15) |
@@ -308,6 +308,18 @@ File: `test/wb-anggaran.test.js`. Tests budget levels, the notification list and
 | WB-234 | Adding, changing, and removing a budget, with wrong input rejected (AG-13) |
 | WB-235 | Notifications: empty state, count in the menu and the bell, dismiss hides it (NT-10, NT-20, NT-21) |
 
+### White box: notification panel and menu icons
+
+File: `test/wb-panel.test.js`. Tests the Notifications dialog on every page, the list inside it, where Dismiss and the theme switch return to, and the menu icons. The requirements are in `22-spec-notification-panel.md`.
+
+| No. | Case |
+|---|---|
+| WB-281 | Every page, including the 404 page, carries one closed Notifications dialog with `closedby="any"`, outside `<main>`. Two buttons open it (the bell first, then the menu item), each with `command="show-modal"` and `commandfor="notices"`. No link to `/notifications` is left in the menu or the bar. The Close button is a `method="dialog"` form with the first focus and a name. Buttons show the same pressed feedback as links (PN-01, PN-02, PN-06, PN-08, PN-09) |
+| WB-282 | The panel lists what the page lists, with a name that contains a tag escaped. The list sits flush in the panel, not as a card. Dismiss carries the page it was opened on. With nothing to show it says so, and when the page did not count (a failing store, or an error page) it says "not available on this page" instead of "nothing" (PN-03) |
+| WB-283 | Dismiss goes back to the page it was pressed on, with its query. `//host`, `/\host`, a full address, a tab character, and an empty value go to the Overview. A form with no destination goes to `/notifications` as before (PN-05, PN-06) |
+| WB-284 | Menu icons: one 2 px round line style on a 24 grid, solid only for the open page (shapes marked `isi` fill, details marked `ko` take the item's background), a house, a card with a list, a card with a stripe, and three bars for the four shared pages, and no icon without a text or a name on any page (IK-01, IK-02, IK-03, IK-05) |
+| WB-285 | A page that answers a failed POST sends Dismiss and the theme switch to the Overview, because its own address has no GET route. A page opened with GET keeps its own address, query included (PN-05) |
+
 ### White box: branches the other tests skipped
 
 File: `test/wb-cabang.test.js`. The list came from the per-branch coverage report, see `20-spec-pengujian.md` section 1.1.
@@ -377,7 +389,7 @@ File: `test/bb-server.test.js`
 | BB-21 | Adding a transaction through the form, seeing it in the list and in the overview |
 | BB-22 | Forms from other sites are rejected and change no data |
 | BB-23 | Transactions survive a server restart, then can be deleted and restored |
-| BB-24 | The side menu and the tab bar lead to pages that all exist (LN-12, LN-21) |
+| BB-24 | The side menu and the tab bar lead to pages that all exist, and the two Notifications buttons point at a dialog that is on the page (LN-12, LN-21, PN-01) |
 | BB-25 | Email from a recognized provider is not processed yet, email from other senders is ignored |
 | BB-26 | A provider turned off on the Senders screen makes its emails ignored, and that rule persists |
 | BB-27 | A category added in Settings appears in the transaction form |
@@ -410,3 +422,4 @@ File: `test/bb-spesifikasi.test.js`. Written from `12` and `15` to `19` with equ
 | BB-47 | One email moves the Review count, the account balance, the budget, and the bell in turn (TA-35, AK-02, AG-02, NT-01, NT-20) |
 | BB-48 | Light and Dark: the choice is a cookie that every page follows, it survives a restart, and other sites cannot change it (LN-40, LN-41, LN-44) |
 | BB-49 | Connect Gmail end to end against a fake Google: the redirect, a wrong or replayed return, the exchange, the pull button without a restart, a restart, Disconnect, connecting again with the saved secret, a refused exchange, and no secret on any page or in the log (GC-01 to GC-30) |
+| BB-50 | The Notifications panel is on every page with the same list and the count on the bell. Dismiss from the panel returns to the page it was pressed on. A form that failed ends on the Overview, not on a page that does not exist. A destination outside the app is not followed, and another site cannot dismiss (PN-01, PN-03, PN-04, PN-05) |

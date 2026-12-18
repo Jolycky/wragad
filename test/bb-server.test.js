@@ -279,16 +279,20 @@ test('BB-23 transactions survive a server restart, then can be deleted and resto
   assert.match(await (await get('/transactions?month=2026-01')).text(), /Toko kotak hitam/)
 })
 
-test('BB-24 the side menu and the tab bar lead to pages that all exist (LN-12, LN-21)', async () => {
+test('BB-24 the side menu and the tab bar lead to pages that all exist, and the Notifications buttons point at a dialog that exists (LN-12, LN-21, PN-01)', async () => {
   const home = await (await get('/')).text()
   const links = [...home.matchAll(/<nav class="(?:menu|tab)"[^>]*>.*?<\/nav>/gs)]
     .flatMap((nav) => [...nav[0].matchAll(/href="([^"]+)"/g)])
     .map((m) => m[1])
   assert.deepEqual(links, [
-    '/', '/transactions', '/accounts', '/budgets', '/review', '/notifications', '/inbox', '/sources', '/settings',
+    '/', '/transactions', '/accounts', '/budgets', '/review', '/inbox', '/sources', '/settings',
     '/', '/transactions', '/transactions/new', '/review', '/more',
   ])
   for (const link of new Set(links)) assert.equal((await get(link)).status, 200, link)
+  // Notifications is a button, not a link: the bell and the menu item both name the dialog, and the dialog is on the page.
+  assert.deepEqual([...home.matchAll(/ commandfor="([^"]+)"/g)].map((m) => m[1]), ['notices', 'notices'])
+  assert.match(home, /<dialog id="notices"/)
+  assert.equal((await get('/notifications')).status, 200, 'the page behind the panel still exists')
 })
 
 test('BB-25 email from a recognized provider is not processed yet, email from other senders is ignored', async () => {

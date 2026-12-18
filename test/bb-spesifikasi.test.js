@@ -602,7 +602,9 @@ test('BB-44 names typed by the owner are shown as text on every new page (TR-51)
     assert.doesNotMatch(html, /<script>\[UJI\]|<img src=x|<b>\[UJI\]/, path)
   }
   assert.match(await app.get('/accounts'), /&lt;script&gt;\[UJI\]&lt;\/script&gt;/)
-  assert.match(await app.get('/notifications'), /&lt;img src=x onerror=1&gt;\[UJI\] has used 75%/)
+  assert.match(main(await app.get('/notifications')), /&lt;img src=x onerror=1&gt;\[UJI\] has used 75%/)
+  // Panelnya ada di setiap halaman dan memakai daftar yang sama, jadi nama itu tidak boleh lolos di sana juga.
+  assert.match(await app.get('/accounts'), /<dialog id="notices".*&lt;img src=x onerror=1&gt;\[UJI\] has used 75%.*<\/dialog>/s)
 })
 
 test('BB-45 startup settings decide what exists: AI reader, MCP endpoint, and the ignored Gmail environment values (TA-01, GC-01)', async (t) => {
@@ -895,4 +897,51 @@ test('BB-49 Connect Gmail end to end: sign-in, return, pull button, restart, dis
   // Tiga formulir hanya diterima dari halaman aplikasi ini.
   assert.equal((await app.post('/gmail/connect', { client_id: 'x', client_secret: 'y' }, 'http://jahat.example')).status, 403)
   assert.equal((await app.post('/gmail/disconnect', {}, null)).status, 403)
+})
+
+// Panel notifikasi dari luar (docs/22): daftar, angka di lonceng, dan Dismiss yang kembali ke halaman asal.
+test('BB-50 the Notifications panel is on every page with the same list, and Dismiss returns to the page it was pressed on (PN-01, PN-03, PN-04, PN-05)', async (t) => {
+  const app = await boot(t)
+  const panel = (html) => /<dialog\b[\s\S]*?<\/dialog>/.exec(html)?.[0] ?? ''
+  await app.post('/settings/categories', { nama: '[UJI] Makan' })
+  await app.post('/budgets', { kategori_id: '1', jumlah: '10.000' })
+
+  let html = await app.get('/accounts')
+  assert.match(plain(panel(html)), /^Notifications Nothing needs your attention Budgets reaching/, 'nothing yet')
+  assert.equal(bellCount(html), 0)
+
+  // Anggaran 75%: daftarnya ada di panel setiap halaman, angkanya di lonceng, dan tujuan kembalinya halaman itu sendiri.
+  await addExpense(app, '7.500', { kategori: '1' })
+  for (const path of ['/', '/transactions', '/transactions?month=2026-01', '/accounts', '/budgets', '/settings', '/more']) {
+    html = await app.get(path)
+    assert.match(plain(panel(html)), /\[UJI\] Makan has used 75% of its budget/, path)
+    assert.equal(bellCount(html), 1, path)
+    assert.match(panel(html), new RegExp(`name="back" value="${escapeRe(path)}"`), path)
+  }
+
+  // Halaman jawaban sebuah POST yang gagal (nama terlalu panjang) tidak punya alamat yang bisa dibuka lagi: /settings/name
+  // hanya menerima POST. Dismiss dari panelnya harus berakhir di halaman yang ada, bukan di "Page not found".
+  const failedForm = await app.post('/settings/name', { nama: 'x'.repeat(61) })
+  assert.equal(failedForm.status, 400)
+  const backFromFailed = /name="back" value="([^"]*)"/.exec(panel(await failedForm.text()))?.[1]
+  assert.equal(backFromFailed, '/', 'Dismiss on a failed form goes to the Overview')
+  assert.equal((await app.fetch(backFromFailed)).status, 200)
+
+  // Dismiss dari panel membawa pemilik kembali ke halaman tadi, dan panel serta angkanya ikut kosong.
+  const key = `budget:1:${monthNow()}`
+  const dismissed = await app.post('/notifications/dismiss', { key, back: '/budgets' })
+  assert.equal(dismissed.status, 303)
+  assert.equal(dismissed.headers.get('location'), '/budgets')
+  html = await app.get('/budgets')
+  assert.match(plain(panel(html)), /Nothing needs your attention/)
+  assert.equal(bellCount(html), 0)
+
+  // Tujuan di luar aplikasi tidak diikuti, dan situs lain tidak bisa menutup notifikasi.
+  for (const back of ['//jahat.example', 'https://jahat.example/', '/\\jahat.example']) {
+    const bad = await app.post('/notifications/dismiss', { key, back })
+    assert.equal(bad.headers.get('location'), '/', back)
+  }
+  assert.equal((await app.post('/notifications/dismiss', { key, back: '/' }, 'http://jahat.example')).status, 403)
+  // Halaman Notifications tetap ada dengan daftar yang sama.
+  assert.equal((await app.fetch('/notifications')).status, 200)
 })

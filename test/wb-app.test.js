@@ -281,11 +281,13 @@ test('WB-80 frame: Wragad name, side menu and tab bar, skip link, landmarks, dra
     ['/accounts', 'Accounts', false],
     ['/budgets', 'Budgets', false],
     ['/review', 'Review', false],
-    ['/notifications', 'Notifications', false],
     ['/inbox', 'Inbox', true],
     ['/sources', 'Senders', false],
     ['/settings', 'Settings', false],
   ])
+  // Notifications is the one item that is not a link: its button opens the panel, last in the first group (docs/22, PN-01).
+  const menu = html.match(/<nav class="menu"[^>]*>.*?<\/nav>/s)[0]
+  assert.match(menu, /<a href="\/review"[^>]*>.*?<\/a><\/li><li><button type="button" aria-haspopup="dialog" command="show-modal" commandfor="notices"><svg[^>]*>.*?<\/svg>Notifications<\/button><\/li><\/ul><ul><li><a href="\/inbox"/s)
   // Di tab bawah, Inbox ada di dalam More, jadi More yang ditandai sedang dibuka.
   assert.deepEqual(menuLinks(html, 'tab'), [
     ['/', 'Overview', false],

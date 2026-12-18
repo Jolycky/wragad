@@ -1,7 +1,7 @@
 import { formatRupiah } from './money.js'
 import type { Notice } from './notifikasi.js'
 import type { Budget, Category } from './store.js'
-import { EmptyState, Layout } from './web.js'
+import { EmptyState, Layout, NoticeList } from './web.js'
 import { CategoryChip, lookOf } from './web-kategori.js'
 import { Field, PeriodNav } from './web-transaksi.js'
 
@@ -162,33 +162,13 @@ export function budgetFormPage(props: {
   )
 }
 
-// Daftar notifikasi (NT-10, NT-21). Tombol Dismiss adalah formulir kecil, jadi bekerja tanpa JavaScript.
+// Daftar notifikasi (NT-10, NT-21). Isinya sama dengan panel yang dibuka lonceng (docs/22, PN-06): halaman ini
+// tetap ada untuk alamat yang disimpan dan untuk browser yang belum bisa membuka panel.
 export function notificationsPage(props: { notices: Notice[] }) {
   return (
     <Layout title="Notifications" current="notifications">
       <h1>Notifications</h1>
-      {props.notices.length === 0 ? (
-        <EmptyState title="Nothing needs your attention">
-          <p>Budgets reaching 75%, 90%, or 100%, transactions waiting in Review, and emails that could not be read show up here.</p>
-        </EmptyState>
-      ) : (
-        <ul class="kartu daftar-notifikasi">
-          {props.notices.map((n) => (
-            <li>
-              <p>{n.text}</p>
-              <div class="aksi-notifikasi">
-                <a href={n.href}>{n.action}</a>
-                <form method="post" action="/notifications/dismiss">
-                  <input type="hidden" name="key" value={n.key} />
-                  <button class="tombol kedua" type="submit">
-                    Dismiss
-                  </button>
-                </form>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <NoticeList notices={props.notices} back="/notifications" />
     </Layout>
   )
 }

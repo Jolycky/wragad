@@ -5,7 +5,7 @@ import { formatRupiah, parseRupiah } from './money.js'
 import { DISMISSED_SETTING, dismiss, noticeState } from './notifikasi.js'
 import { MAX_FORM_BYTES } from './routes-transaksi.js'
 import type { Store } from './store.js'
-import { messagePage, render } from './web.js'
+import { messagePage, render, safeBack } from './web.js'
 import { type BudgetFormErrors, budgetFormPage, budgetsPage, notificationsPage } from './web-anggaran.js'
 import { isMonth, monthRange, wibParts } from './waktu.js'
 
@@ -114,11 +114,14 @@ export function budgetRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps:
   })
 
   // Kunci yang tidak dikenal tidak menyimpan apa-apa selain merapikan daftar yang sudah ditutup.
+  // Panel ada di setiap halaman, jadi pemilik kembali ke halaman tempat ia menekan Dismiss (docs/22, PN-05).
+  // Aturan tujuan kembalinya sama dengan tombol tema. Tanpa tujuan, kembali ke halaman Notifications seperti dulu.
   app.post('/notifications/dismiss', async (c) => {
     const { store } = deps(c.env)
-    const key = text((await c.req.parseBody()).key)
+    const body = await c.req.parseBody()
+    const key = text(body.key)
     const { all, dismissed } = await noticeState(store, new Date().toISOString())
     await store.setSetting(DISMISSED_SETTING, JSON.stringify(dismiss(all, dismissed, key)))
-    return c.redirect('/notifications', 303)
+    return c.redirect(typeof body.back === 'string' ? safeBack(body.back) : '/notifications', 303)
   })
 }
