@@ -49,18 +49,26 @@ async function fakeModel(t) {
 async function boot(t, env = {}) {
   const app = { port: await freePort(), log: '', dbPath: join(tempDir(), 'uji.db'), child: null }
   app.origin = `http://127.0.0.1:${app.port}`
-  app.start = async () => {
+  // Port dipilih dengan membuka lalu menutup soket, jadi ada celah sebelum server memakainya. Kalau ada yang
+  // merebutnya, server mati dengan EADDRINUSE dan kita coba lagi dengan port baru. Itu hanya aman sebelum
+  // data ditulis, jadi dipakai pada start pertama saja.
+  app.start = async (retries = 0) => {
     app.log = ''
     app.child = spawn('node', ['dist/node.js'], {
       env: { PATH: process.env.PATH, PORT: String(app.port), HOST: '127.0.0.1', DB_PATH: app.dbPath, WEBHOOK_SECRET: SECRET, ...env },
     })
     app.child.stdout.on('data', (d) => (app.log += d))
     app.child.stderr.on('data', (d) => (app.log += d))
-    for (let i = 0; i < 50 && !app.log.includes('running at'); i++) await new Promise((r) => setTimeout(r, 100))
+    for (let i = 0; i < 50 && !app.log.includes('running at') && app.child.exitCode === null; i++) await new Promise((r) => setTimeout(r, 100))
+    if (retries < 3 && app.log.includes('EADDRINUSE')) {
+      app.port = await freePort()
+      app.origin = `http://127.0.0.1:${app.port}`
+      return app.start(retries + 1)
+    }
     assert.match(app.log, /running at/, `server did not start: ${app.log}`)
   }
   app.stop = async () => {
-    if (app.child.exitCode !== null) return
+    if (!app.child || app.child.exitCode !== null || app.child.signalCode !== null) return
     app.child.kill('SIGTERM')
     await once(app.child, 'exit')
   }
@@ -82,8 +90,8 @@ async function boot(t, env = {}) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SECRET}` },
       body: JSON.stringify({ messageId: id, from: 'Bank <info@seabank.co.id>', subject: `[UJI] Transaksi ${id}`, text: '[UJI] isi email', ...over }),
     })
-  await app.start()
   t.after(() => app.stop())
+  await app.start()
   return app
 }
 
@@ -425,7 +433,7 @@ async function queueReviewOnly(app, model) {
   return res.headers.get('location')
 }
 
-test('BB-40 when the model fails: junk is a failed email, an unreachable model stops the read, and secrets and headers are not sent (TA-03, TA-11, TA-23, TA-24)', async (t) => {
+test('BB-40 when the model fails: junk is a failed email, an unreachable model stops the read, email headers and the Message-ID are not sent, and the key stays out of pages and the log (TA-03, TA-11, TA-23, TA-24)', async (t) => {
   const model = await fakeModel(t)
   const app = await boot(t, { AI_BASE_URL: model.baseUrl, AI_MODEL: 'uji-model', AI_API_KEY: AI_KEY })
 

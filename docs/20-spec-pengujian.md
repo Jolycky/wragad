@@ -52,7 +52,7 @@ The branches found, and the test that now runs each one that has a visible effec
 
 | Where | Why it stays |
 |---|---|
-| `src/node.ts`, the automatic pull and read after startup (73.7% of branches overall) | It runs only when a Gmail account is set in the environment, and the tests never give it one. The rest of the startup (AI on or off, MCP closed or open, token length, the Gmail button) is walked by the black box tests in section 2, whose server processes do count in the coverage number. |
+| `src/node.ts`, the automatic pull and read after startup (73.7% of branches overall) | It starts only when a Gmail account is set and the interval is above zero. BB-45 sets the account but uses an interval of 0, so the pull never starts. The rest of the startup (AI on or off, MCP closed or open, token length, the Gmail button) is walked by the black box tests in section 2, whose server processes do count in the coverage number. |
 | `scripts/ekspor-latih.mjs`, the part that runs when the script is started directly | Same reason: it only runs from the command line. |
 | `text ?? ''`, `value ?? null`, and similar default operands in routes and pages | Both sides give the same visible result for the inputs that exist. A test would only restate the code. |
 | `src/mcp.ts`, `saved ? describe(saved) : { id }` | The transaction was just written one line earlier, so reading it back cannot return nothing. |
@@ -119,14 +119,14 @@ Four techniques were used, each where the spec calls for it.
 |---|---|---|---|
 | Amount | valid: `1`, `25000`, `25.000`, `Rp25.000`; invalid: empty, `0`, `-5`, comma forms (`25,000`, `25,5`), letters | 0 and 1; 999.999.999.999 saves, 1.000.000.000.000 is refused | BB-30 |
 | Date | real dates (including 29 February 2028), impossible dates (`2026-02-29`, `2026-02-30`, `2026-04-31`, month 13, month 00), letters, empty | 28 February against 29 and 30; a leap year against a normal one | BB-31 |
-| Time | `00:00`, `23:59`; invalid: `24:00`, `12:60`, `99:99`, letters, empty | 23:59 against 24:00, 12:59 against 12:60 | BB-31 |
+| Time | `00:00`, `23:59`; invalid: `24:00`, `12:60`, `99:99`, letters, empty | 23:59 against 24:00; minute 60 | BB-31 |
 | Month turn | transactions at 23:59 on the last day and at 00:00 or 00:30 on the first day, of a month and of a year (times as typed, in WIB) | 31 December 23:59 against 1 January 00:30 | BB-32 |
 | Account opening balance | empty, `0`, `1.250.000`, `-50.000`, `−50.000`; invalid: `1,5`, `abc`, `--5`, `-`, `1.25` | empty against `0` | BB-34 |
 | Account name | empty, within the limit, over the limit (the limit is read from the form), the same name with other capitals | exactly the limit, and the limit plus one | BB-34 |
-| Budget limit | `1` and `5.000` saved; invalid: `0`, empty, `-5`, `1,5`, `abc` | 0 against 1 | BB-36 |
+| Budget limit | `1`, `500.000`, and `2.500.000` (on edit) saved; invalid: `0`, empty, `-5`, `1,5`, `abc` | 0 against 1 | BB-36 |
 | Budget category | one without a budget, one that already has one, one that does not exist, none picked | the category list after each save | BB-36 |
-| Category colour | 1 to 7 saved; invalid: `0`, `8`, `07`, `1.5`, `abc`, `-1` | 7 saves, 8 is refused | BB-41 |
-| Category icon | each icon on the list, a name off the list | list against not on the list | BB-41 |
+| Category colour | the form offers 1 to 7; 1 and 7 saved; invalid: `0`, `8`, `07`, `1.5`, `abc`, `-1` | 7 saves, 8 is refused | BB-41 |
+| Category icon | the form offers at least ten; one from the list saved, a name off the list refused | on the list against off it | BB-41 |
 
 ### 2.2 Decision table
 
@@ -154,7 +154,7 @@ Four techniques were used, each where the spec calls for it.
 
 **Question:** after each action, is the item in the state the spec says, and can the user get out of it?
 
-**Method.** BB-39 follows one email through the Review screen: waiting, confirmed, marked not-a-transaction, undone, edited and confirmed. After every step it checks the Review list, the Transactions list, the Overview, and the counts in the menu. BB-40 follows an email whose reading fails. BB-47 chains the features: one email moves the Review count, then an account balance, a budget level and the bell in turn, then a dismissal, a delete and a restore.
+**Method.** BB-39 follows emails through the Review screen: waiting, then confirmed; a second one marked not-a-transaction and brought back with Undo; and the same one edited and saved. After the steps that matter it checks the Inbox, the Review list, the Transactions list, the Overview totals, and the balance of the account the transaction was paid from. BB-40 follows an email whose reading fails. BB-47 chains the features: one email moves the Review count, then an account balance, a budget level and the bell in turn, then a dismissal, a delete and a restore.
 
 ### 2.4 Behaviour at startup
 

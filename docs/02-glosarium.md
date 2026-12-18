@@ -196,7 +196,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **Decision table.** A table of every combination of conditions with the result the spec requires for each. A test per row shows that no combination was forgotten. The budget levels at 75%, 90%, and 100% are one.
 
-**State transition.** A change of an item from one state to another, such as an email going from waiting in Review to confirmed, and back after undo. Testing it means doing each step and checking where the item is now, and that the user can still leave.
+**State transition.** A change of an item from one state to another, such as an email going from waiting in Review to confirmed, or from waiting to "not a transaction" and, with Undo, back to waiting. Testing it means doing each step and checking where the item is now, and that the user can still leave.
 
 **Branch.** One side of a decision in code. `if (x) a else b` has two branches. Branch coverage counts how many sides ran during tests, which is stricter than line coverage: a line with `x ? a : b` runs even if only one side ever does.
 

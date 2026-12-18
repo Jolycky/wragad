@@ -48,7 +48,7 @@ On 18 December the same was done for Accounts, Budgets, and Notifications: twelv
 ## Not tested yet
 
 - **Cloudflare path**: `src/worker.ts` and `src/store-d1.ts`. Both need the Workers runtime. The email handler, including the branch for emails over 5 MB and emails without a Message-ID, has no automated tests yet.
-- **Automatic pull after startup in `src/node.ts`**: runs only when a Gmail account is in the environment, and no test sets one. The other startup branches are walked by BB-45 (73.7% of its branches are covered).
+- **Automatic pull after startup in `src/node.ts`**: starts only when a Gmail account is set and the interval is above zero. BB-45 sets the account with an interval of 0, so the pull never starts. The other startup branches are walked by BB-45 (73.7% of its branches are covered).
 - **Docker**: the image, `compose.yaml`, and `compose.pantau.yaml` are tested by hand, not automatically.
 - **UI**: there are no automated browser tests. The tests only check the HTML and the stylesheet text. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`. A manual pass at 375, 768, and 1280 px was done on 18 December (`20-spec-pengujian.md`, section 2.7).
 - **MCP endpoint**: tested with raw JSON-RPC and once with a client from the MCP SDK. Not yet tried with a real client such as Claude Desktop. Rejecting tokens shorter than 32 characters is tested in BB-45. The Docker image with the new dependencies has not been built.
@@ -382,8 +382,8 @@ File: `test/bb-spesifikasi.test.js`. Written from `12` and `15` to `19` with equ
 | BB-37 | Notification level for a budget of Rp10.000 at 7.499, 7.500, 8.999, 9.000, 9.999, 10.000, and 12.000 spent (NT-01, AG-12) |
 | BB-38 | A dismissed notification returns only when it gets worse (NT-10, NT-11) |
 | BB-39 | Review states: waiting, confirm, not a transaction with undo, edit (TA-21, TA-32, TA-33, TA-35) |
-| BB-40 | A failing model: junk is a failed email, an unreachable model stops the read, secrets and headers are not sent (TA-03, TA-11, TA-23, TA-24) |
-| BB-41 | Category colour and icon partitions, the error points to the right field, and a name-only save keeps them (KT-03, KT-12) |
+| BB-40 | A failing model: junk is a failed email, an unreachable model stops the read, email headers and the Message-ID are not sent, and the key stays out of pages and the log (TA-03, TA-11, TA-23, TA-24) |
+| BB-41 | Category colour and icon partitions (colours 1 and 7 saved, 0 and 8 refused, an icon off the list refused), the error points to the right field, and a name-only save keeps them (KT-03, KT-12) |
 | BB-42 | Accounts, budgets, and dismissed notifications survive a restart (AK-01, AG-01, NT-11) |
 | BB-43 | New forms refuse other sites, unknown IDs get a 404, POST-only routes do not answer GET (TR-50, TR-53) |
 | BB-44 | Names typed by the owner are shown as text on every new page (TR-51) |
