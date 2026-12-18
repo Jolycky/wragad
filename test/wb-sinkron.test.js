@@ -156,7 +156,7 @@ test('WB-175 failures are recorded by type, logged, and shown on the page withou
   assert.match(String(logged.mock.calls[0].arguments[0]), /Email pull failed \(login\)/)
   assert.equal(logged.mock.calls[0].arguments[1], 'rincian-dari-server', 'the original cause goes to the log')
 
-  const html = await (await page(login.store, login.sync).get('/')).text()
+  const html = await (await page(login.store, login.sync).get('/inbox')).text()
   assert.match(html, /<div class="kabar tarik gagal" role="status">/)
   assert.match(html, /failed\. Gmail rejected the login\. Check GMAIL_USER and GMAIL_APP_PASSWORD/)
   assert.doesNotMatch(html, /undefined/)
@@ -168,7 +168,7 @@ test('WB-175 failures are recorded by type, logged, and shown on the page withou
   const broken = await setup([message()], { fetch: new Error('putus') })
   assert.equal((await broken.sync()).reason, 'lain')
   assert.equal(broken.log.closed, 1)
-  assert.match(await (await page(broken.store, broken.sync).get('/')).text(), /written in the app log\. Check that log, then pull again\./)
+  assert.match(await (await page(broken.store, broken.sync).get('/inbox')).text(), /written in the app log\. Check that log, then pull again\./)
   assert.equal((await setup([message()], { open: new SyncError('koneksi', 'x') }).then((s) => s.sync())).reason, 'koneksi')
 })
 
@@ -194,7 +194,7 @@ test('WB-177 an email without a Message-ID gets a fingerprint from its content a
 test('WB-178 without a puller there is no button and no /sync route', async () => {
   const { store } = await setup()
   const { get, post } = page(store, undefined)
-  const html = await (await get('/')).text()
+  const html = await (await get('/inbox')).text()
   assert.doesNotMatch(html, /action="\/sync"/)
   assert.match(html, /The Gmail puller is not set up\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
   assert.equal((await post('/sync')).status, 404)
@@ -204,7 +204,7 @@ test('WB-179 the pull button runs a pull, returns to the list, and the result is
   const { store, sync } = await setup()
   const { get, post } = page(store, sync)
 
-  const before = await (await get('/')).text()
+  const before = await (await get('/inbox')).text()
   assert.match(before, /No emails have been pulled from Gmail yet\./)
   assert.match(before, /<form method="post" action="\/sync"><button class="tombol" type="submit">Pull emails now<\/button><\/form>/)
   assert.equal(before.match(/class="tombol"/g).length, 1, 'while the list is empty, pulling email is the only primary button')
@@ -213,8 +213,8 @@ test('WB-179 the pull button runs a pull, returns to the list, and the result is
   assert.equal((await store.listEmails()).length, 0)
 
   const res = await post('/sync')
-  assert.deepEqual([res.status, res.headers.get('location')], [303, '/'])
-  const after = await (await get('/')).text()
+  assert.deepEqual([res.status, res.headers.get('location')], [303, '/inbox'])
+  const after = await (await get('/inbox')).text()
   assert.match(after, /Last pulled on Saturday, 31 Jan 2026 at 10:00 WIB: 1 new email, 0 emails already saved\./)
   assert.match(after, /\[UJI\] Transaksi/)
   assert.match(after, /<button class="tombol kedua" type="submit">Pull emails now<\/button>/, 'once there is content, the button steps back')
@@ -227,7 +227,7 @@ test('WB-180 a broken pull record counts as never pulled', async () => {
     await store.setSetting('sinkron_terakhir', broken)
     assert.equal(await readLastSync(store), null, broken)
   }
-  assert.match(await (await page(store, sync).get('/')).text(), /have been pulled from Gmail yet/)
+  assert.match(await (await page(store, sync).get('/inbox')).text(), /have been pulled from Gmail yet/)
 })
 
 test('WB-181 failing to close the connection does not replace the pull result', async (t) => {

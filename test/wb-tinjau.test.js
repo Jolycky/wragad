@@ -203,12 +203,13 @@ test('WB-203 a model that cannot be reached stops the reading, the remaining ema
   assert.equal((await app.get('/review?read=x&stopped=apa')).status, 200)
 })
 
-test('WB-204 Review screen: first in the menu, the queue, failed emails, and empty states with or without AI (TA-02, TA-30, TA-31, TA-34, TA-37)', async () => {
+test('WB-204 Review screen: marked in the menu with its waiting count (LN-14, LN-24), the queue, failed emails, and empty states with or without AI (TA-02, TA-30, TA-31, TA-34, TA-37)', async () => {
   const empty = page(await setup())
   const html = await (await empty.get('/review')).text()
-  assert.match(html, /<nav[^>]*>\s*<a href="\/review" aria-current="page">Review<\/a>/)
+  assert.match(html, /<nav class="menu"[^>]*>.*?<a href="\/review" aria-current="page">/s)
+  assert.doesNotMatch(html, /class="hitung"/, 'nothing waiting, so no count')
   assert.match(html, /Nothing to review/)
-  assert.match(html, /<a class="tombol" href="\/">Open Inbox<\/a>/)
+  assert.match(html, /<a class="tombol" href="\/inbox">Open Inbox<\/a>/)
   assert.doesNotMatch(html, /\/review\/read/)
   assert.equal((await empty.post('/review/read')).status, 404, 'without AI there is no read button')
 
@@ -217,6 +218,9 @@ test('WB-204 Review screen: first in the menu, the queue, failed emails, and emp
   await addReviewItem(store, { emailId: 1 })
   const withoutAi = await (await page(store).get('/review')).text()
   assert.match(withoutAi, /Not processed: 1 email\. The AI reader is off/)
+  // Satu transaksi Perlu dicek dan satu email gagal dibaca: dua yang menunggu, di menu samping dan di tab bawah.
+  const counts = [...withoutAi.matchAll(/<span class="hitung" aria-hidden="true">(\d+)<\/span><span class="sr">, (\d+) waiting<\/span>/g)]
+  assert.deepEqual(counts.map((m) => [m[1], m[2]]), [['2', '2'], ['2', '2']])
   assert.match(withoutAi, /<h2>Needs review<\/h2>\s*<span class="jam">1 transaction<\/span>/)
   assert.match(withoutAi, /<span class="subjek">\[UJI\] Warung<\/span>/)
   assert.match(withoutAi, /href="\/email\/1">\s*View source email/)
@@ -269,13 +273,13 @@ test('WB-206 a transaction that needs review is not counted until confirmed (TA-
   assert.deepEqual(await store.listTransactions(...range), [])
   assert.deepEqual(await store.summarize(...range), [])
   assert.equal(await store.countUnconfirmed(), 1)
-  const month = await (await page(store).get('/overview?month=2026-01')).text()
+  const month = await (await page(store).get('/?month=2026-01')).text()
   assert.match(month, /1 transaction read from email has not been checked yet, so it is not counted here\. <a href="\/review">Open Review<\/a>/)
 
   await store.confirmTransaction(id)
   assert.equal((await store.listTransactions(...range)).length, 1)
   assert.equal((await store.summarize(...range))[0].total, 25000)
-  assert.doesNotMatch(await (await page(store).get('/overview?month=2026-01')).text(), /not been checked/)
+  assert.doesNotMatch(await (await page(store).get('/?month=2026-01')).text(), /not been checked/)
 })
 
 test('WB-207 recording by hand and reading with AI from the email page (TA-40..TA-43)', async (t) => {

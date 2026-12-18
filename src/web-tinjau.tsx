@@ -139,7 +139,7 @@ export function reviewPage(view: ReviewView) {
                 <p>Not read yet: {count(pending, 'email')}. The results appear here after you press the read button above.</p>
               </EmptyState>
             ) : (
-              <EmptyState title="Nothing to review" as="h3" action={{ href: '/', label: 'Open Inbox' }}>
+              <EmptyState title="Nothing to review" as="h3" action={{ href: '/inbox', label: 'Open Inbox' }}>
                 <p>Transactions read from email appear here before they are counted. Nothing is waiting to be checked right now.</p>
               </EmptyState>
             )}

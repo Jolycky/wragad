@@ -1,5 +1,8 @@
+import type { Context } from 'hono'
 import type { Child } from 'hono/jsx'
-import type { StoredEmail } from './store.js'
+import { createContext, useContext } from 'hono/jsx'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
+import type { Store, StoredEmail } from './store.js'
 import type { AiProblem } from './ai.js'
 import { MAX_BODY_BYTES } from './ingest.js'
 import type { SyncResult } from './sync.js'
@@ -29,7 +32,7 @@ const css = `
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--kanvas); color: var(--fg); font: 1rem/1.5 system-ui, sans-serif; }
-.lebar { max-width: 56rem; margin: 0 auto; padding: 0 1rem; }
+.lebar { max-width: 56rem; margin: 0 auto; padding-inline: 1rem; }
 a, summary { cursor: pointer; }
 a { color: var(--fg); text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 3px; }
@@ -39,26 +42,30 @@ a:active, summary:active { opacity: 0.7; }
 .lompat { position: absolute; left: -999rem; }
 .lompat:focus { position: static; display: inline-block; padding: 0.75rem 1rem; }
 
-.kepala { border-bottom: 1px solid var(--garis); background: var(--bg); }
-.kepala .lebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
-/* Di layar sempit menu digeser ke samping, supaya halaman sendiri tidak ikut melebar. */
-/* Menu digeser di layar sempit. Bilah gulirnya disembunyikan, jadi tandanya adalah bayangan di tepi
-   yang masih punya isi. Dua lapis pertama ikut bergeser dan menutup bayangan begitu menu mentok. */
-nav {
-  display: flex; gap: 1.25rem; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 0 3px; scrollbar-width: none;
-  background:
-    linear-gradient(to right, var(--bg) 40%, transparent) left / 2.5rem 100% no-repeat local,
-    linear-gradient(to left, var(--bg) 40%, transparent) right / 2.5rem 100% no-repeat local,
-    linear-gradient(to right, var(--batas), transparent) left / 0.5rem 100% no-repeat scroll,
-    linear-gradient(to left, var(--batas), transparent) right / 0.5rem 100% no-repeat scroll;
-}
-nav::-webkit-scrollbar { display: none; }
-nav a:focus-visible { outline-offset: -3px; }
+/* Rangka halaman, alasannya di docs/16-spec-layout.md. Di layar sempit: bilah atas tipis, isi, lalu tab
+   yang menempel di bawah. Mulai 60rem tab diganti menu di kiri. Tanpa JavaScript: semuanya tautan. */
+.atas-sempit { display: flex; align-items: center; min-height: 3rem; padding: 0 1rem; border-bottom: 1px solid var(--garis); background: var(--bg); }
+.samping { display: none; }
 .situs { margin: 0; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
-nav a, .kembali { display: inline-flex; align-items: center; min-height: 44px; }
-nav a { color: var(--muted); text-decoration: none; }
-nav a:hover { color: var(--fg); text-decoration: underline; text-decoration-thickness: 3px; }
-nav a[aria-current="page"] { color: var(--fg); font-weight: 600; box-shadow: inset 0 -3px 0 var(--fg); }
+.kembali { display: inline-flex; align-items: center; min-height: 44px; }
+/* Tab bawah: lima tujuan, tiap tab punya ikon dan label yang selalu terlihat. Tinggi bilah dicadangkan
+   di bawah halaman, supaya baris dan tombol terakhir tidak tertutup. */
+body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+.tab { position: fixed; inset: auto 0 0 0; z-index: 1; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--garis); background: var(--bg); }
+.tab a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; min-height: 3.5rem; padding: 0.375rem 0.25rem; color: var(--muted); font-size: 0.75rem; line-height: 1.2; text-decoration: none; }
+.tab a:hover { color: var(--fg); }
+.tab a[aria-current="page"] { color: var(--fg); font-weight: 700; }
+.tab a[aria-current="page"] .ikon { stroke-width: 2.25; }
+.tab a:focus-visible { outline-offset: -3px; }
+/* Ikon digambar di sini supaya tidak ada berkas dari luar (CSP). Tiap ikon menggambarkan halamannya sendiri. */
+.ikon { width: 1.375rem; height: 1.375rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+/* Angka yang menunggu tindakan pemilik, jadi memakai aksen. Artinya juga dibawa teks tersembunyi. */
+.hitung { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--aksen-batas); border-radius: 0.625rem; background: var(--aksen-latar); color: var(--aksen); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tab .hitung { position: absolute; top: 0.25rem; left: calc(50% + 0.375rem); }
+/* Pindah bulan di Ringkasan dan Transaksi. */
+.periode { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0.25rem 0 0; }
+.periode a { display: inline-flex; align-items: center; min-height: 44px; }
+.periode strong { font-variant-numeric: tabular-nums; }
 
 main { padding-top: 1.5rem; padding-bottom: 2.5rem; }
 h1 { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
@@ -191,9 +198,7 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 
 /* Mulai 34rem subjek dan jam muat berdampingan. */
 @media (min-width: 34rem) {
-  /* Dari lebar ini menu selalu muat, jadi tanda gesernya tidak diperlukan. */
-  nav { background: none; }
-  .lebar { padding: 0 1.5rem; }
+  .lebar, .atas-sempit { padding-inline: 1.5rem; }
   .daftar a { grid-template-columns: 1fr auto; align-items: center; }
   .sisi { flex-direction: row-reverse; }
   .jumlah { margin-left: 0; order: 0; }
@@ -205,9 +210,27 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   dd { margin-bottom: 0.25rem; }
 }
 @media (min-width: 56rem) {
-  .lebar { padding: 0 2.5rem; }
+  .lebar, .atas-sempit { padding-inline: 2.5rem; }
   main { padding-top: 2.5rem; }
   .dua { grid-template-columns: 3fr 2fr; align-items: start; }
+}
+/* Mulai 60rem menu pindah ke kiri: setinggi jendela, ikut diam saat halaman digulir. Kelompok utama di
+   atas, halaman pengaturan menempel di bawah. Halaman yang sedang dibuka ditandai latar dan tebal huruf. */
+@media (min-width: 60rem) {
+  body { padding-bottom: 0; }
+  .atas-sempit, .tab { display: none; }
+  .rangka { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100vh; }
+  .samping { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1rem; height: 100vh; padding: 1.25rem 0.75rem; border-right: 1px solid var(--garis); background: var(--bg); overflow-y: auto; }
+  .samping .situs { padding: 0 0.75rem; }
+  .samping .tombol { display: flex; margin: 0 0.25rem; }
+  .menu { display: flex; flex: 1; flex-direction: column; }
+  .menu ul { display: grid; gap: 0.125rem; list-style: none; margin: 0; padding: 0; }
+  .menu ul + ul { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--garis); }
+  .menu a { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.5rem 0.75rem; border-radius: var(--sudut); color: var(--muted); text-decoration: none; }
+  .menu a:hover { background: var(--surface); color: var(--fg); }
+  .menu a[aria-current="page"] { background: var(--surface); color: var(--fg); font-weight: 600; }
+  .menu a:focus-visible { outline-offset: -3px; }
+  .menu .hitung { margin-left: auto; }
 }
 `
 
@@ -244,24 +267,85 @@ function StatusBadge(props: { status: string }) {
   return <span class={needsAction ? 'lencana tindakan' : 'lencana'}>{STATUS_LABELS[props.status] ?? props.status}</span>
 }
 
-// Menu hanya memuat halaman yang sudah ada.
-const MENU = [
-  { key: 'review', href: '/review', label: 'Review' },
-  { key: 'inbox', href: '/', label: 'Inbox' },
-  { key: 'transactions', href: '/transactions', label: 'Transactions' },
-  { key: 'overview', href: '/overview', label: 'Overview' },
-  { key: 'sources', href: '/sources', label: 'Sources' },
-  { key: 'settings', href: '/settings', label: 'Settings' },
+// Menu hanya memuat halaman yang sudah ada. Urutan dan alasannya ada di docs/16-spec-layout.md.
+const MAIN_MENU = [
+  { key: 'overview', href: '/', label: 'Overview', icon: 'overview' },
+  { key: 'transactions', href: '/transactions', label: 'Transactions', icon: 'transactions' },
+  { key: 'review', href: '/review', label: 'Review', icon: 'review' },
+] as const
+const OTHER_MENU = [
+  { key: 'inbox', href: '/inbox', label: 'Inbox', icon: 'inbox', about: 'Every email from your banks and wallets, with its read status.' },
+  { key: 'sources', href: '/sources', label: 'Sources', icon: 'sources', about: 'Which senders count as banks and wallets, and which subjects to accept.' },
+  { key: 'settings', href: '/settings', label: 'Settings', icon: 'settings', about: 'Your display name and your categories.' },
 ] as const
 
-export type MenuKey = (typeof MENU)[number]['key']
+export type MenuKey = (typeof MAIN_MENU)[number]['key'] | (typeof OTHER_MENU)[number]['key'] | 'more'
 
-export function Layout(props: { title: string; current?: MenuKey; children: Child }) {
+// Garis ikon 24 x 24. Tiap ikon menggambarkan halamannya: lingkaran berpotong untuk ringkasan,
+// baris untuk daftar transaksi, kotak bercentang untuk Tinjau, amplop untuk email.
+const ICONS = {
+  overview: <><circle cx="12" cy="12" r="8" /><path d="M12 4v8h8" /></>,
+  transactions: <path d="M4 6h16M4 12h16M4 18h10" />,
+  review: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 12l3 3 5-6" /></>,
+  add: <path d="M12 5v14M5 12h14" />,
+  more: <><circle cx="5" cy="12" r="1.75" fill="currentColor" /><circle cx="12" cy="12" r="1.75" fill="currentColor" /><circle cx="19" cy="12" r="1.75" fill="currentColor" /></>,
+  inbox: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>,
+  sources: <path d="M4 5h16l-6 7v6l-4 2v-8z" />,
+  settings: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>,
+}
+
+function Icon(props: { name: keyof typeof ICONS }) {
+  return (
+    <svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {ICONS[props.name]}
+    </svg>
+  )
+}
+
+function Waiting(props: { n: number }) {
+  if (props.n === 0) return null
+  return (
+    <>
+      <span class="hitung" aria-hidden="true">
+        {props.n}
+      </span>
+      <span class="sr">, {props.n} waiting</span>
+    </>
+  )
+}
+
+// Halaman tidak tahu apa-apa soal database. Penyimpan diberikan lewat konteks oleh render() di bawah,
+// lalu Layout menghitung sendiri berapa yang menunggu di Tinjau untuk angka di menu.
+type CountingStore = Pick<Store, 'countUnconfirmed' | 'emailStats'>
+const StoreContext = createContext<CountingStore | null>(null)
+
+// Yang menunggu di Tinjau: transaksi Perlu dicek ditambah email yang gagal dibaca.
+async function waitingForReview(store: CountingStore | null): Promise<number> {
+  if (!store) return 0
+  try {
+    const failed = (await store.emailStats()).find((s) => s.status === 'gagal')?.count ?? 0
+    return (await store.countUnconfirmed()) + failed
+  } catch (err) {
+    // Angka di menu tidak boleh membuat seluruh halaman gagal. Penyebabnya tetap tercatat di log.
+    console.error('Could not count items waiting for review:', err instanceof Error ? err.message : err)
+    return 0
+  }
+}
+
+// Pengganti c.html untuk halaman yang memakai Layout. Tanpa penyimpan (halaman error), angka menu tidak tampil.
+export function render(c: Context, store: CountingStore | null, page: Child, status?: ContentfulStatusCode) {
+  return c.html(<StoreContext.Provider value={store}>{page}</StoreContext.Provider>, status)
+}
+
+export async function Layout(props: { title: string; current?: MenuKey; children: Child }) {
+  const waiting = await waitingForReview(useContext(StoreContext))
+  const mark = (key: MenuKey) => (props.current === key ? 'page' : undefined)
+  const inMore = props.current === 'more' || OTHER_MENU.some((item) => item.key === props.current)
   return (
     <html lang="en">
       <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>{`${props.title} · ${SITE}`}</title>
         <style dangerouslySetInnerHTML={{ __html: css }} />
       </head>
@@ -269,28 +353,98 @@ export function Layout(props: { title: string; current?: MenuKey; children: Chil
         <a class="lompat" href="#isi">
           Skip to content
         </a>
-        <header class="kepala">
-          <div class="lebar">
+        <div class="atas-sempit">
+          <p class="situs">{SITE}</p>
+        </div>
+        <div class="rangka">
+          <header class="samping">
             <p class="situs">{SITE}</p>
-            <nav aria-label="Main">
-              {MENU.map((item) => (
-                <a href={item.href} aria-current={props.current === item.key ? 'page' : undefined}>
-                  {item.label}
-                </a>
-              ))}
+            <a class="tombol kedua" href="/transactions/new">
+              Add transaction
+            </a>
+            <nav class="menu" aria-label="Main">
+              <ul>
+                {MAIN_MENU.map((item) => (
+                  <li>
+                    <a href={item.href} aria-current={mark(item.key)}>
+                      <Icon name={item.icon} />
+                      {item.label}
+                      {item.key === 'review' && <Waiting n={waiting} />}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <ul>
+                {OTHER_MENU.map((item) => (
+                  <li>
+                    <a href={item.href} aria-current={mark(item.key)}>
+                      <Icon name={item.icon} />
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </nav>
+          </header>
+          <div>
+            <main id="isi" class="lebar">
+              {props.children}
+            </main>
+            <footer class="kaki">
+              <div class="lebar">
+                <p>This design is still a draft. Its direction is written in DESIGN.md and the owner has not approved it yet.</p>
+              </div>
+            </footer>
           </div>
-        </header>
-        <main id="isi" class="lebar">
-          {props.children}
-        </main>
-        <footer class="kaki">
-          <div class="lebar">
-            <p>This design is still a draft. Its direction is written in DESIGN.md and the owner has not approved it yet.</p>
-          </div>
-        </footer>
+        </div>
+        <nav class="tab" aria-label="Main">
+          <a href="/" aria-current={mark('overview')}>
+            <Icon name="overview" />
+            Overview
+          </a>
+          <a href="/transactions" aria-current={mark('transactions')}>
+            <Icon name="transactions" />
+            Transactions
+          </a>
+          <a href="/transactions/new">
+            <Icon name="add" />
+            Add
+          </a>
+          <a href="/review" aria-current={mark('review')}>
+            <Icon name="review" />
+            Review
+            <Waiting n={waiting} />
+          </a>
+          <a href="/more" aria-current={inMore ? 'page' : undefined}>
+            <Icon name="more" />
+            More
+          </a>
+        </nav>
       </body>
     </html>
+  )
+}
+
+// Halaman yang tidak muat di tab bawah HP.
+export function morePage() {
+  return (
+    <Layout title="More" current="more">
+      <h1>More</h1>
+      <section class="kartu">
+        <ul class="daftar">
+          {OTHER_MENU.map((item) => (
+            <li>
+              <a href={item.href}>
+                <span>
+                  <span class="subjek">{item.label}</span>
+                  <span class="pengirim">{item.about}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Layout>
   )
 }
 
@@ -446,7 +600,7 @@ export function emailPage(e: StoredEmail, opts: { aiEnabled?: boolean; aiProblem
   const bodyDropped = e.text === null && e.html === null && (e.size ?? 0) > MAX_BODY_BYTES
   return (
     <Layout title={e.subject || '(no subject)'} current="inbox">
-      <a class="kembali" href="/">
+      <a class="kembali" href="/inbox">
         Back to inbox
       </a>
       <h1>{e.subject || '(no subject)'}</h1>
@@ -531,7 +685,7 @@ export function messagePage(title: string, what: string, next: string, needsActi
       )}
       <p>{what}</p>
       <p>{next}</p>
-      <a class="kembali" href="/">
+      <a class="kembali" href="/inbox">
         Back to inbox
       </a>
     </Layout>

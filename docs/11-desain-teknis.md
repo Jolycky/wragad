@@ -17,7 +17,7 @@ One Node process, one SQLite file, one user. The same code can also run on Cloud
 | Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
 | Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail puller (all three only loaded on the Node path) |
 | JavaScript in the browser | None |
-| Tests | 167, with Node's built-in test runner |
+| Tests | 169, with Node's built-in test runner |
 
 ## 2. Goals and non-goals
 
@@ -165,7 +165,9 @@ Data rules:
 
 | Route | Content | Guard |
 |---|---|---|
-| `GET /` | List of the 50 newest emails, grouped per day, with the last sync notice | Host |
+| `GET /` | Overview, the home page: expense and income totals, breakdown per category, latest transactions. `?month=` picks the month | Host |
+| `GET /inbox` | List of the 50 newest emails, grouped per day, with the last sync notice | Host |
+| `GET /more` | The pages that do not fit in the phone tab bar | Host |
 | `POST /sync` | Pull emails from Gmail now. Node path only, and only exists if the Gmail account is set | Host, form origin |
 | `GET /email/:id` | Detail of one email | Host |
 | `GET /sehat` | The text `hidup`. Used to check that the app is running. This is the one route intentionally left in Indonesian | Host |
@@ -175,7 +177,7 @@ Data rules:
 | `GET /transactions/new`, `POST /transactions` | Add form and saving it | Host, form origin, 20 KB limit |
 | `GET /transactions/:id`, `POST /transactions/:id` | Edit form and saving it | Same |
 | `POST /transactions/:id/delete`, `/restore` | Mark as deleted and bring it back | Same |
-| `GET /overview?month=` | Expense and income totals, breakdown per category | Host |
+| `GET /overview?month=` | Redirects (301) to `/` with the same month | Host |
 | `GET /sources`, `GET /sources/new`, `GET /sources/:id` | Provider list, email counts per status, its form | Host |
 | `POST /sources`, `POST /sources/:id`, `POST /sources/defaults` | Add, edit, and reinstall default providers | Host, form origin, 20 KB limit |
 | `GET /settings` | Display name and category list | Host |
@@ -286,7 +288,7 @@ App logs right now are only startup, migration, and error lines. Email contents 
 
 | Kind | Count | How |
 |---|---|---|
-| White box | 138 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
+| White box | 140 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
 | Black box | 29 | Runs `node dist/node.js` on a random port, only over HTTP |
 
 CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.

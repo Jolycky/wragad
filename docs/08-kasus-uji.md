@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 167 tests, 167 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
+18 December 2026: 169 tests, 169 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
 
 To make sure the tests really guard the code, the code was broken on purpose ten times, one at a time. All of them were caught:
 
@@ -127,13 +127,14 @@ File: `test/wb-app.test.js`
 | WB-72 | Requests are counted per status, including 403 and 500, except /metrics itself |
 | WB-73 | Emails are counted as baru or ganda, rejected ones are not counted |
 | WB-74 | /metrics is rejected for unknown host names |
-| WB-80 | Frame: Wragad name, six-page menu, skip link, landmarks, draft note in the footer (TP-01..05) |
+| WB-80 | Frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer (TP-01..05, LN-10..25) |
 | WB-81 | The list is grouped by WIB day (TP-10, TP-11) |
 | WB-82 | Rows hold subject, sender, time, and a human status, with a summary above (TP-12, TP-13, TP-16) |
 | WB-83 | Only the gagal status uses the accent, unknown statuses are shown as they are (TP-14, TP-15) |
 | WB-84 | Detail: what people read is on top, technical details are folded (TP-20, TP-21) |
 | WB-85 | The 500 page has a "Needs action" badge, the 404 page does not (TP-30) |
 | WB-86 | Pages load no outside scripts, images, fonts, or stylesheets (TP-40) |
+| WB-87 | More lists the pages that do not fit in the tab bar, and More stays marked on them (LN-03, LN-25) |
 
 ### White box: money, time, forms, and transactions
 
@@ -170,6 +171,7 @@ File: `test/wb-transaksi.test.js`. Tests `src/money.ts`, `src/waktu.ts`, `src/tr
 | WB-123 | The Overview screen totals expenses and income, then breaks expenses down by category |
 | WB-124 | A month with only income shows no empty table |
 | WB-125 | The overview shows only the five latest transactions, and a day with no expenses still has a total |
+| WB-126 | The Overview is the home page: the old address redirects with its month, and the page steps by month (LN-01, LN-30) |
 
 ### White box: provider rules, Sources, and Settings
 
@@ -254,7 +256,7 @@ File: `test/wb-tinjau.test.js`. Tests `src/ai.ts` with a fake model, the Review 
 | WB-201 | The model reply is checked with the form rules, and the request carries no key in its body (TA-03, TA-20, TA-26) |
 | WB-202 | Reading Not processed emails: transactions join the queue, non-transactions are ignored, failures are recorded (TA-10, TA-21..TA-25) |
 | WB-203 | A model that cannot be reached stops the reading, the remaining emails stay Not processed (TA-24, TA-36) |
-| WB-204 | Review screen: first in the menu, the queue, failed emails, and empty states with or without AI (TA-02, TA-30, TA-31, TA-34, TA-37) |
+| WB-204 | Review screen: marked in the menu with its waiting count (LN-14, LN-24), the queue, failed emails, and empty states with or without AI (TA-02, TA-30, TA-31, TA-34, TA-37) |
 | WB-205 | Review actions: Confirm, Edit, and Not a transaction with Undo, all returning to Review (TA-32, TA-33) |
 | WB-206 | A transaction that needs review is not counted until confirmed (TA-35) |
 | WB-207 | Recording by hand and reading with AI from the email page (TA-40..TA-43) |
@@ -288,7 +290,7 @@ File: `test/bb-server.test.js`
 | BB-21 | Adding a transaction through the form, seeing it in the list and in the overview |
 | BB-22 | Forms from other sites are rejected and change no data |
 | BB-23 | Transactions survive a server restart, then can be deleted and restored |
-| BB-24 | The menu leads to six pages that all exist |
+| BB-24 | The side menu and the tab bar lead to pages that all exist (LN-12, LN-21) |
 | BB-25 | Email from a recognized provider is not processed yet, email from other senders is ignored |
 | BB-26 | A provider turned off on the Sources screen makes its emails ignored, and that rule persists |
 | BB-27 | A category added in Settings appears in the transaction form |

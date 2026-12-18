@@ -46,6 +46,14 @@ export function fakeStore() {
     async hasEmail(messageId) {
       return rows.some((r) => r.messageId === messageId)
     },
+    // Dua hitungan yang dipakai angka Tinjau di menu.
+    async emailStats() {
+      const counts = Map.groupBy(rows, (r) => r.status)
+      return [...counts].map(([status, list]) => ({ status, count: list.length, latest: list.at(-1).receivedAt }))
+    },
+    async countUnconfirmed() {
+      return 0
+    },
   }
 }
 
