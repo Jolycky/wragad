@@ -229,6 +229,7 @@ A guide to setting it up in a Cloudflare account has not been written yet.
 | [docs/18-spec-accounts.md](docs/18-spec-accounts.md) | Numbered requirements for Accounts, opening balances, and balances |
 | [docs/19-spec-budgets-notifications.md](docs/19-spec-budgets-notifications.md) | Numbered requirements for monthly budgets and in-app notifications |
 | [docs/20-spec-pengujian.md](docs/20-spec-pengujian.md) | How white box and black box testing was done: branch coverage, independent paths, mutation testing, black box cases from the specs, a browser pass, and what each found |
+| [docs/22-spec-notification-panel.md](docs/22-spec-notification-panel.md) | Numbered requirements for the Notifications panel that the bell opens, and for the menu icons |
 | [DESIGN.md](DESIGN.md) | Visual direction: colours with their contrast ratios, type, shapes, layout. Still a draft |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Conventions for code, branches, commits, pull requests, fixture rules |
 | [CLAUDE.md](CLAUDE.md) | Rules Claude reads in every session |

@@ -132,27 +132,32 @@ test('WB-234 adding, changing, and removing a budget, with wrong input rejected 
   assert.equal((await post('/budgets/1/delete')).status, 404)
 })
 
+// Isi <main> saja. Panel notifikasi ada di setiap halaman (docs/22), jadi mencocokkan seluruh HTML akan lulus
+// hanya karena panelnya, walaupun daftar di halamannya rusak.
+const main = (html) => /<main[^>]*>([\s\S]*)<\/main>/.exec(html)?.[1] ?? ''
+
 test('WB-235 Notifications: empty state, count in the menu and the bell, dismiss hides it (NT-10, NT-20, NT-21)', async () => {
   const { store, get, post } = setup()
   const empty = await (await get('/notifications')).text()
-  assert.match(empty, /<h2>Nothing needs your attention<\/h2>/)
-  assert.match(empty, /<a class="lonceng" href="\/notifications" aria-current="page">/)
+  assert.match(main(empty), /<h2>Nothing needs your attention<\/h2>/)
+  // Di halamannya sendiri lonceng ditandai sedang dibuka. Ia tombol yang membuka panel, bukan tautan (docs/22).
+  assert.match(empty, /<button class="lonceng" type="button" aria-haspopup="dialog" aria-current="page" command="show-modal" commandfor="notices">/)
 
   await store.addCategory('[UJI] Makan')
   await store.addBudget(1, 10000, NOW)
   await spend(store, 1, 8000)
   const html = await (await get('/notifications')).text()
-  assert.match(html, /<li><p>\[UJI\] Makan has used 75% of its budget for [A-Za-z]+ \d{4}: Rp8\.000 of Rp10\.000\.<\/p>/)
-  assert.match(html, /<input type="hidden" name="key" value="budget:1:\d{4}-\d{2}"\/><button class="tombol kedua" type="submit">Dismiss<\/button>/)
+  assert.match(main(html), /<li><p>\[UJI\] Makan has used 75% of its budget for [A-Za-z]+ \d{4}: Rp8\.000 of Rp10\.000\.<\/p>/)
+  assert.match(main(html), /<input type="hidden" name="back" value="\/notifications"\/><input type="hidden" name="key" value="budget:1:\d{4}-\d{2}"\/><button class="tombol kedua" type="submit">Dismiss<\/button>/)
   // Angka di menu samping dan di lonceng HP.
   const home = await (await get('/')).text()
-  assert.match(home, /<a class="lonceng" href="\/notifications"><svg[^>]*>.*?<\/svg><span class="sr">Notifications<\/span><span class="hitung" aria-hidden="true">1<\/span><span class="sr">, 1 new<\/span><\/a>/s)
+  assert.match(home, /<button class="lonceng" type="button" aria-haspopup="dialog" command="show-modal" commandfor="notices"><svg[^>]*>.*?<\/svg><span class="sr">Notifications<\/span><span class="hitung" aria-hidden="true">1<\/span><span class="sr">, 1 new<\/span><\/button>/s)
   assert.match(home, /Notifications<span class="hitung" aria-hidden="true">1<\/span><span class="sr">, 1 new<\/span>/)
 
   assert.equal((await post('/notifications/dismiss', { key: `budget:1:${THIS_MONTH}` })).status, 303)
-  assert.match(await (await get('/notifications')).text(), /Nothing needs your attention/)
+  assert.match(main(await (await get('/notifications')).text()), /Nothing needs your attention/)
   assert.doesNotMatch(await (await get('/')).text(), /, 1 new/)
   // Naik ke 90%: muncul lagi.
   await spend(store, 1, 1000)
-  assert.match(await (await get('/notifications')).text(), /has used 90% of its budget/)
+  assert.match(main(await (await get('/notifications')).text()), /has used 90% of its budget/)
 })
