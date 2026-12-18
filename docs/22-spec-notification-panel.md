@@ -45,6 +45,7 @@ The app sends no JavaScript (docs/16, "Not changed"), so the panel is built from
 | PN-06 | `/notifications` stays as a page with the same list (NT-21), for a bookmark and for a browser too old for PN-01. No menu points to it any more | WB-235, WB-283 |
 | PN-07 | The panel has no animation: it appears at once (MOTION 1 in DESIGN.md). Below 34rem it covers the screen. From 34rem it is 26rem wide, docked to the right, with the page dimmed and blurred behind it | tried by hand |
 | PN-08 | The Close button is at least 44 x 44 px, named "Close notifications", and has the first focus when the panel opens. The page behind does not scroll while the panel is open | WB-281 (name, first focus), tried by hand (size, scroll) |
+| PN-09 | The bell, the Notifications menu item, and the Close button show the same pressed feedback as links and the main button (70% opacity while pressed). The menu item was a link before and had it from `a:active`, so turning it into a button must not remove it | WB-281 |
 
 ### Icons
 
@@ -79,6 +80,8 @@ The app sends no JavaScript (docs/16, "Not changed"), so the panel is built from
 | Error page | On the 404 page the panel says "Notifications are not available on this page" |
 | Blur | Only the backdrop has `backdrop-filter`. No element does |
 | Solid icons | Seen for Accounts in the side menu (Dark), Budgets in the side menu (Light), and Transactions in the tab bar (Light): the shape fills and the details inside are cut out |
+| Dismiss from a form that failed | On `/settings/name` after saving a 61-character name (HTTP 400), the panel opened from the side menu and Dismiss landed on the Overview (HTTP 200), with the count gone from the bell (PN-05) |
+| Console and server log | After that flow: no script, CSP, or server errors. The console held the 400 of the form made to fail on purpose, a 404 from an earlier check of a page that does not exist, and one info line about autofocus (the Close button is the only `autofocus` in the app) |
 
 Not tried: Safari, Firefox, a Chrome older than the invoker attributes, a screen reader, a real phone, and opening by touch (the emulated phone sends mouse clicks). Section 3 of `20-spec-pengujian.md` says how the tests were checked.
 

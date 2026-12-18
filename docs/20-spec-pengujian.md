@@ -233,7 +233,7 @@ The same method as section 1.3. The tests that exercise the panel were run (`wb-
 
 ### 3.2 Browser pass
 
-Done by hand, in one browser. The checks and results are in the "Tried by hand" table of the spec. What it covers: opening, closing three ways, focus, keyboard, 375 px, Light and Dark, the error page, and the solid icons. What it does not: other browsers, a screen reader, a real phone.
+Done by hand, in one browser. The checks and results are in the "Tried by hand" table of the spec. What it covers: opening, closing three ways, focus, keyboard, 375 px, Light and Dark, the error page, and the solid icons. What it does not: other browsers, a screen reader, a real phone. The design check run after the merge found one gap the browser pass could not show: the new buttons had no pressed feedback, which the Notifications link they replaced had. PN-09 and one assertion in WB-281 now hold it, and WB-281 failed before the fix.
 
 ### 3.3 What review found
 
