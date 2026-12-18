@@ -3,6 +3,7 @@ import type { Category, SummaryRow, Transaction } from './store.js'
 import type { FormErrors, FormValues } from './transaksi-form.js'
 import { formatMonth, isMonth, shiftMonth, wibParts } from './waktu.js'
 import { count, EmptyState, formatDay, formatTime, Layout } from './web.js'
+import { CategoryChip, lookOf } from './web-kategori.js'
 
 // Arah uang dibawa oleh tanda dan teks. Warna tidak dipakai, supaya tetap terbaca tanpa warna.
 export function Amount(props: { t: Pick<Transaction, 'amount' | 'direction'> }) {
@@ -73,6 +74,22 @@ function groupByDay(transactions: Transaction[]) {
   return groups
 }
 
+// Potongan donat sebagai conic-gradient: satu potongan per kategori dengan warnanya, dipisah celah
+// sewarna kartu selebar 1,5 derajat. Satu kategori saja berarti lingkaran penuh tanpa celah (KT-30).
+function donutGradient(rows: SummaryRow[], total: number) {
+  const GAP = rows.length > 1 ? 1.5 : 0
+  const stops: string[] = []
+  let at = 0
+  for (const r of rows) {
+    const end = at + (r.total / total) * 360
+    const color = lookOf({ id: r.categoryId, icon: r.categoryIcon, color: r.categoryColor }).color
+    stops.push(`${color ? `var(--k${color})` : 'var(--batas)'} ${at.toFixed(2)}deg ${(end - GAP).toFixed(2)}deg`)
+    if (GAP) stops.push(`var(--bg) ${(end - GAP).toFixed(2)}deg ${end.toFixed(2)}deg`)
+    at = end
+  }
+  return `conic-gradient(${stops.join(', ')})`
+}
+
 // Jumlah uang keluar dalam sekelompok transaksi. Dipakai di kepala kartu tiap hari.
 const spent = (items: Transaction[]) =>
   items.filter((t) => t.direction === 'keluar').reduce((total, t) => total + t.amount, 0)
@@ -82,7 +99,8 @@ function Row(props: { t: Transaction; withDay?: boolean }) {
   const { t } = props
   return (
     <li>
-      <a href={`/transactions/${t.id}`}>
+      <a class="berchip" href={`/transactions/${t.id}`}>
+        <CategoryChip id={t.categoryId} icon={t.categoryIcon} color={t.categoryColor} />
         <span>
           <span class="subjek">{t.merchant}</span>
           <span class="pengirim">{[t.category ?? 'No category', t.account, t.note].filter(Boolean).join(', ')}</span>
@@ -384,25 +402,26 @@ export function monthPage(props: {
               {outgoing.length === 0 ? (
                 <p class="ringkas">No expenses recorded this month.</p>
               ) : (
-                <ul class="rinci">
-                  {outgoing.map((r) => {
-                    const share = Math.round((r.total / out) * 100)
-                    return (
-                      <li>
-                        <span class="rinci-atas">
-                          <span class="subjek">{r.category ?? 'No category'}</span>
-                          <span class="jumlah">{formatRupiah(r.total)}</span>
-                        </span>
-                        <span class="batang" aria-hidden="true">
-                          <span style={`width: ${share}%`}></span>
-                        </span>
-                        <span class="pengirim">
-                          {count(r.count, 'transaction')}, {share}% of expenses
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
+                <div class="grafik">
+                  <div class="donat" style={`background: ${donutGradient(outgoing, out)}`} aria-hidden="true"></div>
+                  <ul class="legenda">
+                    {outgoing.map((r) => {
+                      const share = Math.round((r.total / out) * 100)
+                      return (
+                        <li>
+                          <CategoryChip id={r.categoryId} icon={r.categoryIcon} color={r.categoryColor} />
+                          <span class="rinci-atas">
+                            <span class="subjek">{r.category ?? 'No category'}</span>
+                            <span class="jumlah">{formatRupiah(r.total)}</span>
+                          </span>
+                          <span class="pengirim">
+                            {count(r.count, 'transaction')}, {share}% of expenses
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
               )}
             </div>
           </section>

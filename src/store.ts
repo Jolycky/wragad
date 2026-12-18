@@ -56,12 +56,15 @@ export type NewTransaction = TransactionFields & {
 export type Transaction = TransactionFields & {
   id: number
   category: string | null
+  // Ikon dan warna kategori apa adanya di database. Yang kosong diisi bawaan oleh tampilan.
+  categoryIcon: string | null
+  categoryColor: number | null
   source: string
   status: string
   emailId: number | null
 }
 
-export type Category = { id: number; name: string }
+export type Category = { id: number; name: string; icon: string | null; color: number | null }
 
 // Satu aturan mengenali email: dari domain mana, dan subjek seperti apa yang diterima atau ditolak.
 export type ProviderFields = {
@@ -76,7 +79,15 @@ export type Provider = ProviderFields & { id: number }
 
 export type EmailStat = { status: string; count: number; latest: string }
 
-export type SummaryRow = { direction: Direction; category: string | null; total: number; count: number }
+export type SummaryRow = {
+  direction: Direction
+  categoryId: number | null
+  category: string | null
+  categoryIcon: string | null
+  categoryColor: number | null
+  total: number
+  count: number
+}
 
 export interface Store {
   // Mengembalikan false kalau message_id sudah ada. Email ganda tidak jadi baris baru.
@@ -111,7 +122,7 @@ export interface Store {
   // Mengembalikan false kalau nama itu sudah ada.
   addCategory(name: string): Promise<boolean>
   // Mengembalikan false kalau nama itu dipakai kategori lain, atau nomornya tidak ada.
-  renameCategory(id: number, name: string): Promise<boolean>
+  updateCategory(id: number, fields: { name: string; icon: string | null; color: number | null }): Promise<boolean>
 
   listProviders(): Promise<Provider[]>
   getProvider(id: number): Promise<Provider | null>
@@ -135,6 +146,7 @@ const EMAIL_COLUMNS = `
 const TRANSACTION_COLUMNS = `
   t.id, t.terjadi_pada AS occurredAt, t.jumlah AS amount, t.arah AS direction,
   t.merchant, t.akun AS account, t.kategori_id AS categoryId, k.nama AS category,
+  k.ikon AS categoryIcon, k.warna AS categoryColor,
   t.catatan AS note, t.sumber AS source, t.email_mentah_id AS emailId, t.status`
 
 const PROVIDER_COLUMNS = 'id, nama AS name, domain, kata_terima AS acceptWords, kata_tolak AS rejectWords, aktif AS active'
@@ -180,14 +192,15 @@ export const SQL = {
   deleteTransaction: 'UPDATE transaksi SET dihapus_pada = ? WHERE id = ? AND dihapus_pada IS NULL',
   restoreTransaction: 'UPDATE transaksi SET dihapus_pada = NULL WHERE id = ? AND dihapus_pada IS NOT NULL',
   summarize: `
-    SELECT t.arah AS direction, k.nama AS category, SUM(t.jumlah) AS total, COUNT(*) AS count
+    SELECT t.arah AS direction, t.kategori_id AS categoryId, k.nama AS category, k.ikon AS categoryIcon,
+      k.warna AS categoryColor, SUM(t.jumlah) AS total, COUNT(*) AS count
     ${TRANSACTION_FROM}
     WHERE t.terjadi_pada >= ? AND t.terjadi_pada < ? AND t.dihapus_pada IS NULL AND t.status = 'dikonfirmasi'
-    GROUP BY t.arah, k.nama ORDER BY total DESC`,
+    GROUP BY t.arah, t.kategori_id ORDER BY total DESC`,
 
-  listCategories: 'SELECT id, nama AS name FROM kategori ORDER BY nama COLLATE NOCASE',
+  listCategories: 'SELECT id, nama AS name, ikon AS icon, warna AS color FROM kategori ORDER BY nama COLLATE NOCASE',
   addCategory: 'INSERT INTO kategori (nama) VALUES (?) ON CONFLICT(nama) DO NOTHING',
-  renameCategory: 'UPDATE OR IGNORE kategori SET nama = ? WHERE id = ?',
+  updateCategory: 'UPDATE OR IGNORE kategori SET nama = ?, ikon = ?, warna = ? WHERE id = ?',
 
   listProviders: `SELECT ${PROVIDER_COLUMNS} FROM penyedia ORDER BY nama COLLATE NOCASE, domain`,
   getProvider: `SELECT ${PROVIDER_COLUMNS} FROM penyedia WHERE id = ?`,
@@ -252,7 +265,7 @@ export function createStore(db: Db): Store {
 
     listCategories: () => rows<Category>(SQL.listCategories, []),
     addCategory: async (name) => (await db.run(SQL.addCategory, [name])).changes === 1,
-    renameCategory: async (id, name) => (await db.run(SQL.renameCategory, [name, id])).changes === 1,
+    updateCategory: async (id, f) => (await db.run(SQL.updateCategory, [f.name, f.icon, f.color, id])).changes === 1,
 
     listProviders: async () => (await rows<ProviderRow>(SQL.listProviders, [])).map(toProvider),
     getProvider: async (id) => (await rows<ProviderRow>(SQL.getProvider, [id])).map(toProvider)[0] ?? null,

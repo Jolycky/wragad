@@ -1,5 +1,6 @@
 import { DEFAULT_PROVIDERS, type ProviderFormErrors, type ProviderFormValues, ruleWords } from './providers.js'
 import type { Category, EmailStat, Provider } from './store.js'
+import { CATEGORY_COLORS, CATEGORY_ICONS, CategoryChip, CategoryIconSvg, type CategoryIcon, lookOf } from './web-kategori.js'
 import { count, EmptyState, formatWib, Layout, STATUS_LABELS } from './web.js'
 import { Field } from './web-transaksi.js'
 
@@ -168,7 +169,7 @@ export function providerFormPage(props: { id?: number; values: ProviderFormValue
   )
 }
 
-export type SettingsErrors = { nama?: string; kategori?: string; ganti?: { id: number; message: string; value: string } }
+export type SettingsErrors = { nama?: string; kategori?: string }
 
 export function settingsPage(props: {
   owner: string
@@ -218,26 +219,26 @@ export function settingsPage(props: {
             </p>
           </EmptyState>
         ) : (
-          <p class="ringkas">Categories cannot be deleted yet, because older transactions still point to them. You can rename them.</p>
+          <>
+            <p class="ringkas">
+              Categories cannot be deleted yet, because older transactions still point to them. You can change their name,
+              icon, and colour.
+            </p>
+            <ul class="legenda daftar-kategori">
+              {props.categories.map((c) => (
+                <li>
+                  <CategoryChip id={c.id} icon={c.icon} color={c.color} />
+                  <span class="rinci-atas">
+                    <span class="subjek">{c.name}</span>
+                    <a href={`/settings/categories/${c.id}`}>
+                      Edit<span class="sr"> {c.name}</span>
+                    </a>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-        {props.categories.map((c) => {
-          const failed = errors.ganti?.id === c.id ? errors.ganti : undefined
-          const error = failed?.message
-          return (
-            <form class="isian" method="post" action={`/settings/categories/${c.id}`}>
-              <Field name={`nama-${c.id}`} label={`New name for category ${c.name}`} error={error}>
-                {(attrs) => (
-                  <input type="text" autocomplete="off" required maxlength={60} value={failed?.value ?? c.name} {...attrs} name="nama" />
-                )}
-              </Field>
-              <p class="aksi">
-                <button class="tombol kedua" type="submit">
-                  Rename
-                </button>
-              </p>
-            </form>
-          )
-        })}
         <form class="isian" method="post" action="/settings/categories">
           <Field name="kategori" label="New category" error={errors.kategori}>
             {(attrs) => (
@@ -260,4 +261,77 @@ export function settingsPage(props: {
       </p>
     </Layout>
   )
+}
+
+export type CategoryFormValues = { nama: string; ikon: string; warna: string }
+export type CategoryFormErrors = Partial<Record<keyof CategoryFormValues, string>>
+
+// Halaman ubah satu kategori: nama, ikon, dan warna (KT-11). Tiap pilihan punya label teks yang terlihat.
+export function categoryFormPage(props: { category: Category; values: CategoryFormValues; errors: CategoryFormErrors }) {
+  const { category, values, errors } = props
+  const errorCount = Object.keys(errors).length
+  const checkedColor = Number(values.warna)
+  return (
+    <Layout title={`Edit category ${category.name}`} current="settings">
+      <a class="kembali" href="/settings">
+        Back to Settings
+      </a>
+      <h1>Edit category</h1>
+      {errorCount > 0 && (
+        <p class="salah" role="alert">
+          Not saved. {errorCount === 1 ? '1 field needs' : `${errorCount} fields need`} fixing.
+        </p>
+      )}
+      <form class="isian kartu" method="post" action={`/settings/categories/${category.id}`}>
+        <Field name="nama" label="Name" error={errors.nama}>
+          {(attrs) => <input type="text" autocomplete="off" required maxlength={60} value={values.nama} {...attrs} />}
+        </Field>
+        <fieldset aria-describedby={errors.ikon ? 'f-ikon-salah' : undefined}>
+          <legend>Icon</legend>
+          {errors.ikon && (
+            <span class="salah" id="f-ikon-salah">
+              Fix this: {errors.ikon}
+            </span>
+          )}
+          <div class="pilih-ikon">
+            {(Object.keys(CATEGORY_ICONS) as CategoryIcon[]).map((key) => (
+              <label>
+                <input type="radio" name="ikon" value={key} checked={values.ikon === key} />
+                <CategoryIconSvg name={key} />
+                {CATEGORY_ICONS[key].label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset aria-describedby={errors.warna ? 'f-warna-salah' : undefined}>
+          <legend>Colour</legend>
+          {errors.warna && (
+            <span class="salah" id="f-warna-salah">
+              Fix this: {errors.warna}
+            </span>
+          )}
+          <div class="pilih-ikon">
+            {CATEGORY_COLORS.map((name, i) => (
+              <label>
+                <input type="radio" name="warna" value={String(i + 1)} checked={checkedColor === i + 1} />
+                <CategoryChip id={category.id} icon={values.ikon} color={i + 1} />
+                {name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <p class="aksi">
+          <button class="tombol" type="submit">
+            Save category
+          </button>
+        </p>
+      </form>
+    </Layout>
+  )
+}
+
+// Isian awal halaman ubah: nilai yang tersimpan, atau bawaannya kalau belum pernah dipilih.
+export function categoryValues(c: Category): CategoryFormValues {
+  const look = lookOf(c)
+  return { nama: c.name, ikon: look.icon, warna: String(look.color) }
 }

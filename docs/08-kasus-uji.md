@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 169 tests, 169 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
+18 December 2026: 170 tests, 170 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
 
 To make sure the tests really guard the code, the code was broken on purpose ten times, one at a time. All of them were caught:
 
@@ -185,7 +185,7 @@ File: `test/wb-pengaturan.test.js`. Tests `src/providers.ts`, `src/routes-pengat
 | WB-133 | Provider form: a full address is cut to its domain, wrong input gets a message |
 | WB-134 | Defaults are installed only once: providers the user changed are not overwritten |
 | WB-135 | Provider storage: domains are unique when adding and editing, active comes back as a boolean |
-| WB-136 | Settings and category storage: values are overwritten, renaming rejects duplicate names |
+| WB-136 | Settings and category storage: values are overwritten, updating rejects duplicate names and saves icon and colour (KT-01) |
 | WB-137 | Ingest sets the status by the rules, and without rules everything is baru |
 | WB-140 | Sources screen: explains the rules, lists the default providers, and is honest when no email has arrived |
 | WB-141 | The Sources screen counts emails per status once some have arrived |
@@ -195,8 +195,9 @@ File: `test/wb-pengaturan.test.js`. Tests `src/providers.ts`, `src/routes-pengat
 | WB-145 | The webhook uses the saved provider rules |
 | WB-150 | Empty Settings screen: name, empty category state, and a note about secrets |
 | WB-151 | Display name: saved, shown on the overview, can be cleared again, too long is rejected |
-| WB-152 | Categories: add, duplicates rejected with a message, rename, empty name rejected, unknown ID 404 |
+| WB-152 | Categories: add, duplicates rejected with a message, rename keeps icon and colour, empty name rejected, unknown ID 404 |
 | WB-153 | Sources and Settings form input is shown as text, not tags |
+| WB-154 | Category edit page: icon and colour choices with labels, saved, wrong values rejected (KT-02, KT-03, KT-10, KT-11, KT-12) |
 
 ### White box: MCP endpoint
 

@@ -218,6 +218,10 @@ Terms that come up in this project, explained with examples from the project its
 
 ## Interface design
 
+**Donut chart.** A ring split into segments, one per category, whose size follows the category's share. Wragad draws it with a CSS `conic-gradient`, so it needs no JavaScript. A legend next to it writes the same numbers as text.
+
+**Category chip.** The small round mark before a transaction: the category's icon on a tint of its colour, ringed in the full colour.
+
 **Tab bar.** A row of tabs fixed to the bottom of a phone screen, each with an icon and a label. In Wragad it replaces the side menu below 60rem and holds Overview, Transactions, Add, Review, and More.
 
 **Side menu.** The menu on the left of wide screens. In Wragad it is 15rem wide and stays in place while the page scrolls.

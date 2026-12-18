@@ -109,7 +109,7 @@ test('WB-100 storage: add, read, and list within a range, newest first', async (
   const b = await store.addTransaction({ ...fields({ occurredAt: '2026-01-03T05:00:00.000Z', merchant: '[UJI] Tempat B' }), source: 'mcp' }, NOW)
   await store.addTransaction({ ...fields({ occurredAt: '2026-02-01T00:00:00.000Z' }), source: 'manual' }, NOW)
   assert.equal((await store.getTransaction(a)).source, 'manual')
-  assert.deepEqual({ ...(await store.getTransaction(a)) }, { id: a, ...fields(), category: null, source: 'manual', status: 'dikonfirmasi', emailId: null })
+  assert.deepEqual({ ...(await store.getTransaction(a)) }, { id: a, ...fields(), category: null, categoryIcon: null, categoryColor: null, source: 'manual', status: 'dikonfirmasi', emailId: null })
   const { from, to } = monthRange('2026-01')
   assert.deepEqual((await store.listTransactions(from, to)).map((t) => t.id), [b, a])
   assert.equal(await store.getTransaction(999), null)
@@ -165,9 +165,9 @@ test('WB-104 storage: categories are unique and sorted, the summary totals by di
   await store.setTransactionDeleted(deleted, NOW)
   const { from, to } = monthRange('2026-01')
   assert.deepEqual((await store.summarize(from, to)).map((r) => ({ ...r })), [
-    { direction: 'masuk', category: null, total: 90000, count: 1 },
-    { direction: 'keluar', category: '[UJI] Kategori A', total: 15000, count: 2 },
-    { direction: 'keluar', category: null, total: 7000, count: 1 },
+    { direction: 'masuk', categoryId: null, category: null, categoryIcon: null, categoryColor: null, total: 90000, count: 1 },
+    { direction: 'keluar', categoryId: catA.id, category: '[UJI] Kategori A', categoryIcon: null, categoryColor: null, total: 15000, count: 2 },
+    { direction: 'keluar', categoryId: null, category: null, categoryIcon: null, categoryColor: null, total: 7000, count: 1 },
   ])
 })
 
@@ -361,9 +361,13 @@ test('WB-123 the Overview screen totals expenses and income, then breaks expense
   const html = await (await get('/?month=2026-01')).text()
   assert.deepEqual(numbers(html), [['Expenses', 'Rp22.000'], ['Income', 'Rp90.000'], ['Net', 'Plus +Rp68.000']])
   assert.match(html, /<div class="angka utama"><dt>Expenses<\/dt>/, 'expenses are the main number')
-  const rows = [...html.matchAll(/<li><span class="rinci-atas"><span class="subjek">([^<]+)<\/span><span class="jumlah">([^<]+)<\/span><\/span><span class="batang" aria-hidden="true"><span style="width: (\d+)%"><\/span><\/span><span class="pengirim">(\d+) transactions?, (\d+)% of expenses<\/span><\/li>/g)].map((m) => m.slice(1))
-  assert.deepEqual(rows, [['[UJI] Kategori A', 'Rp15.000', '68', '2', '68'], ['No category', 'Rp7.000', '32', '1', '32']])
-  assert.equal((html.match(/<a href="\/transactions\/\d+">/g) ?? []).length, 4, 'only that month\'s latest transactions')
+  // Legenda donat: chip, nama, jumlah, banyak transaksi, dan bagiannya (KT-31).
+  const rows = [...html.matchAll(/<li><span class="(chip[^"]*)" aria-hidden="true">.*?<\/span><span class="rinci-atas"><span class="subjek">([^<]+)<\/span><span class="jumlah">([^<]+)<\/span><\/span><span class="pengirim">(\d+) transactions?, (\d+)% of expenses<\/span><\/li>/gs)].map((m) => m.slice(1))
+  assert.deepEqual(rows, [['chip k1', '[UJI] Kategori A', 'Rp15.000', '2', '68'], ['chip', 'No category', 'Rp7.000', '1', '32']])
+  // Dua potongan: kategori pertama dengan warna 1, tanpa kategori abu-abu, dipisah celah sewarna kartu (KT-30).
+  const donut = html.match(/<div class="donat" style="background: conic-gradient\(([^"]+)\)" aria-hidden="true">/)[1]
+  assert.equal(donut, 'var(--k1) 0.00deg 243.95deg, var(--bg) 243.95deg 245.45deg, var(--batas) 245.45deg 358.50deg, var(--bg) 358.50deg 360.00deg')
+  assert.equal((html.match(/<a (?:class="berchip" )?href="\/transactions\/\d+">/g) ?? []).length, 4, 'only that month\'s latest transactions')
   assert.match(html, /href="\/transactions\?month=2026-01">See all transactions in January 2026<\/a>/)
 })
 
