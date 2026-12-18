@@ -11,7 +11,7 @@ Status: written on 18 December 2026 from the first deploy to a real Cloudflare a
 | Address | `tracker-pengeluaran.<your subdomain>.workers.dev`. No domain needed |
 | Email arriving through Email Routing | No. Email Routing needs a domain on your Cloudflare account, and the account this was written on has none |
 | Pulling email from Gmail | No. That exists only in the Docker and Node versions |
-| The webhook, `POST /webhooks/email` | Not usable from outside yet. Access stands in front of it too, and no service token has been made |
+| The webhook, `POST /webhooks/email` | Not usable from outside yet. Access stands in front of it too, no service token has been made, and it has its own lock, `WEBHOOK_SECRET` |
 
 ## Before you start
 
@@ -58,7 +58,7 @@ The last lines say `No targets deployed`. That is what you want here: the Worker
 
 Do this before any address is open. Access attaches to the Worker itself, so every address the Worker ever gets (workers.dev, a route, a custom domain) is covered, not one host name.
 
-This was done through the API. Make a token in the dashboard (My Profile, API Tokens) with the permission called Access: Apps and Policies Write in the API reference. Find the Worker's id with `GET /accounts/$ACCOUNT_ID/workers/workers` (the item named `tracker-pengeluaran`), then:
+This was done through the API. Make a token in the dashboard (My Profile, API Tokens) with two account permissions, named as in the API reference: Access: Apps and Policies Write, and Workers Scripts Read. The second one is only for finding the Worker's id with `GET /accounts/$ACCOUNT_ID/workers/workers` (the item named `tracker-pengeluaran`). Then:
 
 ```bash
 curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/access/apps" \
@@ -77,6 +77,8 @@ curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/access/apps" \
 ```
 
 The policy has one rule, your own email, and nothing else. Zero Trust signs people in with a one-time PIN by default. A session lasts 24 hours.
+
+Here the same request was sent through Claude's Cloudflare connector, not with curl and a hand-made token. The curl form above follows the API reference and was not run as written.
 
 The dashboard has the same thing under Workers & Pages, the Worker, the Access tab, "Protect this Worker behind Access", "All traffic". That route comes from Cloudflare's documentation. It was not the one used here.
 
@@ -120,7 +122,9 @@ To remove everything: `npx wrangler delete -c wrangler.local.jsonc`, `npx wrangl
 
 ## What this does not cover
 
-- **Email.** Email Routing and the `email()` handler need a domain on your account. Without one, no email can reach the Worker. With one, the steps are 9 to 13 in [06-rencana-fase-1.md](06-rencana-fase-1.md), and the webhook needs a service token or a bypass rule, because Access stands in front of `/webhooks/email` too.
+- **Email.** Email Routing and the `email()` handler need a domain on your account. Without one, no email can reach the Worker. With one, the steps are 9 to 13 in [06-rencana-fase-1.md](06-rencana-fase-1.md). Email that comes in through Email Routing reaches the `email()` handler, which is separate from the webhook, and that path was not tried here.
+- **The webhook, `POST /webhooks/email`.** It has two locks, and a caller has to pass both. The first is Access, which needs a service token or a bypass rule, because Access stands in front of this address too. The second is the app's own secret: set it with `npx wrangler secret put WEBHOOK_SECRET -c wrangler.local.jsonc`, and send it as `Authorization: Bearer <the secret>`. Without that secret set, the app refuses every webhook call, even one that got past Access.
+- **A real sign-in.** The one-time code and the pages behind Access were not tried when this was written. The checks below were made from outside, without signing in.
 - **Checking the login inside the app.** Wragad does not read the Access token. It relies on Access being attached to the Worker. A later option is to refuse any request where `ctx.access` is empty, so a mistake in the Access settings fails closed. That is not built.
 
 ## What the first deploy showed
