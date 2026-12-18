@@ -190,6 +190,14 @@ Terms that come up in this project, explained with examples from the project its
 
 **Mutation testing.** Breaking the code on purpose and seeing whether the tests fail. If the tests still pass, those tests are not guarding anything.
 
+**Equivalence partitioning.** Splitting the possible inputs of a field into classes that the spec treats the same, then testing one value from each class instead of every value. For an amount field: whole numbers, numbers with dots, negatives, letters, empty.
+
+**Boundary value.** A value right at the edge of a class, and one step on each side of it. Mistakes cluster at edges (`>` where `>=` was meant), so the largest allowed amount and the largest plus one are tried, not just a number in the middle.
+
+**Decision table.** A table of every combination of conditions with the result the spec requires for each. A test per row shows that no combination was forgotten. The budget levels at 75%, 90%, and 100% are one.
+
+**State transition.** A change of an item from one state to another, such as an email going from waiting in Review to confirmed, and back after undo. Testing it means doing each step and checking where the item is now, and that the user can still leave.
+
 **Branch.** One side of a decision in code. `if (x) a else b` has two branches. Branch coverage counts how many sides ran during tests, which is stricter than line coverage: a line with `x ? a : b` runs even if only one side ever does.
 
 **Cyclomatic complexity, V(G).** The number of independent paths through a function, counted as the number of decisions plus one. A function with V(G) of 7 needs up to 7 tests to walk every independent path. Basis path testing writes those tests on purpose instead of hoping the other tests happen to cover them.
