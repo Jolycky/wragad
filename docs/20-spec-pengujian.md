@@ -52,7 +52,7 @@ The branches found, and the test that now runs each one that has a visible effec
 
 | Where | Why it stays |
 |---|---|
-| `src/node.ts` startup (32% of branches) | Runs only when the real server starts. Black box tests start it, but a separate process is not counted in the coverage number. Section 2 tests it. |
+| `src/node.ts`, the automatic pull and read after startup (73.7% of branches overall) | It starts only when a Gmail account is set and the interval is above zero. BB-45 sets the account but uses an interval of 0, so the pull never starts. The rest of the startup (AI on or off, MCP closed or open, token length, the Gmail button) is walked by the black box tests in section 2, whose server processes do count in the coverage number. |
 | `scripts/ekspor-latih.mjs`, the part that runs when the script is started directly | Same reason: it only runs from the command line. |
 | `text ?? ''`, `value ?? null`, and similar default operands in routes and pages | Both sides give the same visible result for the inputs that exist. A test would only restate the code. |
 | `src/mcp.ts`, `saved ? describe(saved) : { id }` | The transaction was just written one line earlier, so reading it back cannot return nothing. |
@@ -105,4 +105,104 @@ Two more tests came out of this work. WB-267 checks what a budget counts as spen
 
 ## 2. Black box
 
-Black box testing is added in the second pull request and will be written up here.
+Black box means the tests are written from the specification and never from the code. The cases in `test/bb-spesifikasi.test.js` (BB-30 to BB-47) were derived from `12-spesifikasi-transaksi.md` and `15` to `19`. The code was read only afterwards, to pick the exact limits and to choose the breakages in section 2.6. Each one starts the real server (`node dist/node.js`) on a random port with a temporary database and talks to it only over HTTP, like a browser or the webhook would. The older BB-01 to BB-29 do the same for the first two phases.
+
+Four techniques were used, each where the spec calls for it.
+
+### 2.1 Equivalence partitioning and boundary values
+
+**Question:** which inputs behave the same, and exactly where does the behaviour change?
+
+**Method.** For each form field, split the possible inputs into classes that the spec treats alike, then test one value per class and the values on each side of every edge. The classes below come from the spec text, not from the code.
+
+| Field | Classes | Edges tried | Case |
+|---|---|---|---|
+| Amount | valid: `1`, `25000`, `25.000`, `Rp25.000`; invalid: empty, `0`, `-5`, comma forms (`25,000`, `25,5`), letters | 0 and 1; 999.999.999.999 saves, 1.000.000.000.000 is refused | BB-30 |
+| Date | real dates (including 29 February 2028), impossible dates (`2026-02-29`, `2026-02-30`, `2026-04-31`, month 13, month 00), letters, empty | 28 February against 29 and 30; a leap year against a normal one | BB-31 |
+| Time | `00:00`, `23:59`; invalid: `24:00`, `12:60`, `99:99`, letters, empty | 23:59 against 24:00; minute 60 | BB-31 |
+| Month turn | transactions at 23:59 on the last day and at 00:00 or 00:30 on the first day, of a month and of a year (times as typed, in WIB) | 31 December 23:59 against 1 January 00:30 | BB-32 |
+| Account opening balance | empty, `0`, `1.250.000`, `-50.000`, `−50.000`; invalid: `1,5`, `abc`, `--5`, `-`, `1.25` | empty against `0` | BB-34 |
+| Account name | empty, within the limit, over the limit (the limit is read from the form), the same name with other capitals | exactly the limit, and the limit plus one | BB-34 |
+| Budget limit | `1`, `500.000`, and `2.500.000` (on edit) saved; invalid: `0`, empty, `-5`, `1,5`, `abc` | 0 against 1 | BB-36 |
+| Budget category | one without a budget, one that already has one, one that does not exist, none picked | the category list after each save | BB-36 |
+| Category colour | the form offers 1 to 7; 1 and 7 saved; invalid: `0`, `8`, `07`, `1.5`, `abc`, `-1` | 7 saves, 8 is refused | BB-41 |
+| Category icon | the form offers at least ten; one from the list saved, a name off the list refused | on the list against off it | BB-41 |
+
+### 2.2 Decision table
+
+**Question:** for every combination of conditions, does the system do what the spec says?
+
+**Method.** BB-37 adds spending to one budget of Rp10.000 step by step, stopping on both sides of its three edges, and reads the level and the bell after each step. BB-38 adds the second condition (was this level dismissed before?).
+
+| Spent of Rp10.000 | Level shown | Bell |
+|---|---|---|
+| Rp7.499 | none | no notice |
+| Rp7.500 | 75% | 1 notice |
+| Rp8.999 | 75% | 1 notice |
+| Rp9.000 | 90% | 1 notice |
+| Rp9.999 | 90% | 1 notice |
+| Rp10.000 | whole budget | 1 notice |
+| Rp12.000 | whole budget, over | 1 notice |
+
+| Level reached | Dismissed before? | Result |
+|---|---|---|
+| same as dismissed | yes | stays hidden |
+| worse than dismissed | yes | comes back |
+| any | no | shown |
+
+### 2.3 State transitions
+
+**Question:** after each action, is the item in the state the spec says, and can the user get out of it?
+
+**Method.** BB-39 follows emails through the Review screen: waiting, then confirmed; a second one marked not-a-transaction and brought back with Undo; and the same one edited and saved. After the steps that matter it checks the Inbox, the Review list, the Transactions list, the Overview totals, and the balance of the account the transaction was paid from. BB-40 follows an email whose reading fails. BB-47 chains the features: one email moves the Review count, then an account balance, a budget level and the bell in turn, then a dismissal, a delete and a restore.
+
+### 2.4 Behaviour at startup
+
+BB-45 starts the server with different environments and checks what exists: no AI settings (the Review reader is off), no MCP token (the endpoint is closed), a token shorter than 32 characters (refused, and the token is not written to the log), and a Gmail account in the environment (the pull button exists). This was a hand-tried gap listed in `08-kasus-uji.md` until now.
+
+### 2.5 Cases that cut across features
+
+BB-33 (a sign and a word, not only colour), BB-42 (everything survives a restart), BB-43 (other sites are refused, unknown IDs get a 404, POST-only routes do not answer GET), BB-44 (names are shown as text), BB-46 (a transaction recorded over MCP appears in the web screens) and BB-47.
+
+### 2.6 Did the black box tests guard anything? Mutation testing again
+
+The same method as section 1.3, but the question is whether these tests, and only these, notice a break. Each breakage was made in `src/`, `bb-spesifikasi` alone was run, and the change was undone.
+
+| No. | Breakage introduced | Caught by |
+|---|---|---|
+| N1 | The largest allowed amount (999.999.999.999) is refused | BB-30 |
+| N2 | A zero amount is accepted | BB-30, BB-36 |
+| N3 | Dates are read as UTC instead of WIB | BB-31, BB-32 |
+| N4 | A date that does not exist (30 February) is shifted into March | BB-31, BB-46 |
+| N5 | Any icon name is accepted | BB-41 |
+| N6 | Colour 8 is accepted | BB-41 (after it was made stricter, see below) |
+| N7 | Transactions waiting in Review appear in the Transactions list | BB-39 |
+| N8 | Transactions waiting in Review are counted in the Overview | BB-39 |
+| N9 | Confirm leaves the transaction waiting | BB-39 |
+| N10 | A short MCP token opens the endpoint (minimum 8 instead of 32) | BB-45 |
+| N11 | Account names are matched with case | BB-35 |
+| N12 | Exactly 75, 90, or 100% does not count | BB-37, BB-38, BB-42 |
+| N13 | Dismissing a notice does nothing | BB-38, BB-42, BB-47 |
+| N14 | Undo does not bring a deleted transaction back | BB-39, BB-47 |
+
+**What it found.** N6 survived the first version of BB-41. Colour 8 was still refused, by the database `CHECK`, but the error appeared on the name field instead of on the colour. The user would see the wrong message. BB-41 now also checks which field the error points to (`aria-describedby`), and N6 is caught. No product code had to change for this one: the test was too weak, not the app.
+
+### 2.7 Exploratory pass in a browser
+
+A person (here, the agent driving a browser) uses the app without a script, to find what automated HTTP tests cannot see: how a page looks and feels. It was done on a sandbox server with a local fake AI model, using only made-up data marked `[UJI]`. Nothing real was sent anywhere.
+
+Pages visited at 375 px: Overview, Transactions, New transaction, Accounts, one account, Budgets, one budget, Review, Inbox, Settings, one category, More, Notifications. Also 768 px and 1280 px. None had horizontal scrolling. Three problems were found, all fixed in pull request #20:
+
+| No. | Found | Where | Fix |
+|---|---|---|---|
+| E1 | The Net amount `+Rp4.778.000` broke in the middle of the number | Overview, 375 px | Number cards now stack on a phone; the layout has one column, two from 34rem, three only from 48rem (66rem with the side menu). Checked at 12 widths from 375 to 1280 px with `−Rp12.345.678` in the Net card: always one line. |
+| E2 | Edit links were 28 px wide | Review and the Settings category list | At least 44 x 44 px |
+| E3 | The link at the end of a notice was 19 px tall | Notice below a page title | At least 44 px tall |
+
+WB-270 keeps all three from coming back. While the fix was in review, two more gaps were found in the first attempt (three columns started too early between 34rem and 48rem and, with the side menu, between 60rem and 66rem). Both are closed and are now locked by the same test.
+
+**Observation, not a bug.** In the Notifications screen, budgets are ordered by category, not by how bad they are. The spec does not ask for an order, so nothing was changed. If the owner wants the worst first, it needs a spec line first.
+
+### 2.8 What the black box pass does not cover
+
+A real phone, a screen reader, the Cloudflare D1 runtime, real bank emails, real Gmail, cloud AI providers, and load. These are listed in `08-kasus-uji.md` under "Not tested yet".

@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 208 tests, 208 passed. Coverage: 99.1% of lines, 96.7% of branches, 98.5% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
+18 December 2026: 226 tests, 226 passed. Coverage: 99.3% of lines, 97.8% of branches, 98.7% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
 To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
@@ -43,15 +43,15 @@ To make sure the tests really guard the code, the code was broken on purpose, on
 | Requests to `/metrics` counted too | WB-72, BB-19 |
 | Emails not counted | WB-73, BB-20 |
 
-On 18 December the same was done for Accounts, Budgets, and Notifications: twelve more breakages, all caught after the tests in WB-260 to WB-268 were added. The table is in `20-spec-pengujian.md`, section 1.3.
+On 18 December the same was done for Accounts, Budgets, and Notifications: twelve more breakages, all caught after the tests in WB-260 to WB-268 were added. The table is in `20-spec-pengujian.md`, section 1.3. The black box tests BB-30 to BB-47 were broken the same way: fourteen breakages, all caught (section 2.6).
 
 ## Not tested yet
 
 - **Cloudflare path**: `src/worker.ts` and `src/store-d1.ts`. Both need the Workers runtime. The email handler, including the branch for emails over 5 MB and emails without a Message-ID, has no automated tests yet.
-- **Startup lines of `src/node.ts`** are only tested through black box tests, so they are not counted in the coverage number (32% of its branches).
+- **Automatic pull after startup in `src/node.ts`**: starts only when a Gmail account is set and the interval is above zero. BB-45 sets the account with an interval of 0, so the pull never starts. The other startup branches are walked by BB-45 (73.7% of its branches are covered).
 - **Docker**: the image, `compose.yaml`, and `compose.pantau.yaml` are tested by hand, not automatically.
-- **UI**: there are no automated browser tests. The tests only check the HTML. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`.
-- **MCP endpoint**: tested with raw JSON-RPC and once with a client from the MCP SDK. Not yet tried with a real client such as Claude Desktop. Rejecting tokens shorter than 32 characters happens in `src/node.ts` and was only tried by hand. The Docker image with the new dependencies has not been built.
+- **UI**: there are no automated browser tests. The tests only check the HTML and the stylesheet text. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`. A manual pass at 375, 768, and 1280 px was done on 18 December (`20-spec-pengujian.md`, section 2.7).
+- **MCP endpoint**: tested with raw JSON-RPC and once with a client from the MCP SDK. Not yet tried with a real client such as Claude Desktop. Rejecting tokens shorter than 32 characters is tested in BB-45. The Docker image with the new dependencies has not been built.
 - **AI reader with a real model**: automated tests use a fake model. Ollama with `gemma2:2b` was tried by hand on made-up emails, details in `15-spesifikasi-tinjau-ai.md`. No cloud provider has been called yet.
 - **IMAP session** (`src/imap.ts`): its automated tests use a fake client, so the conversation with the mail server is not tested. That was tried by hand against a fake IMAP server, not against Gmail. Details in `14-spesifikasi-sinkron.md`. The automatic sync every few minutes in `src/node.ts` is not tested either.
 - **Email classifier notebook**: its contents are not run by automated tests. It was run by hand to the end using 160 made-up rows labeled `[UJI]`, so the only thing proven is that every cell runs, not the quality of the model.
@@ -365,3 +365,28 @@ File: `test/bb-server.test.js`
 | BB-27 | A category added in Settings appears in the transaction form |
 | BB-28 | Without a Gmail account in the environment there is no pull button and no /sync route |
 | BB-29 | The old Indonesian page addresses get a 404, not a redirect |
+
+### Black box: derived from the specifications
+
+File: `test/bb-spesifikasi.test.js`. Written from `12` and `15` to `19` with equivalence partitioning, boundary values, a decision table, and state transitions. The method and the breakage table (N1 to N14) are in `20-spec-pengujian.md`, section 2.
+
+| No. | What is checked |
+|---|---|
+| BB-30 | Amount partitions: whole rupiah, thousand dots, `Rp`, decimals, negative, zero, empty, letters, and the largest amount plus one (TR-01, TR-02) |
+| BB-31 | Date and time partitions: real values saved, impossible dates and times refused (TR-04) |
+| BB-32 | A month is counted in WIB: the turn of a month and of a year (TR-05) |
+| BB-33 | Direction is a sign and a word, not only colour, and Overview totals follow it (TR-31, TR-40) |
+| BB-34 | Account form: opening balance writings, name length, a name used twice (AK-12) |
+| BB-35 | A balance follows its transactions across screens, "Not set up yet", and a rename keeps it (AK-02, AK-03, AK-10, AK-11) |
+| BB-36 | Budget form partitions and which categories are offered (AG-13, AG-14) |
+| BB-37 | Notification level for a budget of Rp10.000 at 7.499, 7.500, 8.999, 9.000, 9.999, 10.000, and 12.000 spent (NT-01, AG-12) |
+| BB-38 | A dismissed notification returns only when it gets worse (NT-10, NT-11) |
+| BB-39 | Review states: waiting, confirm, not a transaction with undo, edit (TA-21, TA-32, TA-33, TA-35) |
+| BB-40 | A failing model: junk is a failed email, a model that answers with an error stops the read, email headers and the Message-ID are not sent, and the key stays out of pages and the log (TA-03, TA-11, TA-23, TA-24) |
+| BB-41 | Category colour and icon partitions (colours 1 and 7 saved, 0 and 8 refused, an icon off the list refused), the error points to the right field, and a name-only save keeps them (KT-03, KT-12) |
+| BB-42 | Accounts, budgets, and dismissed notifications survive a restart (AK-01, AG-01, NT-11) |
+| BB-43 | New forms refuse other sites, unknown IDs get a 404, POST-only routes do not answer GET (TR-50, TR-53) |
+| BB-44 | Names typed by the owner are shown as text on every new page (TR-51) |
+| BB-45 | Startup settings decide what exists: AI reader, MCP endpoint, token length, Gmail pull button (TA-01) |
+| BB-46 | MCP tools and web screens agree on a transaction recorded over MCP (TR-14, TA-35) |
+| BB-47 | One email moves the Review count, the account balance, the budget, and the bell in turn (TA-35, AK-02, AG-02, NT-01, NT-20) |
