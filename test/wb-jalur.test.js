@@ -3,7 +3,7 @@
 // yang sama dengan tabel di dokumen. Semua nama dan jumlah adalah data uji berlabel [UJI].
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { mock, test } from 'node:test'
+import { test } from 'node:test'
 import { ingest, MAX_BODY_BYTES } from '../dist/ingest.js'
 import { parseBalance } from '../dist/money.js'
 import { budgetLevel, buildNotices, readDismissed } from '../dist/notifikasi.js'
@@ -22,7 +22,7 @@ test('WB-260 parseBalance, V(G)=6: P1 zero, P2 empty, P3 positive, P4 negative, 
   assert.equal(parseBalance('-1,5'), null, 'P6')
 })
 
-test('WB-261 budgetLevel, V(G)=3: P1 none, P2 75, P3 90, P4 100, with both sides of every boundary', () => {
+test('WB-261 budgetLevel, V(G)=3: P1 no level, P2 a level is reached, checked at 75, 90, and 100 with both sides of each', () => {
   const level = (spent, amount = 10000) => budgetLevel({ spent, amount })
   assert.equal(level(0), null, 'P1')
   assert.equal(level(7499), null, 'P1, just below 75%')
@@ -95,8 +95,8 @@ test('WB-264 updateAccount, V(G)=4: P1 unknown ID, P2 taken name, P3 same name, 
   assert.deepEqual((await store.listAccounts()).map((a) => [a.name, a.count]), [['[UJI] Bank', 0], ['[UJI] Dompet Baru', 1]], 'the transaction followed the rename')
 })
 
-test('WB-265 readDismissed, V(G)=7: P1 null, P2 empty, P3 valid object, P4 bad JSON, P5 not an object, P6 null, P7 array', () => {
-  const logged = mock.method(console, 'error', () => {})
+test('WB-265 readDismissed, V(G)=7: P1 null, P2 empty, P3 valid object, P4 bad JSON, P5 not an object, P6 null, P7 array', (t) => {
+  const logged = t.mock.method(console, 'error', () => {})
   assert.deepEqual(readDismissed(null), {}, 'P1')
   assert.deepEqual(readDismissed(''), {}, 'P2')
   assert.deepEqual(readDismissed('{"a":3,"b":"x","c":0}'), { a: 3, c: 0 }, 'P3, only numbers are kept')
@@ -105,7 +105,6 @@ test('WB-265 readDismissed, V(G)=7: P1 null, P2 empty, P3 valid object, P4 bad J
     assert.deepEqual(readDismissed(input), {}, path)
   }
   assert.equal(logged.mock.callCount(), 4, 'every unreadable value is logged')
-  mock.restoreAll()
 })
 
 test('WB-266 ingest, V(G)=15: eleven scenarios flip every decision both ways (P1 minimal, P2..P11 one change each)', async () => {
@@ -172,7 +171,7 @@ test('WB-267 budget spending counts only confirmed, undeleted expenses of its ca
   assert.equal(budget.amount, 100000)
 })
 
-test('WB-268 the budget status line, with a fixed clock: per-day amount, the last day, nothing left, and over (AG-11, AG-12)', async () => {
+test('WB-268 the budget status line, with a fixed clock: per-day amount, the last day, nothing left, and over (AG-11, AG-12)', async (t) => {
   const { createApp } = await import('../dist/app.js')
   const store = sqliteStore(join(tempDir(), 'uji.db'), './migrations')
   await store.addCategory('[UJI] Makan')
@@ -195,11 +194,11 @@ test('WB-268 the budget status line, with a fixed clock: per-day amount, the las
   }
 
   // 10 Januari WIB: 22 hari tersisa termasuk hari ini. 60.000 / 22 dibulatkan ke bawah.
-  mock.timers.enable({ apis: ['Date'], now: new Date('2026-01-10T03:00:00.000Z') })
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-01-10T03:00:00.000Z') })
   assert.deepEqual(await statusLines(), ['Over by Rp5.000.', 'Rp60.000 left, about Rp2.727 a day for the 22 days left.', 'Nothing left this month.'])
   // 31 Januari WIB: hari terakhir.
-  mock.timers.reset()
-  mock.timers.enable({ apis: ['Date'], now: new Date('2026-01-31T05:00:00.000Z') })
+  t.mock.timers.reset()
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-01-31T05:00:00.000Z') })
   assert.deepEqual(await statusLines(), ['Over by Rp5.000.', 'Rp60.000 left, about Rp60.000 a day for the last day.', 'Nothing left this month.'])
-  mock.timers.reset()
+  t.mock.timers.reset()
 })

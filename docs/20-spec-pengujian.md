@@ -15,7 +15,7 @@ White box means the tests are written by reading the code. Three techniques are 
 **Method.** Node's test runner lists every branch that never ran:
 
 ```bash
-node --test --experimental-test-coverage --test-reporter=lcov \
+npm run build && node --test --experimental-test-coverage --test-reporter=lcov \
   --test-reporter-destination=lcov.info "test/*.test.js"
 ```
 
@@ -34,7 +34,7 @@ The branches found, and the test that now runs each one that has a visible effec
 |---|---|
 | An account name over 100 characters, a rename to a taken name, and unknown account IDs | WB-240 |
 | The edit page shows a positive, a negative, and a zero opening balance as typed | WB-241 |
-| A second budget for one category, unknown budget IDs, and two forms sent at once | WB-242, WB-254 |
+| A second budget for one category, unknown budget IDs, and a save that loses a race to another save | WB-242, WB-254 |
 | A provider renamed to a taken domain, and restoring defaults when nothing is missing | WB-243 |
 | Category rules: a twin name, a long name, a taken rename, an unknown ID | WB-244 |
 | Review notices and the read summary taken from the address | WB-245 |
@@ -62,14 +62,14 @@ The branches found, and the test that now runs each one that has a visible effec
 
 **Question:** for the functions with the most decisions, is there a test for each independent path through them?
 
-**Cyclomatic complexity, V(G).** The number of independent paths through a function: the number of decisions plus one. Decisions counted here: `if`, `?:`, `&&`, `||`, `??`, a loop, and a `catch`. Optional chaining (`?.`) is not counted. V(G) is the most tests the method can ask for. A single test can flip more than one decision, so fewer tests can be enough.
+**Cyclomatic complexity, V(G).** The number of independent paths through a function: the number of decisions plus one. Decisions counted here: `if`, `?:`, `&&`, `||`, `??`, a loop, and a `catch`. Optional chaining (`?.`) is not counted. V(G) is the size of a set of independent paths that reaches every decision both ways, so it is a ceiling on the tests needed. A single test can flip more than one decision, so fewer tests can be enough, and extra boundary cases can be added on top.
 
 **Method.** For each function, list the decisions, pick a baseline path, then write one path that flips each decision. Each path is a code (P1, P2, ...) in the test name.
 
 | Function | V(G) | Paths | Test |
 |---|---|---|---|
 | `parseBalance` (`src/money.ts`) | 6 | P1 zero, P2 empty, P3 positive, P4 negative, P5 bad positive, P6 bad negative | WB-260 |
-| `budgetLevel` (`src/notifikasi.ts`) | 3 | P1 below 75%, P2 75%, P3 90%, P4 100%, with both sides of each boundary | WB-261 |
+| `budgetLevel` (`src/notifikasi.ts`) | 3 | P1 no level reached, P2 a level reached. Extra cases at 75%, 90%, and 100% with both sides of each, because the search runs over three levels | WB-261 |
 | `buildNotices` (`src/notifikasi.ts`) | 6 | P1 nothing, P2 budget under 75%, P3 75 to 99%, P4 100%, P5 waiting, P6 failed, plus singular and plural | WB-262 |
 | `classify` (`src/providers.ts`) | 7 | P1 unknown domain, P2 inactive, P3 plain match, P4 reject word, P5 accept word missing, P6 accept word present, P7 subdomain | WB-263 |
 | `updateAccount` (`src/store.ts`) | 4 | P1 unknown ID, P2 taken name, P3 same name, P4 rename moves the transactions | WB-264 |

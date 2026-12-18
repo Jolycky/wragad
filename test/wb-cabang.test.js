@@ -2,9 +2,9 @@
 // (node --test --experimental-test-coverage --test-reporter=lcov), lalu tiap cabang yang punya akibat
 // untuk pemakai diberi satu pernyataan. Semua nama dan jumlah adalah data uji berlabel [UJI].
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { mock, test } from 'node:test'
+import { test } from 'node:test'
 import { AiUnavailable, createAiReader, parseReply, readPending } from '../dist/ai.js'
 import { createApp } from '../dist/app.js'
 import { openImap } from '../dist/imap.js'
@@ -98,7 +98,7 @@ test('WB-242 a second budget for the same category, and unknown budget IDs, are 
   }
 })
 
-test('WB-254 two forms sent at once: the loser gets a message on its category field, not a crash (AG-13)', async () => {
+test('WB-254 a budget save that loses a race to another save shows a message on the category field (AG-13)', async () => {
   // Pilihan kategori diperiksa sebelum menyimpan. Kalau permintaan lain menyimpan lebih dulu di antaranya,
   // addBudget mengembalikan false dan formulir menjelaskannya.
   const { store, post } = setup({}, (s) => ({ ...s, addBudget: async () => false }))
@@ -167,10 +167,10 @@ test('WB-245 Review notices and read summary come from the address, and unknown 
   assert.match(await (await get('/review')).text(), /uji-model/)
 })
 
-test('WB-246 reading one email: unknown IDs get a 404, a model failure is reported, any other error is not hidden (TA-40..TA-43)', async () => {
+test('WB-246 reading one email: unknown IDs get a 404, a model failure is reported, any other error is not hidden (TA-40..TA-43)', async (t) => {
   const unavailable = { model: 'm', read: async () => { throw new AiUnavailable('koneksi', 'down') } }
   const crashing = { model: 'm', read: async () => { throw new Error('bug') } }
-  mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {})
 
   const a = setup({ ai: unavailable })
   await saveEmail(a.store)
@@ -192,7 +192,6 @@ test('WB-246 reading one email: unknown IDs get a 404, a model failure is report
   await saveEmail(d.store)
   await assert.rejects(readPending(d.store, crashing), /bug/)
   assert.equal((await d.store.getEmail(1)).status, 'baru', 'the email stays unread')
-  mock.restoreAll()
 })
 
 test('WB-247 the model reply: broken JSON, no reason, wrong shape, and an oversized or non-text reply (TA-20..TA-26)', async () => {
@@ -261,7 +260,7 @@ test('WB-249 if opening the mailbox fails after connecting, the connection is cl
   await assert.rejects(openImap(IMAP, () => odd.client), (err) => err.reason === 'koneksi' && err.message === 'tidak terjangkau')
 })
 
-test('WB-250 pulling: emails without From, Message-ID, or envelope data, a failure that is not an Error, and a junk last-pull record', async () => {
+test('WB-250 pulling: emails without From, Message-ID, or envelope data, a failure that is not an Error, and a junk last-pull record', async (t) => {
   const store = sqliteStore(join(tempDir(), 'uji.db'), './migrations')
   await store.addProvider({ name: '[UJI] Bank', domain: 'bank.test', acceptWords: '', rejectWords: '', active: true })
   for (const p of await store.listProviders()) if (p.domain !== 'bank.test') await store.updateProvider(p.id, { ...p, active: false })
@@ -278,7 +277,7 @@ test('WB-250 pulling: emails without From, Message-ID, or envelope data, a failu
     async fetchRaw() { return raw('Content-Type: text/plain\r\n\r\n[UJI] isi') },
     async close() { throw 'tutup gagal' },
   }
-  mock.method(console, 'error', () => {})
+  t.mock.method(console, 'error', () => {})
   // Tanpa opsi now: jam sistem dipakai.
   const result = await createSync(store, async () => session, { sinceDays: 30 })()
   assert.deepEqual([result.ok, result.added, result.headerOnly], [true, 1, 1])
@@ -287,7 +286,6 @@ test('WB-250 pulling: emails without From, Message-ID, or envelope data, a failu
   // Kegagalan membuka sesi yang bukan Error tetap tercatat sebagai kegagalan lain.
   const odd = await createSync(store, async () => { throw 'aneh' }, { sinceDays: 30 })()
   assert.deepEqual([odd.ok, odd.reason], [false, 'lain'])
-  mock.restoreAll()
 
   // Catatan penarikan terakhir yang bukan objek dianggap belum pernah menarik.
   for (const junk of ['null', '5', '"teks"']) {
@@ -298,8 +296,8 @@ test('WB-250 pulling: emails without From, Message-ID, or envelope data, a failu
 
 // ---------------------------------------------------------------- Pages, menu, and MCP
 
-test('WB-251 if counting for the menu fails, the page still opens with no counts and the cause is logged', async () => {
-  const logged = mock.method(console, 'error', () => {})
+test('WB-251 if counting for the menu fails, the page still opens with no counts and the cause is logged', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {})
   const { get } = setup({}, (store) => ({
     ...store,
     listBudgets: async () => { throw new Error('no such table: anggaran') },
@@ -308,7 +306,6 @@ test('WB-251 if counting for the menu fails, the page still opens with no counts
   assert.equal(response.status, 200)
   assert.match(await response.text(), /<h1>Accounts<\/h1>/)
   assert.match(String(logged.mock.calls[0].arguments[0]), /Could not count items for the menu/)
-  mock.restoreAll()
 })
 
 test('WB-252 an email without a subject has a title, and the last pull note uses plural wording for header-only emails', async () => {
@@ -355,9 +352,14 @@ test('WB-255 CSV: a last row without a line break is kept, missing values become
   const dir = tempDir()
   const dbPath = join(dir, 'uji.db')
   sqliteStore(dbPath, './migrations')
-  // Tujuannya sebuah folder, jadi mengganti namanya gagal: galatnya naik, dan tidak ada berkas sementara tertinggal.
-  assert.throws(() => exportTraining(dbPath, dir))
+  // Berkas sementara dengan nama yang akan dipakai sudah ada, jadi penulisan 'wx' gagal. Galatnya naik,
+  // dan berkas sementara itu dibersihkan.
+  const out = join(dir, 'email.csv')
+  const temp = `${out}.${process.pid}.baru`
+  writeFileSync(temp, 'sisa')
+  assert.throws(() => exportTraining(dbPath, out), /EEXIST/)
   assert.deepEqual(readdirSync(dir).filter((name) => name.endsWith('.baru')), [])
+  assert.equal(existsSync(out), false, 'no half-written CSV')
 })
 
 test('WB-256 the Transactions list puts same-day transactions in one card and different days in separate cards', async () => {

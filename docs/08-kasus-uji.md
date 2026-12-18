@@ -19,7 +19,7 @@ npm test
 That command compiles first, then runs every `test/*.test.js` file with Node's built-in test runner. There are no extra dependencies. To see coverage:
 
 ```bash
-node --test --experimental-test-coverage "test/*.test.js"
+npm run build && node --test --experimental-test-coverage "test/*.test.js"
 ```
 
 A few `Error: no such table` lines will show up in the middle of the output. That is on purpose: WB-60 to WB-62 use a store that always fails, and the app writes that error to the log.
@@ -309,7 +309,7 @@ File: `test/wb-cabang.test.js`. The list came from the per-branch coverage repor
 | WB-251 | If counting for the menu fails, the page still opens with no counts and the cause is logged |
 | WB-252 | An email without a subject has a title, and the last-pull note uses plural wording |
 | WB-253 | MCP: the summary defaults to the current WIB month, and an HTML-only email is read as HTML |
-| WB-254 | Two budget forms sent at once: the loser gets a message on its category field, not a crash (AG-13) |
+| WB-254 | A budget save that loses a race to another save shows a message on the category field (AG-13) |
 | WB-255 | CSV: a last row without a line break is kept, missing values become empty cells, and a failed write leaves no temp file |
 | WB-256 | The Transactions list puts same-day transactions in one card and different days in separate cards |
 
@@ -320,7 +320,7 @@ File: `test/wb-jalur.test.js`. One test per function, one path per decision, nam
 | No. | Case |
 |---|---|
 | WB-260 | `parseBalance`, V(G)=6 |
-| WB-261 | `budgetLevel`, V(G)=3, both sides of every boundary |
+| WB-261 | `budgetLevel`, V(G)=3, plus both sides of the 75, 90, and 100 boundaries |
 | WB-262 | `buildNotices`, V(G)=6 |
 | WB-263 | `classify`, V(G)=7 |
 | WB-264 | `updateAccount`, V(G)=4 |

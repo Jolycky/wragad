@@ -302,7 +302,7 @@ App logs right now are only startup, migration, and error lines. Email contents 
 
 | Kind | Count | How |
 |---|---|---|
-| White box | 152 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
+| White box | 178 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
 | Black box | 29 | Runs `node dist/node.js` on a random port, only over HTTP |
 
 CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.
