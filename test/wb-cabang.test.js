@@ -219,7 +219,7 @@ test('WB-247 the model reply: broken JSON, no reason, wrong shape, and an oversi
 
 // ---------------------------------------------------------------- Mail pull
 
-const IMAP = { host: 'surat.test', port: 993, user: 'uji@contoh.test', password: 'kunci-uji' }
+const IMAP = { host: 'surat.test', port: 993, user: 'uji@contoh.test', accessToken: 'token-akses-uji' }
 function imapClient(over = {}) {
   const calls = []
   const client = {

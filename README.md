@@ -8,9 +8,9 @@ A personal expense tracker that fills itself from bank transaction emails. The b
 
 Early stage. Transactions can already be recorded by hand, bank emails can already be pulled from Gmail, and those emails can be read into transactions by an AI model you choose. The results wait on the Review screen until you check them. Rule-based parsers per bank do not exist yet.
 
-- What works: storing raw emails, the webhook door, recording transactions through a form, the Transactions screen and the monthly overview, sender rules you can change on the Senders screen, categories and names on the Settings screen, an MCP server for AI clients, pulling email from Gmail over IMAP (read only), a choosable AI reader (off by default), the Review screen, recording by hand from an email page, a Light and Dark switch, running with Docker.
+- What works: storing raw emails, the webhook door, recording transactions through a form, the Transactions screen and the monthly overview, sender rules you can change on the Senders screen, categories and names on the Settings screen, an MCP server for AI clients, pulling email from Gmail over IMAP (read only) after connecting it with a Google sign-in button on the Settings page, a choosable AI reader (off by default), the Review screen, recording by hand from an email page, a Light and Dark switch, running with Docker.
 - What does not exist yet: rule-based parsers per bank, which read emails without AI.
-- What is planned: rule-based parsers, signing in with a Google account, and recording from a photo of a receipt.
+- What is planned: rule-based parsers, and recording from a photo of a receipt.
 
 The full plan is in [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
 
@@ -87,28 +87,33 @@ Prometheus, Loki, Alloy, and Grafana can run next to the app through a second co
 docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 ```
 
-### Pulling email from Gmail
+### Connecting Gmail
 
 This section applies to the Docker and Node paths. Cloudflare has no Gmail sync, because email arrives through Email Routing.
 
-Wragad reads your mailbox over IMAP in read-only mode. It does not delete, move, or mark emails as read. It only asks Gmail for emails from providers that are active on the Senders page.
+Wragad reads your mailbox over IMAP in read-only mode. It does not delete, move, or mark emails as read. It only asks Gmail for emails from providers that are active on the Senders page. You sign in with Google once, with a button on the Settings page. There is no Gmail address or password in `.env`.
 
-1. Turn on 2-Step Verification in your Google account, if you have not already.
-2. Create an app password at `https://myaccount.google.com/apppasswords`. Give it a name that is easy to recognize, for example Wragad.
-3. Fill in these two lines in `.env`, then restart the app:
+Google does not let an app ask people to sign in until the app is registered, so there is a one-time setup in your own Google account. The pages of the Google Cloud console change from time to time, so these steps say what to make, not which button to press.
 
-```
-GMAIL_USER=your-gmail-address
-GMAIL_APP_PASSWORD=sixteen letters from step 2
-```
+1. In the Google Cloud console, create a project. The name does not matter, for example Wragad.
+2. In that project, set up the consent screen. Pick "External" as the audience, and add your own Gmail address as a test user.
+3. Create an OAuth client of the type "Desktop app". For that type Google accepts `http://127.0.0.1` with any port as the return address, which is what Wragad uses. Copy the client ID and the client secret that Google shows.
+4. Start Wragad and open the Settings page (`http://localhost:8787/settings` with Docker, `http://localhost:8788/settings` with `npm run dev`). In the Gmail card, paste the client ID and the client secret, then press **Connect Gmail**.
+5. Google asks you to sign in and to allow Wragad. Allow it. You come back to Settings, and the card shows your Gmail address.
 
-After that, emails are pulled when the app starts, then again every `SYNC_INTERVAL_MINUTES` minutes (default 15, at most 1440). If the value is 0, there is no automatic pulling at all, including at start: emails are only pulled with the button. How far back emails are searched is set with `SYNC_SINCE_DAYS` (default 30). The Inbox page has a "Pull emails now" button and a notice about the last pull.
+After that, emails are pulled when the app starts, then again every `SYNC_INTERVAL_MINUTES` minutes (default 15, at most 1440). If the value is 0, there is no automatic pulling at all, including at start: emails are only pulled with the button. How far back emails are searched is set with `SYNC_SINCE_DAYS` (default 30). The Inbox page has a "Pull emails now" button and a notice about the last pull. **Disconnect Gmail** on the same card asks Google to cancel the sign-in and removes the address and token from the database. The client ID and secret stay, so connecting again is one click. If your `.env` still has `GMAIL_USER` or `GMAIL_APP_PASSWORD` from an older version, delete them: they are not read any more, and the log says so at startup.
 
-Three things you should know:
+Things you should know, because they are limits or costs:
 
-- The app password opens the whole mailbox, not only bank emails. It is stored as text in `.env`. Do not put it anywhere else, and revoke it from your Google account if your computer changes hands.
-- This Gmail sync has only been tried against a fake IMAP server, not against real Gmail. After the first pull, check in Gmail that your emails are still unread.
+- **The sign-in ends after 7 days while the Google project is in "Testing".** That is Google's rule for projects that are not published. The Gmail card then says so, and **Connect Gmail again** is one click. Publishing the project ("In production" on the consent screen) removes that limit.
+- **Google warns that the app is not verified.** It is your own app and Google has not reviewed it, so the warning is expected. Read the screen, then continue if the app name is the one you made.
+- **The consent screen says Wragad can read, compose, send, and permanently delete email.** That is Google's wording for the only permission its IMAP accepts, which covers the whole mailbox. Wragad only runs read commands: it opens the mailbox read-only and fetches emails without marking them read. The code is in `src/imap.ts`.
+- **The sign-in is stored as text in the database, not encrypted.** Whoever can read `data/wragad.db` or the Docker volume `wragad-data` can read your mailbox until you press Disconnect, or remove Wragad at `https://myaccount.google.com/permissions`. The page only answers on this computer, but the file is the weak point. Do not copy the database file to places you do not trust.
+- **After you sign in, the browser comes back at `127.0.0.1` instead of `localhost`.** Google asks for that address for a Desktop app. It is the same app. Your Light or Dark choice is kept per address, so you may need to pick it again.
+- **The full sign-in with the real Google has not been tried yet.** The tests use a fake Google and a fake mail server. The only thing sent to the real Google was one try with a made-up client ID, which it refused, as it should. After your first pull, check in Gmail that your emails are still unread.
 - Pulled emails are stored and given a status. They become transactions only if you turn on the AI reader (see "AI reader (optional)") or record them by hand from the email page.
+
+The requirements and what proves each one are in [docs/21-spec-gmail-connect.md](docs/21-spec-gmail-connect.md).
 
 ### Training the transaction email recognizer (optional)
 
@@ -193,6 +198,7 @@ A guide to setting it up in a Cloudflare account has not been written yet.
 | `src/app.ts` | Routes. Does not know whether it runs on Docker or Cloudflare |
 | `src/ingest.ts` | Receives an already opened email and stores it |
 | `src/sync.ts`, `src/imap.ts` | Pull emails from the mailbox. The first coordinates, the second speaks IMAP |
+| `src/gmail.ts`, `src/routes-gmail.ts` | The Google sign-in for the pull: connecting, the new access token before each pull, disconnecting, and the three routes |
 | `src/ai.ts` | AI reader: the prompt to the model, checking its answer, and recording the result |
 | `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Routes and page for the Review screen |
 | `src/web-kategori.tsx` | Category icons, colours, and the chip |
@@ -223,6 +229,7 @@ A guide to setting it up in a Cloudflare account has not been written yet.
 | [docs/12-spesifikasi-transaksi.md](docs/12-spesifikasi-transaksi.md) | Numbered requirements for transactions, the form, and its two screens |
 | [docs/13-cerita-pengguna.md](docs/13-cerita-pengguna.md) | User stories, their status, and reference apps for the flow |
 | [docs/14-spesifikasi-sinkron.md](docs/14-spesifikasi-sinkron.md) | Numbered requirements for pulling email from Gmail |
+| [docs/21-spec-gmail-connect.md](docs/21-spec-gmail-connect.md) | Numbered requirements for connecting Gmail with a Google sign-in button, what the owner does once in Google Cloud, and what this does not make safer |
 | [docs/15-spesifikasi-tinjau-ai.md](docs/15-spesifikasi-tinjau-ai.md) | Numbered requirements for the Review screen and the AI reader, and the results of trying it with Ollama |
 | [docs/16-spec-layout.md](docs/16-spec-layout.md) | Numbered requirements for the side menu, the tab bar, and the Overview as the home page |
 | [docs/17-spec-categories.md](docs/17-spec-categories.md) | Numbered requirements for category icons, colours, and the donut chart |

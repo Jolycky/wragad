@@ -17,7 +17,7 @@ One Node process, one SQLite file, one user. The same code can also run on Cloud
 | Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
 | Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail sync (all three only loaded on the Node path) |
 | JavaScript in the browser | None |
-| Tests | 235, with Node's built-in test runner |
+| Tests | 244, with Node's built-in test runner |
 
 ## 2. Goals and non-goals
 
@@ -48,6 +48,7 @@ flowchart LR
         web[web.tsx: pages]
         metrics[metrics.ts: counters]
         sync[sync.ts: pull email]
+        gmail[gmail.ts: Google sign-in]
         ai[ai.ts: AI reader]
     end
     subgraph simpan[Storage]
@@ -59,8 +60,11 @@ flowchart LR
     worker --> app
     worker --> ingest
     node --> sync
+    node --> gmail
     node --> ai
     app --> ai
+    app --> gmail
+    gmail --> store
     ai --> store
     sync --> ingest
     app --> ingest
@@ -90,6 +94,8 @@ The rule that keeps this structure: the core does not read `process.env` and doe
 | `src/mcp.ts` | The MCP server and its five tools. The only file that loads the MCP SDK | Call any AI model |
 | `src/sync.ts` | Runs one sync: picks emails not yet saved, downloads them, hands them to `ingest`, records the result | Know about IMAP |
 | `src/imap.ts` | Read-only IMAP session. The only file that loads `imapflow` | Write anything to the mailbox |
+| `src/gmail.ts` | The Google sign-in for the pull: start and finish the sign-in (OAuth with PKCE), keep the client, address and refresh token in the `settings` table, ask for a fresh access token before each pull, revoke on disconnect. It is handed `fetch` and the IMAP opener, so tests use fakes | Know about HTML or routes, or keep the access token |
+| `src/routes-gmail.ts` | The three Gmail routes: connect, return from Google, disconnect | Touch SQL |
 | `src/ai.ts` | The prompt to the model, checking its answer with the form rules, recording the result as a Needs review transaction | Mark an email failed because the model could not be reached |
 | `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Routes and page for the Review screen, the read button, the Confirm button | Touch SQL |
 | `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Routes and pages for Senders and Settings | Store secrets |
@@ -157,7 +163,7 @@ Seven tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `
 | `kata_tolak` | text | Comma separated |
 | `aktif` | integer 0 or 1 | |
 
-`pengaturan` holds `kunci` and `nilai` pairs: the display name, and a flag that the default providers have been installed once. Secrets never go into this table.
+`pengaturan` holds `kunci` and `nilai` pairs: the display name, a flag that the default providers have been installed once, the dismissed notifications, the result of the last pull, and the Gmail sign-in (`gmail_client_id`, `gmail_client_rahasia`, `gmail_alamat`, `gmail_token_segar`, `gmail_masuk_tertunda`). There is no new migration for it: an empty value means the key is not set. The Gmail client secret and refresh token are the one exception to "secrets never go into this table", because the owner asked for a button instead of a file ([document 21](21-spec-gmail-connect.md)). The webhook secret, the MCP token, and the AI key still never go into it.
 
 When an email arrives, `classify` in `src/providers.ts` gives it the status `baru` if the sender is an active provider and the subject passes, otherwise `diabaikan`. Ignored emails are still saved whole, so a wrong rule does not lose data.
 
@@ -176,7 +182,7 @@ Data rules:
 | `GET /` | Overview, the home page: expense and income totals, breakdown per category, latest transactions. `?month=` picks the month | Host |
 | `GET /inbox` | List of the 50 newest emails, grouped per day, with the last sync notice | Host |
 | `GET /more` | The pages that do not fit in the phone tab bar | Host |
-| `POST /sync` | Pull emails from Gmail now. Node path only, and only exists if the Gmail account is set | Host, form origin |
+| `POST /sync` | Pull emails from Gmail now. Node path only, and only exists while Gmail is connected | Host, form origin |
 | `GET /email/:id` | Detail of one email | Host |
 | `GET /sehat` | The text `hidup`. Used to check that the app is running. This is the one route intentionally left in Indonesian | Host |
 | `GET /metrics` | Counters for Prometheus. Node path only | Host |
@@ -188,7 +194,10 @@ Data rules:
 | `GET /overview?month=` | Redirects (301) to `/` with the same month | Host |
 | `GET /sources`, `GET /sources/new`, `GET /sources/:id` | Provider list, email counts per status, its form | Host |
 | `POST /sources`, `POST /sources/:id`, `POST /sources/defaults` | Add, edit, and reinstall default providers | Host, form origin, 20 KB limit |
-| `GET /settings` | Display name and category list | Host |
+| `GET /settings` | Display name, the Gmail card (Node path only), and category list. `?gmail=` shows the result of the last Gmail step | Host |
+| `POST /gmail/connect` | Save the Google client (ID and secret), then send the browser to Google. Node path only | Host, form origin, 20 KB limit |
+| `GET /gmail/callback` | Where Google sends the owner back. Checks `state`, exchanges the code, saves the address and refresh token, then returns to Settings. Node path only | Host, `state` |
+| `POST /gmail/disconnect` | Revoke the token at Google, then remove the address and token. Node path only | Host, form origin, 20 KB limit |
 | `GET /settings/categories/:id` | Edit one category: name, icon, colour | Host |
 | `GET /accounts`, `/accounts/new`, `/accounts/:id` | Accounts with balances, the add form (`?name=` fills the name), the edit form | Host |
 | `GET /budgets`, `/budgets/new`, `/budgets/:id` | Budgets for one month (`?month=`), the add form, the edit form | Host |
@@ -254,9 +263,8 @@ On Cloudflare there is a second path: the `email` handler in `worker.ts` parses 
 | `DB_PATH` | `./data/wragad.db` | |
 | `WEBHOOK_SECRET` | empty | Empty means the webhook rejects everything |
 | `ALLOWED_HOSTS` | empty | Extra host names, comma separated |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | empty | Account to pull email from. If either is empty, the Gmail sync does not run |
-| `IMAP_HOST`, `IMAP_PORT` | `imap.gmail.com`, 993 | Mail server. Always over TLS |
 | `SYNC_INTERVAL_MINUTES` | 15 | Gap between automatic syncs. 0 means only through the button |
+| `GOOGLE_BASE_URL` | empty | Only for tests: points the three Google addresses (sign-in, token, revoke) at a fake server on this computer. Never set it for real use. Only `127.0.0.1`, `localhost`, and `[::1]` are accepted, and any other value stops the app at startup, so a wrong value cannot send the client secret or the token to another host |
 | `SYNC_SINCE_DAYS` | 30 | How far back to look for email |
 | `MCP_TOKEN` | empty | MCP endpoint token, at least 32 characters |
 | `AI_BASE_URL`, `AI_MODEL` | empty | Chat completions address and model name. If either is empty, the AI reader is off |
@@ -264,6 +272,8 @@ On Cloudflare there is a second path: the `email` handler in `worker.ts` parses 
 | `GRAFANA_ADMIN_PASSWORD` | empty | Only for the monitoring stack |
 
 In Docker, `compose.yaml` sets `NODE_ENV`, `HOST`, `PORT`, and `DB_PATH` itself, so the `.env` values for those four only apply to `npm run dev`.
+
+The Gmail account is not set here. It is connected with the Gmail card on the Settings page ([document 21](21-spec-gmail-connect.md)). `GMAIL_USER` and `GMAIL_APP_PASSWORD` from older versions are not read any more: if either is still set, the log says once that it is ignored. `IMAP_HOST` and `IMAP_PORT` are not read either, because the server is always `imap.gmail.com` on port 993 over TLS.
 
 ## 8. Security
 
@@ -277,7 +287,9 @@ The threat model: an app without login on its owner's computer, holding financia
 | Page placed inside another site's frame | `frame-ancestors 'none'` | `app.ts` |
 | Huge request bodies | 5 MB limit before reading, per-column limits when saving | `app.ts`, `ingest.ts` |
 | Guessing the secret from response time | Comparison through a SHA-256 hash | `app.ts` |
-| Gmail app password leaks | Only read from the environment, never goes into the database, log, or pages. Login failures are saved as their type only | `node.ts`, `sync.ts` |
+| Gmail sign-in data leaks (client secret, refresh token) | Kept in the `settings` table, never shown on a page (the secret field is empty once saved), never put in a URL, never written to the log. Google's error answers reach the log only as an error code, and failures are saved as their type only. The access token is asked for before every pull and not kept | `gmail.ts`, `routes-gmail.ts`, `sync.ts` |
+| The return from Google is forged or replayed (login CSRF) | `state` is random, valid for one use and 10 minutes, and checked before anything else. The code is exchanged on the server with a PKCE verifier that never leaves it. An unknown `state` saves nothing | `gmail.ts` |
+| A form is sent to another site | CSP `form-action` allows the app itself and `https://accounts.google.com`, which is the target of the Connect Gmail redirect. Chrome checks the redirect after a form too, so a host missing from the list would stop the sign-in (seen in a browser, see document 21) | `app.ts` |
 | Puller changes the mailbox | Mailbox is opened read-only and contents are fetched without marking them read | `imap.ts` |
 | Unauthorized MCP client reads or records | Token from `.env`, at least 32 characters, compared through SHA-256. Without a token, the endpoint does not exist | `node.ts` (token length), `app.ts` (comparison) |
 | Email contents give orders to an AI client (prompt injection) | The `get_email` tool description calls email contents data. This is only advice for the client, not a guarantee | `mcp.ts` |
@@ -291,6 +303,8 @@ The threat model: an app without login on its owner's computer, holding financia
 Not defended yet:
 
 - The 403 response from the host check does not carry security headers, because that check runs first.
+- The Gmail refresh token is not encrypted. Whoever can read `data/wragad.db` or the Docker volume can read the mailbox until the token is revoked (Disconnect, or removing Wragad at myaccount.google.com/permissions). Encrypting it would need a key stored somewhere else ([document 21](21-spec-gmail-connect.md)).
+- The Gmail connection is wider than what Wragad does. IMAP only accepts the full-mailbox scope, so Google's consent screen says "read, compose, send, and permanently delete" while Wragad only runs read commands.
 
 ## 9. Monitoring
 
@@ -302,8 +316,8 @@ App logs right now are only startup, migration, and error lines. Email contents 
 
 | Kind | Count | How |
 |---|---|---|
-| White box | 186 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
-| Black box | 49 | Runs `node dist/node.js` on a random port, only over HTTP |
+| White box | 194 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
+| Black box | 50 | Runs `node dist/node.js` on a random port, only over HTTP |
 
 CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.
 
@@ -335,6 +349,8 @@ The image is built in three stages: compile, dependencies without development to
 | Metric counters in memory | Simple | Go back to zero on every restart, do not work on Workers |
 | AI reader through `fetch` with the chat completions shape, without `response_format` and `temperature` | One way for four providers, no dependencies | The model is not forced to answer in JSON, so the answer is searched for and checked by the app. Answers can differ a little each time |
 | AI read results are not counted until confirmed | The model can be wrong and can be tricked by email contents | One extra step for every transaction from email |
+| Gmail sign-in is Google OAuth, and its data lives in the database, not in `.env` | The owner asked for a button instead of a file, and a refresh token only exists after the sign-in, so the app has to save it itself | The token sits unencrypted in the SQLite file. The owner must create a Google Cloud OAuth client once. In "Testing" status Google ends the sign-in after 7 days |
+| The pull stays IMAP, signed in with an OAuth access token | The pull was already written and tested. Gmail's IMAP accepts the token (XOAUTH2) | IMAP only accepts the full-mailbox scope, so the consent screen is wider than what Wragad does |
 
 ## 13. Known limits
 
@@ -343,7 +359,8 @@ The image is built in three stages: compile, dependencies without development to
 - The "1 MB" limit for email bodies is actually counted in characters, not bytes. For Latin text the two are almost the same. For other scripts they can differ by several times.
 - Loki does not delete old logs.
 - The Cloudflare path is not tested by CI.
-- The Gmail sync has only been tried against a fake IMAP server, not against real Gmail.
+- The Gmail sync has only been tried against a fake IMAP server, and the Google sign-in only against a fake Google server. Neither has met the real Google.
+- The tests never let the automatic pull run while Gmail is connected, because the pull would sign in to the real `imap.gmail.com` with a made-up address. The black box test BB-49 sets the interval to 0 for that reason, so what the timer does after a real connection is only read from the code.
 - The pull button makes the page wait until the sync finishes. The limit of 100 new emails per sync is meant to keep it short, but how long it takes has never been measured against Gmail, and the summary list that is read first has no limit.
 - The AI reader has only been tried with Ollama and the `gemma2:2b` model. That model obeyed injected instructions in made-up emails.
 - The read button makes the page wait until reading finishes: at most ten emails, and no new email is taken after 90 seconds. One request is limited to 60 seconds, so at most about two and a half minutes. With a small local model, ten emails take about ten seconds. Model answers over 1 MB are not read.
@@ -354,6 +371,6 @@ The image is built in three stages: compile, dependencies without development to
 
 The order is in `07-rencana-lokal.md`. The nearest items:
 
-1. Try the Gmail sync against real Gmail, after the owner sets the app password.
+1. Try the Gmail sync against real Gmail, after the owner creates a Google OAuth client and connects Gmail on the Settings page (the steps are in the README).
 2. The first parser as a pure function with masked fixtures (planned, phase 2).
 3. Try the AI reader on real bank emails, with a bigger local model and with one cloud provider if the owner picks one.

@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 235 tests, 235 passed. Coverage: 99.35% of lines and 98.74% of functions, and between 97.63% and 97.84% of branches, for the files the tests load. The branch figure is not the same on every run of the same code: two runs of the final code gave those two figures. The white box tests alone, which run in one process, give 99.63% of lines, 97.92% of branches, and 98.96% of functions. The method and the branches left on purpose are in `20-spec-pengujian.md`.
+18 December 2026: 244 tests (194 white box, 50 black box), 244 passed. Coverage: 99.53% of lines and 99.06% of functions, and between 97.90% and 97.96% of branches, for the files the tests load. The branch figure is not the same on every run of the same code: three runs of the final code gave those two figures. The white box tests alone, which run in one process, give 99.67% of lines, 97.83% of branches, and 98.56% of functions. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
 To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
@@ -48,7 +48,8 @@ On 18 December the same was done for Accounts, Budgets, and Notifications: twelv
 ## Not tested yet
 
 - **Cloudflare path**: `src/worker.ts` and `src/store-d1.ts`. Both need the Workers runtime. The email handler, including the branch for emails over 5 MB and emails without a Message-ID, has no automated tests yet.
-- **Automatic pull after startup in `src/node.ts`**: starts only when a Gmail account is set and the interval is above zero. BB-45 sets the account with an interval of 0, so the pull never starts. The other startup branches are walked by BB-45 (73.7% of its branches are covered).
+- **Automatic pull after startup in `src/node.ts`**: it runs when the interval is above zero, and it only does something once Gmail is connected. BB-45 runs it with the default interval and nothing connected, so it returns without a pull. No test lets the app itself start a pull at startup with Gmail connected, because it would sign in to the real `imap.gmail.com` with a made-up address: BB-49 sets the interval to 0 for that reason. WB-277 does run pulls with Gmail connected, but in memory, with a fake mail session. The other startup branches are walked by BB-45 and BB-49 (72.7% of the branches of `node.js` are covered).
+- **Google sign-in** (`src/gmail.ts`): its tests use a fake Google server and a fake mail session. The real consent screen, Google's real answers, and whether Gmail accepts the access token have not been seen. Details in `21-spec-gmail-connect.md`.
 - **Docker**: the image, `compose.yaml`, and `compose.pantau.yaml` are tested by hand, not automatically.
 - **UI**: there are no automated browser tests. The tests only check the HTML and the stylesheet text. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`. A manual pass at 375, 768, and 1280 px was done on 18 December (`20-spec-pengujian.md`, section 2.7). The notification panel was opened, closed, and used from the keyboard in one browser, Chrome 156 in the Claude desktop app (section 3). It has not been tried in Safari or Firefox, with a screen reader, or on a real phone.
 - **MCP endpoint**: tested with raw JSON-RPC and once with a client from the MCP SDK. Not yet tried with a real client such as Claude Desktop. Rejecting tokens shorter than 32 characters is tested in BB-45. The Docker image with the new dependencies has not been built.
@@ -230,7 +231,7 @@ File: `test/wb-sinkron.test.js`. Tests `src/sync.ts` with a fake mailbox, the pu
 | WB-172 | Without an active provider no connection is opened |
 | WB-173 | Emails over 5 MB are not downloaded, only their sender and subject are saved |
 | WB-174 | One pull is capped, newest first, and the rest are pulled next time |
-| WB-175 | Failures are recorded by type, logged, and shown on the page without the original message |
+| WB-175 | Failures are recorded by type, logged, and shown on the page without the original message. Only a refused login adds the link to Settings (SK-31, GC-21) |
 | WB-176 | Two calls at once open only one connection |
 | WB-177 | An email without a Message-ID gets a fingerprint from its content and is still not duplicated |
 | WB-178 | Without a Gmail sync there is no button and no /sync route |
@@ -239,6 +240,21 @@ File: `test/wb-sinkron.test.js`. Tests `src/sync.ts` with a fake mailbox, the pu
 | WB-181 | Failing to close the connection does not replace the pull result |
 | WB-182 | The IMAP session opens the mailbox read-only, in the All Mail folder if it exists |
 | WB-183 | The IMAP session tells apart a rejected login, a failed connection, a rejected search, and a dropped connection |
+
+### White box: connecting Gmail with Google sign-in
+
+File: `test/wb-gmail.test.js`. Tests `src/gmail.ts`, `src/routes-gmail.ts`, and the Gmail card on Settings, with a fake Google (it records every request) and a fake mail session. The requirements are in `21-spec-gmail-connect.md`.
+
+| No. | What is checked |
+|---|---|
+| WB-273 | The Gmail card: absent where the app has no Gmail sign-in (Cloudflare), three states, and the secret is never shown again. The note at the end of Settings calls the Gmail sign-in an exception only when the card is there (GC-02 to GC-05, SP-12) |
+| WB-274 | Connect Gmail sends the browser to Google with a one-time state, a PKCE challenge, and a loopback return address. The three real Google addresses are pinned, and `GOOGLE_BASE_URL` accepts only an address on this computer (GC-10, GC-11, GC-43) |
+| WB-275 | The return from Google is accepted once (also when two identical returns arrive at the same moment), only with the right state, in time (10 minutes exactly, not one millisecond more), and only if the owner said yes. Names such as `constructor` are not message codes (GC-12, GC-13, GC-42) |
+| WB-276 | The code is exchanged on the server, and only the address and refresh token are saved, never shown or logged. Every incomplete answer saves nothing, and a save that stops halfway never pairs an address with another account's token (GC-14 to GC-16, GC-24) |
+| WB-277 | Every pull asks Google for a fresh access token, and tells a refused connection from an unreachable Google, including a good answer whose body cannot be read (GC-20 to GC-24) |
+| WB-278 | A connection that Google refuses is shown on Settings and on the Inbox, with a button and a link to connect again. A new sign-in forgets the old refusal, and a refused or failed one does not (GC-03, GC-18, GC-21) |
+| WB-279 | Disconnect revokes the token at Google, then removes the address and token but keeps the client (GC-30, GC-31) |
+| WB-280 | The three forms are guarded like the others, and the page policy lets a form end at Google and nowhere else (GC-40, GC-41) |
 
 ### White box: training data and notebook
 
@@ -377,7 +393,7 @@ File: `test/bb-server.test.js`
 | BB-25 | Email from a recognized provider is not processed yet, email from other senders is ignored |
 | BB-26 | A provider turned off on the Senders screen makes its emails ignored, and that rule persists |
 | BB-27 | A category added in Settings appears in the transaction form |
-| BB-28 | Without a Gmail account in the environment there is no pull button and no /sync route |
+| BB-28 | Until Gmail is connected there is no pull button and no /sync route |
 | BB-29 | The old Indonesian page addresses get a 404, not a redirect |
 
 ### Black box: derived from the specifications
@@ -401,8 +417,9 @@ File: `test/bb-spesifikasi.test.js`. Written from `12` and `15` to `19` with equ
 | BB-42 | Accounts, budgets, and dismissed notifications survive a restart (AK-01, AG-01, NT-11) |
 | BB-43 | New forms refuse other sites, unknown IDs get a 404, POST-only routes do not answer GET (TR-50, TR-53) |
 | BB-44 | Names typed by the owner are shown as text on every new page (TR-51) |
-| BB-45 | Startup settings decide what exists: AI reader, MCP endpoint, token length, Gmail pull button (TA-01) |
+| BB-45 | Startup settings decide what exists: AI reader, MCP endpoint, token length, and the ignored Gmail environment values, with the automatic pull staying silent (TA-01, GC-01, GC-23) |
 | BB-46 | MCP tools and web screens agree on a transaction recorded over MCP (TR-14, TA-35) |
 | BB-47 | One email moves the Review count, the account balance, the budget, and the bell in turn (TA-35, AK-02, AG-02, NT-01, NT-20) |
 | BB-48 | Light and Dark: the choice is a cookie that every page follows, it survives a restart, and other sites cannot change it (LN-40, LN-41, LN-44) |
+| BB-49 | Connect Gmail end to end against a fake Google: the redirect, a wrong or replayed return, the exchange, the pull button without a restart, a restart, Disconnect, connecting again with the saved secret, a refused exchange, and no secret on any page or in the log (GC-01 to GC-30) |
 | BB-50 | The Notifications panel is on every page with the same list and the count on the bell. Dismiss from the panel returns to the page it was pressed on. A form that failed ends on the Overview, not on a page that does not exist. A destination outside the app is not followed, and another site cannot dismiss (PN-01, PN-03, PN-04, PN-05) |

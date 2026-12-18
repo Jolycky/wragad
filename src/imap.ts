@@ -2,7 +2,8 @@
 import { ImapFlow, type ImapFlowOptions } from 'imapflow'
 import { type Envelope, type MailSession, SyncError } from './sync.js'
 
-export type ImapConfig = { host: string; port: number; user: string; password: string }
+// accessToken dari login Google (src/gmail.ts). imapflow tidak memperbarui token sendiri, jadi penarik meminta yang baru tiap kali.
+export type ImapConfig = { host: string; port: number; user: string; accessToken: string }
 
 // Bagian ImapFlow yang dipakai di sini. Uji memberi tiruan dengan bentuk ini.
 export type ImapClient = Pick<
@@ -22,7 +23,7 @@ export async function openImap(
     host: config.host,
     port: config.port,
     secure: true,
-    auth: { user: config.user, pass: config.password },
+    auth: { user: config.user, accessToken: config.accessToken },
     logger: false,
     // Bawaan pustaka menunggu sampai 90 detik untuk tersambung dan 5 menit saat server diam.
     // Tombol tarik membuat halaman menunggu, jadi batasnya dipendekkan.

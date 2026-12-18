@@ -32,7 +32,7 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
             <EmptyState title="No emails have arrived yet" as="h3">
               <p>
                 In Docker, emails arrive through the Gmail sync or the webhook. On Cloudflare, they arrive through Email
-                Routing. How to set these up is in the README, sections "Pulling email from Gmail", "Sending a test email",
+                Routing. How to set these up is in the README, sections "Connecting Gmail", "Sending a test email",
                 and "On Cloudflare Workers".
               </p>
             </EmptyState>
@@ -171,7 +171,119 @@ export function providerFormPage(props: { id?: number; values: ProviderFormValue
 
 export type SettingsErrors = { nama?: string; kategori?: string }
 
+export type GmailCardErrors = { client_id?: string; client_secret?: string }
+// null: tidak ada kartu (Cloudflare). address null: belum tersambung.
+export type GmailCard = {
+  address: string | null
+  clientId: string
+  hasSecret: boolean
+  needsReconnect: boolean
+  message?: { text: string; failed: boolean }
+  errors: GmailCardErrors
+}
+
+// Kartu Gmail (docs/21, GC-03): tiga keadaan, yaitu belum tersambung, tersambung, dan perlu disambung lagi.
+function GmailSection(props: { card: GmailCard }) {
+  const { card } = props
+  const errorCount = Object.keys(card.errors).length
+  return (
+    <section class="kartu" id="gmail">
+      <header class="kartu-kepala">
+        <h2>Gmail</h2>
+      </header>
+      <div class="isi">
+        {card.message && (
+          <div class={card.message.failed ? 'kabar gagal' : 'kabar'} role="status">
+            <p>{card.message.text}</p>
+          </div>
+        )}
+        {card.address ? (
+          <>
+            <p class="ringkas">
+              Connected as <strong>{card.address}</strong>. Wragad asks Gmail only for emails from your active senders, in
+              read-only mode, and never changes anything in your mailbox.
+            </p>
+            {card.needsReconnect && (
+              <div class="kabar gagal" role="status">
+                <p>
+                  Google no longer accepts this connection. This happens after a Google password change, after you remove
+                  Wragad in your Google account, or after 7 days while the Google project is in Testing. Connect again to
+                  keep pulling emails.
+                </p>
+                <form method="post" action="/gmail/connect">
+                  <input type="hidden" name="client_id" value={card.clientId} />
+                  <button class="tombol" type="submit">
+                    Connect Gmail again
+                  </button>
+                </form>
+              </div>
+            )}
+            <form class="isian" method="post" action="/gmail/disconnect">
+              <p class="aksi">
+                <button class="tombol kedua" type="submit">
+                  Disconnect Gmail
+                </button>
+              </p>
+            </form>
+          </>
+        ) : (
+          <>
+            <p class="ringkas">
+              Pull your bank emails straight from Gmail. Google asks you to sign in once, and Wragad keeps the sign-in so you
+              do not have to sign in again for each pull. You need a Google sign-in client of your own, made once in Google
+              Cloud. The steps are in the README, section "Connecting Gmail".
+            </p>
+            {errorCount > 0 && (
+              <p class="salah" role="alert">
+                Not connected. {errorCount === 1 ? '1 field needs' : `${errorCount} fields need`} fixing.
+              </p>
+            )}
+            <form class="isian" method="post" action="/gmail/connect">
+              {/* Tanpa #gmail di action: peramban membawa fragment itu lewat pengalihan ke Google. Sesudah galat,
+                  kolom pertama yang salah mendapat fokus, dan peramban menggulir ke sana. */}
+              <Field name="client_id" label="Client ID" hint="Ends with apps.googleusercontent.com." error={card.errors.client_id}>
+                {(attrs) => (
+                  <input
+                    type="text"
+                    autocomplete="off"
+                    maxlength={200}
+                    value={card.clientId}
+                    autofocus={Boolean(card.errors.client_id)}
+                    {...attrs}
+                  />
+                )}
+              </Field>
+              <Field
+                name="client_secret"
+                label="Client secret"
+                hint={card.hasSecret ? 'Saved. Leave empty to keep it.' : 'Stored in the database and never shown again.'}
+                error={card.errors.client_secret}
+              >
+                {(attrs) => (
+                  <input
+                    type="password"
+                    autocomplete="off"
+                    maxlength={200}
+                    autofocus={!card.errors.client_id && Boolean(card.errors.client_secret)}
+                    {...attrs}
+                  />
+                )}
+              </Field>
+              <p class="aksi">
+                <button class="tombol" type="submit">
+                  Connect Gmail
+                </button>
+              </p>
+            </form>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export function settingsPage(props: {
+  gmail: GmailCard | null
   owner: string
   categories: Category[]
   newCategory?: string
@@ -254,10 +366,13 @@ export function settingsPage(props: {
         </div>
       </section>
 
+      {props.gmail && <GmailSection card={props.gmail} />}
+
       <h2>What you cannot set here</h2>
       <p class="ringkas">
-        Passwords, secrets, and keys are not stored in the database and cannot be changed from the web pages. They all
-        live in the .env file on your computer. The list is in the README.
+        The webhook secret, the MCP token, and the AI key are not stored in the database and cannot be changed from the
+        web pages. They live in the .env file on your computer. The list is in the README.
+        {props.gmail && ' The Gmail sign-in above is the exception: it is kept in the database, so it survives a restart.'}
       </p>
     </Layout>
   )

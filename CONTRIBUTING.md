@@ -17,7 +17,7 @@ This project works with bank emails. One fixture that slips through without bein
 - Never paste a real email into an issue, pull request, or commit.
 - Fixtures in `test/fixtures/` must be anonymized before they are committed.
 - Real emails for your own experiments go in `test/fixtures/asli/`. That folder is not in git.
-- Do not write secrets (app passwords, API keys) to files that go into git.
+- Do not write secrets (Google client secrets, tokens, API keys) to files that go into git.
 
 What gets replaced when anonymizing a fixture:
 
@@ -75,7 +75,7 @@ The form is `type: summary`, with the same types as the branch prefixes plus `te
 ```
 parser: add SeaBank parser for outgoing transfers
 fix: reject emails with an empty message_id
-docs: explain how to create an app password
+docs: explain how to create a Google OAuth client
 ```
 
 If the reason is not clear from the summary, write it in the commit body after one blank line.

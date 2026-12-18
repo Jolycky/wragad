@@ -1,10 +1,12 @@
 # Plan: the local version, platform features, and the tech stack
 
+Note, 18 December 2026, third: the Gmail app password was replaced by a Connect Gmail button on the Settings page, which signs in with Google ([document 21](21-spec-gmail-connect.md)). Step 6 below, and the app password wording in sections 3, 5 and 8, describe the plan before that change. The pull itself is still IMAP.
+
 Note, 18 December 2026, second: the AI reader and the Review screen were built before the rule parsers, by the owner's decision. Details are in [document 15](15-spesifikasi-tinjau-ai.md).
 
 Note, 18 December 2026: step 7 (the IMAP sync) has been written and tried with a fake server, and its requirements are in [document 14](14-spesifikasi-sinkron.md). Step 6 (app password) is still the owner's part. The owner also decided that Gmail is read through two paths: OAuth with read-only permission, and IMAP with an app password. This document was written when only IMAP was planned and has not been rewritten. The decision and its reasons are in [document 13](13-cerita-pengguna.md).
 
-Status: approved 6 December 2026. Phase 1 steps 2 to 5 are done and tested. Step 7 (the IMAP sync) has been written, not yet tried with Gmail. Next is step 6 (app password, the owner's part), then trying step 7 with that account.
+Status: approved 6 December 2026. Phase 1 steps 2 to 5 are done and tested. Step 7 (the IMAP sync) has been written, not yet tried with Gmail. Next is step 6 (connecting Gmail, the owner's part), then trying step 7 with that account.
 
 This document replaces steps 8 to 13 in `06-rencana-fase-1.md` and the phase list in `01-rancangan.md` section 6.
 
@@ -43,12 +45,14 @@ Settings are split by who changes them and how dangerous it is if they leak.
 | | Environment (`.env`) | Source settings (database) |
 |---|---|---|
 | Content | Secrets and things about how the app is run | Rules for recognizing email |
-| Examples | Gmail app password, webhook secret, port, database location, pull interval, AI provider address and key, MCP token | Provider name, sender domain, accepted and rejected subject keywords, active or not |
+| Examples | Webhook secret, port, database location, pull interval, AI provider address and key, MCP token | Provider name, sender domain, accepted and rejected subject keywords, active or not |
 | Changed through | The file, then restart | The "Senders" page, takes effect right away |
 | Shown on the web page | Never | Yes |
 | Included in database backups | No | Yes |
 
 Secrets are never stored in the database and can never be changed from the web page. If the web page ever leaks, all that is visible is the rules, not the keys.
+
+One exception, since 18 December 2026: the Gmail client secret and refresh token are kept in the database, and the client secret is typed into the Settings page. The owner asked for a button instead of a file, and the refresh token only exists after the sign-in, so the app has to save it itself. Neither is ever shown again on a page ([document 21](21-spec-gmail-connect.md)).
 
 ### Defaults
 
@@ -87,7 +91,7 @@ Changing domains and keywords from the web page decides which emails are accepte
 | SQLite | One file. Backup means copying that file. D1 is SQLite too, so the same SQL runs in both places | PostgreSQL: needs a second container and maintenance for one person's data |
 | Hand-written SQL | There are few queries and they can be read as they are | ORM: an extra layer to learn and maintain |
 | `postal-mime` | Already used and tested. Runs on Node and Workers | |
-| `imapflow` (new) | IMAP client for pulling email. Checked again while working | Gmail API: needs a Google Cloud project and OAuth per user |
+| `imapflow` (new) | IMAP client for pulling email. Checked again while working | Gmail API: it would give a narrower, read-only consent screen, but the pull would be rewritten and the Gmail API enabled in the owner's Google project. Not chosen for now (out of scope in document 21) |
 | `@hono/node-server` (new) | The official Hono connector for Node | |
 | Docker Compose | One command, same result on anyone's computer | Separate install scripts per operating system |
 | `tsc` for compiling | Already installed | Bundler: nothing needs bundling yet |
@@ -116,7 +120,7 @@ What we deliberately do not build: a plugin system, a dependency injection conta
 | 3 | Storage interface with two implementations (SQLite and D1), and a migration runner for SQLite | Claude |
 | 4 | Split the entry point: one file for Node, one for Workers. Both use the Hono routes | Claude |
 | 5 | `Dockerfile`, `compose.yaml`, `.env.example`. Tried with `docker compose up` | Claude |
-| 6 | Create a Gmail app password and fill in `.env` | You |
+| 6 | Create a Google OAuth client and press Connect Gmail on the Settings page (planned as an app password in `.env` until 18 December 2026) | You |
 | 7 | IMAP sync in read-only mode. Pull SeaBank emails, see them show up on the page | Claude, you run it |
 | 8 | README: how to install, for someone who has just arrived | Claude |
 | 9 | Fill in the journal | You and Claude |
@@ -132,7 +136,7 @@ What we deliberately do not build: a plugin system, a dependency injection conta
 
 ## 8. Risks you need to know about
 
-- **The app password opens the whole mailbox**, not just bank emails, and is stored as text in `.env`. The safeguards: that file does not go into git, the app only reads, and the app password can be revoked from the Google account at any time.
+- **The Gmail connection opens the whole mailbox**, not just bank emails, because IMAP only accepts the full-mailbox scope. The refresh token is stored as text in the SQLite file. The safeguards: the database file does not go into git, the page only answers on this computer, the app only reads, and Disconnect (or removing Wragad at myaccount.google.com/permissions) revokes the token. Until then, whoever can read the database file can read the mailbox ([document 21](21-spec-gmail-connect.md)).
 - **Two ways of running means two places that can break.** Cloudflare is not tested by CI. If maintaining it ever feels heavy, it is the first thing to be dropped.
 - **Paid AI sends bank email content to a third party.** That is why it is off by default, and local models are supported.
 

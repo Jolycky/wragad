@@ -2,7 +2,7 @@
 import { serve } from '@hono/node-server'
 import { createAiReader, readPending } from './ai.js'
 import { createApp } from './app.js'
-import { openImap } from './imap.js'
+import { createGmail, googleUrls } from './gmail.js'
 import { handleMcp } from './mcp.js'
 import { createMetrics } from './metrics.js'
 import { sqliteStore } from './store-sqlite.js'
@@ -21,17 +21,13 @@ const webhookSecret = process.env.WEBHOOK_SECRET || undefined
 const MIN_MCP_TOKEN = 32
 const mcpTokenGiven = process.env.MCP_TOKEN ?? ''
 const mcpToken = mcpTokenGiven.length >= MIN_MCP_TOKEN ? mcpTokenGiven : undefined
-// Penarik Gmail. Hanya jalan kalau alamat dan app password diisi. Google menampilkan app password
-// dengan spasi di tiap empat huruf, jadi spasinya dibuang.
-const gmailUser = (process.env.GMAIL_USER ?? '').trim()
-const gmailPassword = (process.env.GMAIL_APP_PASSWORD ?? '').replace(/\s/g, '')
-const imapHost = process.env.IMAP_HOST || 'imap.gmail.com'
+// Gmail disambungkan lewat tombol di halaman Settings, bukan lewat environment. Nilai lama di .env diabaikan.
+const oldGmailSettings = Boolean(process.env.GMAIL_USER || process.env.GMAIL_APP_PASSWORD)
 // Angka dari environment. Yang kosong, bukan angka, atau di bawah batas diganti bawaannya.
 function numberFrom(value: string | undefined, fallback: number, min: number): number {
   const n = Number(value)
   return value !== undefined && value.trim() !== '' && Number.isFinite(n) && n >= min ? n : fallback
 }
-const imapPort = numberFrom(process.env.IMAP_PORT, 993, 1)
 // Seberapa jauh ke belakang email dicari, dan jeda penarikan otomatis. Jeda 0 berarti hanya lewat tombol.
 const syncSinceDays = numberFrom(process.env.SYNC_SINCE_DAYS, 30, 1)
 // Paling lama sehari. Pewaktu Node hanya menampung sekitar 24 hari dalam milidetik, dan di atas itu
@@ -52,14 +48,8 @@ const allowedHosts = [
 
 const store = sqliteStore(dbPath, './migrations')
 const metrics = createMetrics()
-const sync =
-  gmailUser && gmailPassword
-    ? createSync(
-        store,
-        () => openImap({ host: imapHost, port: imapPort, user: gmailUser, password: gmailPassword }),
-        { sinceDays: syncSinceDays },
-      )
-    : undefined
+const gmail = createGmail(store, { urls: googleUrls(process.env.GOOGLE_BASE_URL?.trim() || undefined) })
+const sync = createSync(store, gmail.open, { sinceDays: syncSinceDays })
 const ai = aiBaseUrl && aiModel ? createAiReader({ baseUrl: aiBaseUrl, apiKey: aiApiKey, model: aiModel }) : undefined
 const app = createApp(() => ({
   store,
@@ -70,6 +60,7 @@ const app = createApp(() => ({
   mcpToken,
   mcp: (request) => handleMcp(store, request),
   sync,
+  gmail,
   ai,
 }))
 
@@ -78,9 +69,13 @@ const server = serve({ fetch: app.fetch, port, hostname }, () => {
   if (!webhookSecret) console.log('WEBHOOK_SECRET is empty: the webhook rejects every request')
   if (!mcpTokenGiven) console.log('MCP_TOKEN is empty: the MCP endpoint is closed')
   else if (!mcpToken) console.log(`MCP_TOKEN is shorter than ${MIN_MCP_TOKEN} characters: the MCP endpoint is closed`)
-  if (!sync) console.log('GMAIL_USER or GMAIL_APP_PASSWORD is empty: emails are not pulled from Gmail')
-  else if (syncIntervalMinutes > 0) console.log(`Pulling emails from ${imapHost} every ${syncIntervalMinutes} minutes`)
-  else console.log('SYNC_INTERVAL_MINUTES is 0: emails are pulled only with the button on the Inbox page')
+  if (oldGmailSettings) console.log('GMAIL_USER and GMAIL_APP_PASSWORD are no longer used. Connect Gmail on the Settings page instead.')
+  // Alamatnya tidak ditulis ke log: log bisa ikut terkirim saat orang meminta bantuan.
+  void gmail.status().then(({ address }) => {
+    if (!address) console.log('Gmail is not connected: connect it on the Settings page')
+    else if (syncIntervalMinutes > 0) console.log(`Gmail is connected, pulling emails every ${syncIntervalMinutes} minutes`)
+    else console.log('SYNC_INTERVAL_MINUTES is 0: emails are pulled only with the button on the Inbox page')
+  })
   // Alamatnya ditampilkan supaya jelas ke mana isi email dikirim. Kuncinya tidak pernah ditampilkan.
   if (ai) console.log(`AI reader on: model ${aiModel} at ${aiBaseUrl}`)
   else console.log('AI_BASE_URL or AI_MODEL is empty: the AI reader is off')
@@ -88,14 +83,20 @@ const server = serve({ fetch: app.fetch, port, hostname }, () => {
 
 // Penarikan otomatis: sekali saat mulai, lalu tiap jeda. Kegagalannya dicatat penarik dan tampil di halaman.
 // unref supaya pewaktu ini tidak menahan aplikasi saat dimatikan.
-if (sync && syncIntervalMinutes > 0) {
+if (syncIntervalMinutes > 0) {
   // Penarik dan pembaca menangkap kegagalan menghubungi server sendiri. Yang sampai ke sini hanya kegagalan
   // menyimpan hasilnya, dan itu tidak boleh menjatuhkan aplikasi.
   // Sesudah menarik, email baru langsung dibaca AI kalau AI dinyalakan. Hasilnya menunggu di layar Tinjau.
-  const pull = () =>
-    sync()
-      .then(() => (ai ? readPending(store, ai) : undefined))
-      .catch((err) => console.error('Automatic pull or read failed:', err))
+  // Gmail bisa disambungkan atau diputus kapan saja, jadi tiap putaran memeriksa dulu (GC-23).
+  const pull = async () => {
+    try {
+      if (!(await gmail.status()).address) return
+      await sync()
+      if (ai) await readPending(store, ai)
+    } catch (err) {
+      console.error('Automatic pull or read failed:', err)
+    }
+  }
   void pull()
   setInterval(pull, syncIntervalMinutes * 60_000).unref()
 }

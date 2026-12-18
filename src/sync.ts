@@ -67,6 +67,10 @@ export async function readLastSync(store: Store): Promise<SyncResult | null> {
   }
 }
 
+// Hasil penarikan milik sambungan yang lama tidak berlaku untuk yang baru, misalnya penolakan login sebelum
+// Gmail disambungkan lagi. Kosong sama dengan belum pernah menarik.
+export const forgetLastSync = (store: Store) => store.setSetting(LAST_SYNC_KEY, '')
+
 const FAILURES: readonly string[] = ['login', 'koneksi', 'tanpa-penyedia', 'lain']
 const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0
 

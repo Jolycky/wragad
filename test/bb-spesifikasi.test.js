@@ -5,6 +5,7 @@
 // Semua nama, jumlah, dan email adalah data uji berlabel [UJI].
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import http from 'node:http'
 import { createServer } from 'node:net'
@@ -16,6 +17,10 @@ const SECRET = 'rahasia-uji-bukan-rahasia-sungguhan'
 const AI_KEY = 'kunci-ai-uji-bukan-kunci-sungguhan'
 const MCP_TOKEN = 'token-mcp-uji-bukan-token-sungguhan'.padEnd(40, 'x')
 const GMAIL_PASSWORD = 'sandi-aplikasi-uji-bukan-sungguhan'
+const GOOGLE_CLIENT = 'uji-klien.apps.googleusercontent.com'
+const GOOGLE_SECRET = 'rahasia-klien-uji-bukan-sungguhan'
+const GOOGLE_REFRESH = 'token-segar-uji-bukan-sungguhan'
+const GOOGLE_CODE = 'kode-uji-bukan-sungguhan'
 
 async function freePort() {
   const srv = createServer().listen(0, '127.0.0.1')
@@ -602,12 +607,13 @@ test('BB-44 names typed by the owner are shown as text on every new page (TR-51)
   assert.match(await app.get('/accounts'), /<dialog id="notices".*&lt;img src=x onerror=1&gt;\[UJI\] has used 75%.*<\/dialog>/s)
 })
 
-test('BB-45 startup settings decide what exists: AI reader, MCP endpoint, and the Gmail pull button (TA-01)', async (t) => {
+test('BB-45 startup settings decide what exists: AI reader, MCP endpoint, and the ignored Gmail environment values (TA-01, GC-01)', async (t) => {
   // Tanpa pengaturan: semuanya tertutup, dan log mengatakannya.
   const bare = await boot(t)
   assert.match(bare.log, /AI_BASE_URL or AI_MODEL is empty: the AI reader is off/)
   assert.match(bare.log, /MCP_TOKEN is empty: the MCP endpoint is closed/)
-  assert.match(bare.log, /GMAIL_USER or GMAIL_APP_PASSWORD is empty/)
+  assert.match(bare.log, /Gmail is not connected: connect it on the Settings page/)
+  assert.doesNotMatch(bare.log, /no longer used/)
   assert.equal((await bare.post('/review/read')).status, 404)
   assert.doesNotMatch(await bare.get('/review'), /action="\/review\/read"/)
   const rpc = (app, token) =>
@@ -636,10 +642,14 @@ test('BB-45 startup settings decide what exists: AI reader, MCP endpoint, and th
   assert.equal((await rpc(open, MCP_TOKEN)).status, 200)
   assert.ok(!open.log.includes(MCP_TOKEN))
 
-  // Gmail diisi, tetapi jeda 0: hanya tombol di Inbox. Tidak ada sambungan keluar dan sandinya tidak tercatat.
-  const gmail = await boot(t, { GMAIL_USER: 'uji@contoh.test', GMAIL_APP_PASSWORD: GMAIL_PASSWORD, SYNC_INTERVAL_MINUTES: '0' })
-  assert.match(gmail.log, /SYNC_INTERVAL_MINUTES is 0: emails are pulled only with the button/)
-  assert.match(await gmail.get('/inbox'), /action="\/sync"/)
+  // Alamat dan sandi Gmail di environment tidak dipakai lagi (GC-01): log menyebutnya sekali, tombol tarik tetap tidak ada,
+  // tidak ada sambungan keluar, dan sandinya tidak tercatat. Jeda bawaan dibiarkan: penarikan otomatis jalan saat mulai,
+  // dan harus diam karena belum ada Gmail yang tersambung (GC-23). Kalau nilai lama masih dibaca, ia akan mencoba masuk.
+  const gmail = await boot(t, { GMAIL_USER: 'uji@contoh.test', GMAIL_APP_PASSWORD: GMAIL_PASSWORD })
+  assert.match(gmail.log, /GMAIL_USER and GMAIL_APP_PASSWORD are no longer used\. Connect Gmail on the Settings page/)
+  assert.match(gmail.log, /Gmail is not connected/)
+  assert.doesNotMatch(await gmail.get('/inbox'), /action="\/sync"/)
+  assert.equal((await gmail.post('/sync')).status, 404)
   await new Promise((r) => setTimeout(r, 500))
   assert.doesNotMatch(gmail.log, /pull failed|Automatic pull/)
   assert.ok(!gmail.log.includes(GMAIL_PASSWORD))
@@ -749,6 +759,144 @@ test('BB-48 Light and Dark: the choice is a cookie that every page follows, and 
   assert.equal(foreign.status, 403)
   assert.equal(foreign.headers.get('set-cookie'), null)
   assert.equal((await app.post('/theme', { mode: 'dark' }, null)).status, 403, 'a form without Origin is refused')
+})
+
+// ---------------------------------------------------------------- Sambungan Gmail lewat login Google (docs/21)
+
+// Google tiruan di mesin ini. Menjawab /token dan /revoke dan mencatat isi permintaannya. Halaman /auth tidak
+// perlu: yang diperiksa adalah alamat yang dituju pengalihan, bukan halaman Google.
+async function fakeGoogle(t) {
+  const google = { requests: [], tokenStatus: 200 }
+  const idToken = (email) => `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ email })).toString('base64url')}.x`
+  const server = http.createServer((req, res) => {
+    let body = ''
+    req.on('data', (d) => (body += d))
+    req.on('end', () => {
+      const form = Object.fromEntries(new URLSearchParams(body))
+      google.requests.push({ path: req.url, form })
+      res.setHeader('content-type', 'application/json')
+      res.statusCode = req.url === '/token' ? google.tokenStatus : 200
+      res.end(
+        req.url === '/token'
+          ? JSON.stringify(google.tokenStatus === 200 ? { access_token: 'akses-uji', refresh_token: GOOGLE_REFRESH, id_token: idToken('uji@contoh.test') } : { error: 'invalid_grant' })
+          : '{}',
+      )
+    })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  google.baseUrl = `http://127.0.0.1:${server.address().port}`
+  t.after(() => server.close())
+  return google
+}
+
+test('BB-49 Connect Gmail end to end: sign-in, return, pull button, restart, disconnect, and no secret anywhere (GC-01 to GC-30)', async (t) => {
+  const google = await fakeGoogle(t)
+  // Jeda 0: tanpa penarikan otomatis. Saat mulai, penarik akan masuk ke imap.gmail.com yang sungguhan dengan alamat
+  // karangan ini begitu Gmail tersambung, dan tes tidak boleh menjangkau layanan luar. Penarikan itu sendiri
+  // diuji dengan sesi surat tiruan di WB-277.
+  const app = await boot(t, { GOOGLE_BASE_URL: google.baseUrl, SYNC_INTERVAL_MINUTES: '0' })
+  const everyPage = ['/', '/inbox', '/settings', '/sources', '/review', '/more', '/accounts', '/budgets', '/notifications']
+  const leaks = async () => {
+    for (const path of everyPage) {
+      const html = await app.get(path)
+      for (const secret of [GOOGLE_SECRET, GOOGLE_REFRESH, GOOGLE_CODE]) assert.ok(!html.includes(secret), `${path} leaks a secret`)
+    }
+    for (const secret of [GOOGLE_SECRET, GOOGLE_REFRESH, GOOGLE_CODE]) assert.ok(!app.log.includes(secret), 'the log leaks a secret')
+  }
+  const connect = async (fields = { client_id: GOOGLE_CLIENT, client_secret: GOOGLE_SECRET }) => {
+    const res = await app.post('/gmail/connect', fields)
+    assert.equal(res.status, 303)
+    return new URL(res.headers.get('location'))
+  }
+
+  // Sebelum tersambung: kartunya ada, tombol tarik dan /sync tidak ada.
+  assert.match(await app.get('/settings'), /name="client_secret"/)
+  assert.doesNotMatch(await app.get('/inbox'), /action="\/sync"/)
+  assert.equal((await app.post('/sync')).status, 404)
+
+  // Tombol: pengalihan ke Google dengan state, PKCE, dan alamat kembali di alamat aplikasi ini.
+  const auth = await connect()
+  assert.equal(`${auth.origin}${auth.pathname}`, `${google.baseUrl}/auth`)
+  const q = Object.fromEntries(auth.searchParams)
+  assert.equal(q.redirect_uri, `${app.origin}/gmail/callback`)
+  assert.equal(q.client_id, GOOGLE_CLIENT)
+  assert.equal(q.code_challenge_method, 'S256')
+  assert.equal(q.scope, 'https://mail.google.com/ openid email')
+  assert.ok(!auth.search.includes(GOOGLE_SECRET))
+  assert.deepEqual(google.requests, [], 'nothing is sent to Google until the owner returns')
+
+  // Kembali dengan state yang salah, tanpa state, atau penolakan: tidak tersambung.
+  for (const query of [`code=${GOOGLE_CODE}&state=salah`, `code=${GOOGLE_CODE}`, `error=access_denied&state=salah`]) {
+    const res = await app.fetch(`/gmail/callback?${query}`)
+    assert.equal(res.headers.get('location'), '/settings?gmail=mismatch#gmail', query)
+  }
+  assert.doesNotMatch(await app.get('/inbox'), /action="\/sync"/)
+  assert.deepEqual(google.requests, [])
+
+  // Kembali dengan benar: kode ditukar di server, dengan rahasia klien dan verifier yang cocok dengan tantangan.
+  const back = await app.fetch(`/gmail/callback?code=${GOOGLE_CODE}&state=${q.state}`)
+  assert.equal(back.headers.get('location'), '/settings?gmail=connected#gmail')
+  const [exchange] = google.requests
+  assert.equal(exchange.path, '/token')
+  assert.equal(exchange.form.client_secret, GOOGLE_SECRET)
+  assert.equal(exchange.form.code, GOOGLE_CODE)
+  assert.equal(createHash('sha256').update(exchange.form.code_verifier).digest('base64url'), q.code_challenge)
+  assert.equal(exchange.form.redirect_uri, q.redirect_uri)
+
+  // Langsung berlaku tanpa memulai ulang (GC-17). Alamat tampil, rahasia dan token tidak.
+  assert.match(await app.get('/inbox'), /action="\/sync"/)
+  const settings = await app.get('/settings?gmail=connected')
+  assert.match(settings, /Connected as <strong>uji@contoh\.test<\/strong>/)
+  assert.match(settings, /Gmail is connected\./)
+  assert.doesNotMatch(settings, /name="client_secret"/)
+  await leaks()
+
+  // Alamat yang sama tidak bisa dipakai dua kali (GC-12).
+  const replay = await app.fetch(`/gmail/callback?code=${GOOGLE_CODE}&state=${q.state}`)
+  assert.equal(replay.headers.get('location'), '/settings?gmail=mismatch#gmail')
+  assert.equal(google.requests.length, 1)
+  assert.match(await app.get('/inbox'), /action="\/sync"/, 'a replay does not disconnect')
+
+  // Tersimpan di database, jadi bertahan setelah aplikasi dimulai ulang.
+  await app.restart()
+  assert.match(await app.get('/settings'), /Connected as <strong>uji@contoh\.test<\/strong>/)
+  assert.match(app.log, /SYNC_INTERVAL_MINUTES is 0: emails are pulled only with the button/)
+  assert.ok(!app.log.includes('uji@contoh.test'), 'the address is not written to the log')
+  await leaks()
+
+  // Memutus: Google diminta mencabut token, kartu kembali ke formulir dengan rahasia yang masih tersimpan.
+  const off = await app.post('/gmail/disconnect')
+  assert.equal(off.headers.get('location'), '/settings?gmail=disconnected#gmail')
+  assert.deepEqual(google.requests.at(-1), { path: '/revoke', form: { token: GOOGLE_REFRESH } })
+  const after = await app.get('/settings')
+  assert.match(after, /name="client_secret"/)
+  assert.match(after, /Saved\. Leave empty to keep it\./)
+  assert.doesNotMatch(await app.get('/inbox'), /action="\/sync"/)
+  assert.equal((await app.post('/sync')).status, 404)
+  await app.restart()
+  assert.match(app.log, /Gmail is not connected: connect it on the Settings page/)
+
+  // Menyambung lagi dengan kolom rahasia kosong memakai yang tersimpan (GC-04).
+  const again = await connect({ client_id: GOOGLE_CLIENT, client_secret: '' })
+  await app.fetch(`/gmail/callback?code=${GOOGLE_CODE}&state=${again.searchParams.get('state')}`)
+  assert.equal(google.requests.at(-1).form.client_secret, GOOGLE_SECRET)
+  assert.match(await app.get('/inbox'), /action="\/sync"/)
+
+  // Google menolak penukaran: tidak tersambung, dan pesannya jelas.
+  await app.post('/gmail/disconnect')
+  google.tokenStatus = 400
+  const refused = await connect()
+  const res = await app.fetch(`/gmail/callback?code=${GOOGLE_CODE}&state=${refused.searchParams.get('state')}`)
+  assert.equal(res.headers.get('location'), '/settings?gmail=failed#gmail')
+  assert.match(await app.get('/settings?gmail=failed'), /Google answered, but without what Wragad needs/)
+  assert.doesNotMatch(await app.get('/inbox'), /action="\/sync"/)
+  assert.match(app.log, /Gmail sign-in failed: Google answered invalid_grant/)
+  await leaks()
+
+  // Tiga formulir hanya diterima dari halaman aplikasi ini.
+  assert.equal((await app.post('/gmail/connect', { client_id: 'x', client_secret: 'y' }, 'http://jahat.example')).status, 403)
+  assert.equal((await app.post('/gmail/disconnect', {}, null)).status, 403)
 })
 
 // Panel notifikasi dari luar (docs/22): daftar, angka di lonceng, dan Dismiss yang kembali ke halaman asal.

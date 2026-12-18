@@ -322,7 +322,7 @@ test('BB-27 a category added in Settings appears in the transaction form', async
   assert.equal((await postForm('/settings/categories', { nama: 'x' }, 'http://jahat.example')).status, 403)
 })
 
-test('BB-28 without a Gmail account in the environment there is no pull button and no /sync route', async () => {
+test('BB-28 until Gmail is connected there is no pull button and no /sync route', async () => {
   assert.doesNotMatch(await (await get('/inbox')).text(), /action="\/sync"/)
   assert.equal((await postForm('/sync', {})).status, 404)
 })
