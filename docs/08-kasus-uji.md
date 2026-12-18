@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 170 tests, 170 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
+18 December 2026: 175 tests, 175 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
 
 To make sure the tests really guard the code, the code was broken on purpose ten times, one at a time. All of them were caught:
 
@@ -261,6 +261,18 @@ File: `test/wb-tinjau.test.js`. Tests `src/ai.ts` with a fake model, the Review 
 | WB-205 | Review actions: Confirm, Edit, and Not a transaction with Undo, all returning to Review (TA-32, TA-33) |
 | WB-206 | A transaction that needs review is not counted until confirmed (TA-35) |
 | WB-207 | Recording by hand and reading with AI from the email page (TA-40..TA-43) |
+
+### White box: Accounts
+
+File: `test/wb-akun.test.js`. Tests the balance rule, the Accounts screen, the add and edit forms, and the suggestions on the transaction form. The requirements are in `18-spec-accounts.md`.
+
+| No. | Case |
+|---|---|
+| WB-220 | Opening balance: empty is zero, a minus sign is allowed, commas and words are rejected |
+| WB-221 | Balance: opening balance plus checked income minus checked expenses, matched without case (AK-02) |
+| WB-222 | Accounts screen: empty state, then total, list, negative balance in text, and names not set up (AK-10, AK-11, AK-13) |
+| WB-223 | Adding and editing an account: saved, wrong input rejected, a rename moves its transactions (AK-03, AK-12) |
+| WB-224 | The transaction form suggests the set-up account names (AK-14) |
 
 ### Black box: real server over HTTP
 

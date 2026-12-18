@@ -279,6 +279,7 @@ test('WB-80 frame: Wragad name, side menu and tab bar, skip link, landmarks, dra
   assert.deepEqual(menuLinks(html, 'menu'), [
     ['/', 'Overview', false],
     ['/transactions', 'Transactions', false],
+    ['/accounts', 'Accounts', false],
     ['/review', 'Review', false],
     ['/inbox', 'Inbox', true],
     ['/sources', 'Sources', false],
@@ -306,7 +307,7 @@ test('WB-87 More lists the pages that do not fit in the tab bar, and More stays 
   const more = await (await get('/more')).text()
   assert.match(more, /<h1>More<\/h1>/)
   const rows = [...more.matchAll(/<a href="([^"]+)"><span><span class="subjek">([^<]+)<\/span><span class="pengirim">[^<]+<\/span>/g)]
-  assert.deepEqual(rows.map((m) => [m[1], m[2]]), [['/inbox', 'Inbox'], ['/sources', 'Sources'], ['/settings', 'Settings']])
+  assert.deepEqual(rows.map((m) => [m[1], m[2]]), [['/accounts', 'Accounts'], ['/inbox', 'Inbox'], ['/sources', 'Sources'], ['/settings', 'Settings']])
   for (const path of ['/more', '/inbox', '/sources', '/sources/new', '/settings']) {
     const tab = menuLinks(await (await get(path)).text(), 'tab')
     assert.deepEqual(tab.filter((t) => t[2]).map((t) => t[0]), ['/more'], path)

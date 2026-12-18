@@ -34,7 +34,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 |---|---|
 | LN-10 | A menu on the left, 15rem wide, the full height of the window, on `--bg` with a `--garis` edge. The page content sits on the canvas to its right |
 | LN-11 | Top of the menu: the name Wragad as text, then an outlined button "Add transaction". Outlined, not ink, because each page keeps one ink button for its own main action |
-| LN-12 | Main group, in this order: Overview, Transactions, Review. Secondary group pinned to the bottom of the menu: Inbox, Sources, Settings |
+| LN-12 | Main group, in this order: Overview, Transactions, Review (Accounts joined after Transactions on 18 December 2026, docs/18). Secondary group pinned to the bottom of the menu: Inbox, Sources, Settings |
 | LN-13 | The open page is marked with `aria-current="page"`, weight 600, and a `--surface` background. Not by colour alone |
 | LN-14 | Review shows a count when transactions wait for review or emails could not be read. The count uses the accent, because it needs the owner's action, and has visually hidden text ("3 waiting") |
 

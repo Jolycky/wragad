@@ -1,7 +1,7 @@
 import type { Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { Deps } from './app.js'
-import type { StoredEmail } from './store.js'
+import type { Store, StoredEmail } from './store.js'
 import { readTransactionForm } from './transaksi-form.js'
 import { isMonth, monthRange, wibParts } from './waktu.js'
 import { messagePage, morePage, render } from './web.js'
@@ -17,6 +17,9 @@ import {
 // Formulir transaksi kecil. Badan di atas ukuran ini pasti bukan dari formulir itu.
 export const MAX_FORM_BYTES = 20_000
 const RECENT_ON_DASHBOARD = 5
+
+// Nama akun yang sudah diatur, untuk saran di isian "Paid with" (AK-14).
+const accountNames = async (store: Store) => (await store.listAccounts()).map((a) => a.name)
 
 // Rute untuk layar Transaksi dan Bulan ini. Dipanggil sekali dari createApp.
 export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps: (env: E) => Deps) {
@@ -73,6 +76,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
         values: emptyFormValues(fromEmail ? fromEmail.receivedAt : new Date().toISOString()),
         errors: {},
         categories: await deps(c.env).store.listCategories(),
+        accounts: await accountNames(deps(c.env).store),
         fromEmail: fromEmail ? { id: fromEmail.id, subject: fromEmail.subject } : undefined,
       }),
     )
@@ -81,12 +85,13 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
   app.post('/transactions', async (c) => {
     const { store } = deps(c.env)
     const categories = await store.listCategories()
+    const accounts = await accountNames(store)
     const body = await c.req.parseBody()
     const email = body.email === undefined ? null : await emailFor(c, body.email)
     const fromEmail = email ? { id: email.id, subject: email.subject } : undefined
     const form = readTransactionForm(body, categories)
     if (!form.fields) {
-      return render(c, deps(c.env).store, transactionFormPage({ values: form.values, errors: form.errors, categories, fromEmail }), 400)
+      return render(c, deps(c.env).store, transactionFormPage({ values: form.values, errors: form.errors, categories, accounts, fromEmail }), 400)
     }
     const id = await store.addTransaction(
       { ...form.fields, source: 'manual', emailId: email?.id ?? null, dedupKey: email ? `email:${email.id}` : null },
@@ -98,6 +103,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
           values: form.values,
           errors: {},
           categories,
+          accounts,
           fromEmail,
           problem: 'Not saved. This email already has a transaction, so it cannot be recorded twice.',
         }),
@@ -119,6 +125,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
         values: formValuesOf(transaction),
         errors: {},
         categories: await store.listCategories(),
+        accounts: await accountNames(store),
         fromReview: c.req.query('from') === 'review',
       }),
     )
@@ -129,11 +136,12 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     const id = idOf(c)
     if (!id || !(await store.getTransaction(id))) return notFound(c)
     const categories = await store.listCategories()
+    const accounts = await accountNames(store)
     const body = await c.req.parseBody()
     const fromReview = body.from === 'review'
     const form = readTransactionForm(body, categories)
     if (!form.fields) {
-      return render(c, deps(c.env).store, transactionFormPage({ id, values: form.values, errors: form.errors, categories, fromReview }), 400)
+      return render(c, deps(c.env).store, transactionFormPage({ id, values: form.values, errors: form.errors, categories, accounts, fromReview }), 400)
     }
     await store.updateTransaction(id, form.fields)
     return c.redirect(fromReview ? '/review?confirmed' : listUrl(form.fields.occurredAt, 'saved'), 303)

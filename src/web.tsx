@@ -307,12 +307,21 @@ function StatusBadge(props: { status: string }) {
 const MAIN_MENU = [
   { key: 'overview', href: '/', label: 'Overview', icon: 'overview' },
   { key: 'transactions', href: '/transactions', label: 'Transactions', icon: 'transactions' },
+  { key: 'accounts', href: '/accounts', label: 'Accounts', icon: 'accounts' },
   { key: 'review', href: '/review', label: 'Review', icon: 'review' },
 ] as const
 const OTHER_MENU = [
   { key: 'inbox', href: '/inbox', label: 'Inbox', icon: 'inbox', about: 'Every email from your banks and wallets, with its read status.' },
   { key: 'sources', href: '/sources', label: 'Sources', icon: 'sources', about: 'Which senders count as banks and wallets, and which subjects to accept.' },
   { key: 'settings', href: '/settings', label: 'Settings', icon: 'settings', about: 'Your display name and your categories.' },
+] as const
+
+// Halaman yang ada di tab bawah HP. Sisanya dibuka lewat More.
+const TAB_KEYS: readonly string[] = ['overview', 'transactions', 'review']
+// Isi halaman More: halaman utama yang tidak muat di tab, lalu halaman pengaturan.
+const MORE_PAGES = [
+  { key: 'accounts', href: '/accounts', label: 'Accounts', about: 'Cash, bank accounts, wallets, and cards, each with its balance.' },
+  ...OTHER_MENU,
 ] as const
 
 export type MenuKey = (typeof MAIN_MENU)[number]['key'] | (typeof OTHER_MENU)[number]['key'] | 'more'
@@ -322,6 +331,7 @@ export type MenuKey = (typeof MAIN_MENU)[number]['key'] | (typeof OTHER_MENU)[nu
 const ICONS = {
   overview: <><circle cx="12" cy="12" r="8" /><path d="M12 4v8h8" /></>,
   transactions: <path d="M4 6h16M4 12h16M4 18h10" />,
+  accounts: <><path d="M4 7a2 2 0 0 1 2-2h12v4M4 7v10a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2z" /><circle cx="16" cy="14" r="1.2" /></>,
   review: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 12l3 3 5-6" /></>,
   add: <path d="M12 5v14M5 12h14" />,
   more: <><circle cx="5" cy="12" r="1.75" fill="currentColor" /><circle cx="12" cy="12" r="1.75" fill="currentColor" /><circle cx="19" cy="12" r="1.75" fill="currentColor" /></>,
@@ -376,7 +386,7 @@ export function render(c: Context, store: CountingStore | null, page: Child, sta
 export async function Layout(props: { title: string; current?: MenuKey; children: Child }) {
   const waiting = await waitingForReview(useContext(StoreContext))
   const mark = (key: MenuKey) => (props.current === key ? 'page' : undefined)
-  const inMore = props.current === 'more' || OTHER_MENU.some((item) => item.key === props.current)
+  const inMore = props.current !== undefined && !TAB_KEYS.includes(props.current)
   return (
     <html lang="en">
       <head>
@@ -468,7 +478,7 @@ export function morePage() {
       <h1>More</h1>
       <section class="kartu">
         <ul class="daftar">
-          {OTHER_MENU.map((item) => (
+          {MORE_PAGES.map((item) => (
             <li>
               <a href={item.href}>
                 <span>

@@ -200,6 +200,8 @@ export function transactionFormPage(props: {
   values: FormValues
   errors: FormErrors
   categories: Category[]
+  // Nama akun yang sudah diatur, disarankan di isian "Paid with" lewat datalist.
+  accounts?: string[]
   fromReview?: boolean
   fromEmail?: { id: number; subject: string | null }
   problem?: string
@@ -286,8 +288,17 @@ export function transactionFormPage(props: {
         )}
 
         <Field name="akun" label="Paid with" hint="Cash, a bank name, or a wallet name. Optional." error={errors.akun}>
-          {(attrs) => <input type="text" autocomplete="off" maxlength={100} value={values.akun} {...attrs} />}
+          {(attrs) => (
+            <input type="text" autocomplete="off" maxlength={100} value={values.akun} list="daftar-akun" {...attrs} />
+          )}
         </Field>
+        {(props.accounts ?? []).length > 0 && (
+          <datalist id="daftar-akun">
+            {(props.accounts ?? []).map((name) => (
+              <option value={name} />
+            ))}
+          </datalist>
+        )}
 
         <Field name="catatan" label="Note" hint="Optional." error={errors.catatan}>
           {(attrs) => <input type="text" autocomplete="off" maxlength={500} value={values.catatan} {...attrs} />}
