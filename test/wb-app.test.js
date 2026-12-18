@@ -390,3 +390,28 @@ test('WB-86 pages load no outside scripts, images, fonts, or stylesheets (TP-40)
     assert.doesNotMatch(html, /(src|href)="(https?:)?\/\//i, path)
   }
 })
+
+// Ditemukan lewat penjelajahan di 375 px (docs/20-spec-pengujian.md): tautan Edit selebar 28 px, tautan di kabar
+// setinggi 19 px, dan angka Net patah di tengah. Ini mengunci aturannya di lembar gaya.
+test('WB-270 links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for amounts like −Rp12.345.678 (docs/03)', async () => {
+  const { get } = setup()
+  const css = (await (await get('/')).text()).match(/<style>([\s\S]*?)<\/style>/)[1]
+  const block = (selector) => {
+    const found = css.match(new RegExp(`(?:^|\\n|\\})\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))
+    assert.ok(found, `a rule for ${selector}`)
+    return found[1]
+  }
+  for (const selector of ['.legenda a', '.aksi a:not(.tombol)']) {
+    assert.match(block(selector), /min-width: 44px/, `${selector} is at least 44 px wide`)
+    assert.match(block(selector), /min-height: 44px/, `${selector} is at least 44 px tall`)
+  }
+  assert.match(block('.kabar p a'), /min-height: 44px/, 'the link at the end of a notice is at least 44 px tall')
+  // "−Rp12.345.678" at 1.25rem is 153 px wide, so a small card needs about 187 px with its padding and border.
+  // One column on a phone, two small cards from 34rem (about 234 px), and three across only where each keeps about
+  // 200 px: from 48rem without the side menu, and from 66rem with it (measured: 200 px at 768, 205 px at 1056).
+  assert.match(block('.total'), /grid-template-columns: 1fr;/, 'one column by default')
+  assert.match(css, /@media \(min-width: 34rem\) \{[^@]*?\.total \{ grid-template-columns: 1fr 1fr; \}/, 'two columns from 34rem')
+  assert.equal(css.split('grid-template-columns: 1.4fr 1fr 1fr').length, 2, 'one rule makes the three columns')
+  const header = css.slice(0, css.indexOf('grid-template-columns: 1.4fr 1fr 1fr')).split('@media').pop().split('{')[0].trim()
+  assert.equal(header, '(min-width: 48rem) and (max-width: 59.99rem), (min-width: 66rem)', 'three across only where the small cards keep their width')
+})

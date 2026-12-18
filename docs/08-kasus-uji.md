@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 207 tests, 207 passed. Coverage: 99.0% of lines, 96.5% of branches, 98.5% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
+18 December 2026: 208 tests, 208 passed. Coverage: 99.1% of lines, 96.7% of branches, 98.5% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
 To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
@@ -137,6 +137,7 @@ File: `test/wb-app.test.js`
 | WB-85 | The 500 page has a "Needs action" badge, the 404 page does not (TP-30) |
 | WB-86 | Pages load no outside scripts, images, fonts, or stylesheets (TP-40) |
 | WB-87 | More lists the pages that do not fit in the tab bar, and More stays marked on them (LN-03, LN-25) |
+| WB-270 | Links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for amounts like −Rp12.345.678: one column on a phone, two from 34rem, three across from 48rem without the side menu and from 66rem with it (docs/03) |
 
 ### White box: money, time, forms, and transactions
 
