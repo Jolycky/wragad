@@ -39,7 +39,7 @@ Status "Works" means there is an automated test that proves it. "Partial" means 
 | SP-09 | The Senders screen counts emails per status and says when the last one arrived | WB-141 |
 | SP-10 | The display name can be saved, cleared, and is shown on the Overview | WB-151 |
 | SP-11 | Categories can be added and renamed. Duplicate names and empty names are rejected | WB-136, WB-152, BB-27 |
-| SP-12 | The Settings page states that the webhook secret, the MCP token, and the AI key are not managed from the web, and that the Gmail sign-in is the one exception | WB-150 |
+| SP-12 | The Settings page states that the webhook secret, the MCP token, and the AI key are not managed from the web. Where the Gmail card is shown, it adds that the Gmail sign-in is the one exception. Without the card (Cloudflare) the sentence is left out, because "above" would point at nothing | WB-150, WB-273 |
 | SP-13 | Form contents are shown as characters, and forms from other sites are rejected | WB-153, BB-27 |
 
 ## Empty state requirements
@@ -77,7 +77,7 @@ Gmail limits that shape the design:
 - IMAP with OAuth only accepts the scope `https://mail.google.com/`, the full-mailbox scope, not `gmail.readonly` ([source](https://developers.google.com/workspace/gmail/imap/xoauth2-protocol)). Wragad uses IMAP, so its consent screen is wider than what it does (document 21).
 - App passwords need 2-Step Verification, are not recommended by Google, and give access to the whole account, not only reading ([source](https://support.google.com/mail/answer/185833)).
 
-What this means for CP-13: other people who install Wragad must create their own OAuth client in Google Cloud (the README explains how). There is no "click login and it works" path for many people without Google's review. The app password path was removed on 18 December 2026, see the last row of the table below.
+What this means for CP-13: other people who install Wragad must create their own OAuth client in Google Cloud (the README explains how). There is no "click login and it works" path for many people without Google's review. The app password path was removed on 18 December 2026, see the row "How Gmail signs in, later on 18 December 2026" in the table below.
 
 ## Owner's decisions, 18 December 2026
 

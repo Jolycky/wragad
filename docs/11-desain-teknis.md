@@ -264,7 +264,7 @@ On Cloudflare there is a second path: the `email` handler in `worker.ts` parses 
 | `WEBHOOK_SECRET` | empty | Empty means the webhook rejects everything |
 | `ALLOWED_HOSTS` | empty | Extra host names, comma separated |
 | `SYNC_INTERVAL_MINUTES` | 15 | Gap between automatic syncs. 0 means only through the button |
-| `GOOGLE_BASE_URL` | empty | Only for tests: points the three Google addresses (sign-in, token, revoke) at a fake server on this computer. Never set it for real use |
+| `GOOGLE_BASE_URL` | empty | Only for tests: points the three Google addresses (sign-in, token, revoke) at a fake server on this computer. Never set it for real use. Only `127.0.0.1`, `localhost`, and `[::1]` are accepted, and any other value stops the app at startup, so a wrong value cannot send the client secret or the token to another host |
 | `SYNC_SINCE_DAYS` | 30 | How far back to look for email |
 | `MCP_TOKEN` | empty | MCP endpoint token, at least 32 characters |
 | `AI_BASE_URL`, `AI_MODEL` | empty | Chat completions address and model name. If either is empty, the AI reader is off |

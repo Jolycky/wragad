@@ -54,7 +54,7 @@ The cost is the scope. IMAP only accepts the full-mailbox scope, so the connecti
 | No. | Requirement | Proven by |
 |---|---|---|
 | SK-30 | The Inbox page says when the last sync was and its result: how many new, how many already there | WB-179 |
-| SK-31 | A failed sync is shown in the accent color, names the kind of cause and what to do. Login rejected (Google no longer accepts the connection, so the text says to connect Gmail again on Settings), connection failed or dropped, and search rejected by the server are told apart from an empty mailbox | WB-175, WB-183, WB-278, seen in the browser |
+| SK-31 | A failed sync is shown in the accent color, names the kind of cause and what to do. Login rejected (Google no longer accepts the connection, so the text says to connect Gmail again on Settings, with a link to the Gmail card), connection failed or dropped, and search rejected by the server are told apart from an empty mailbox | WB-175, WB-183, WB-278, seen in the browser |
 | SK-32 | The original message from the server only goes into the app log. It is not saved in the database and not shown on the page | WB-175 |
 | SK-33 | Until Gmail is connected there is no button, and the empty state links to the Gmail card on Settings. Where there is no Gmail sync at all (Cloudflare), it says that email arrives through Email Routing or the webhook | WB-31, WB-178, WB-278 |
 | SK-34 | While the list is still empty, pulling email is the only primary button. Once there is content, it becomes a secondary button | WB-179 |

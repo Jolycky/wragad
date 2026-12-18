@@ -45,20 +45,21 @@ Not checked: the exact menu names in the Google Cloud console, which change from
 |---|---|---|
 | GC-10 | **Connect Gmail** saves the client, then sends the browser to Google with: `response_type=code`, the client ID, the return address, the scope `https://mail.google.com/ openid email`, `access_type=offline`, `prompt=consent` (so Google always returns a refresh token), a random `state`, and a PKCE challenge (`S256`) | WB-274, BB-49 |
 | GC-11 | The return address is `/gmail/callback` on the address the app was opened at, with `localhost` written as `127.0.0.1` (Google's rule for loopback addresses) | WB-274 |
-| GC-12 | The return is accepted once. `state` must match the one saved, be at most 10 minutes old, and is deleted when used. A wrong, missing, repeated, or old `state` saves nothing and the page says the sign-in did not match or expired | WB-275, BB-49 |
+| GC-12 | The return is accepted once. `state` must match the one saved, be at most 10 minutes old, and is deleted when used. A wrong, missing, repeated, or old `state` saves nothing and the page says the sign-in did not match or expired. Two identical returns at the same moment count as a repeat: only the first one reaches Google | WB-275, BB-49 |
 | GC-13 | If the owner says no at Google (`error=access_denied`), nothing is saved and the page says Google did not give access | WB-275 |
 | GC-14 | The code is exchanged on the server with the client secret and the PKCE verifier. The answer must hold a refresh token and an ID token with an email address, otherwise nothing is saved and the page says what is missing | WB-275, WB-276 |
 | GC-15 | The address comes from the ID token that Google sent straight to the server over TLS. It is not checked against Google's keys, because it did not pass through the browser | WB-276 |
-| GC-16 | What is saved: the address and the refresh token, in the `settings` table (no new migration). They are never shown on a page, never in a URL, never in the log | WB-276, BB-49 |
+| GC-16 | What is saved: the client ID, the client secret, the address, and the refresh token, in the `settings` table (no new migration). The secret and the token are never shown on a page, never in a URL, never in the log. The ID is shown back in the form, and the address on the card | WB-273, WB-276, BB-49 |
 | GC-17 | After connecting, the Inbox shows the pull button without restarting the app, and the automatic pull uses the connection on its next turn | BB-49 for the button. The next turn of the timer is read from `src/node.ts` and is not tested, see "Tried by hand" |
+| GC-18 | When a sign-in succeeds, the result of the last pull is forgotten, so an old refusal does not show next to the new connection. A refused or failed return changes nothing, because the saved token is still the refused one | WB-278 |
 
 ### Pulling
 
 | No. | Requirement | Proven by |
 |---|---|---|
 | GC-20 | Every pull first asks Google for a new access token with the refresh token, then connects with XOAUTH2. Nothing is kept between pulls | WB-277 |
-| GC-21 | If Google refuses the refresh token or the client (`invalid_grant`, `invalid_client`, or `unauthorized_client`), the pull fails with the reason `login`. The Inbox and the Settings card both tell the owner to connect again | WB-277, WB-278 |
-| GC-22 | If Google cannot be reached (a dropped connection, or no answer within 15 seconds), answers with a server error (500 and above), or answers 429, the reason is `koneksi` | WB-277 |
+| GC-21 | If Google refuses the refresh token or the client (`invalid_grant`, `invalid_client`, or `unauthorized_client`), the pull fails with the reason `login`. The Inbox and the Settings card both tell the owner to connect again, and the Inbox notice links to the Gmail card | WB-175, WB-277, WB-278 |
+| GC-22 | If Google cannot be reached (a dropped connection, or no answer within 15 seconds), answers with a server error (500 and above), answers 429, or answers 200 with a body that cannot be read (cut off, or not JSON), the reason is `koneksi`. An error answer with a body that is not JSON is judged by its status | WB-277 |
 | GC-23 | The automatic pull and the button do nothing when Gmail is not connected. No failure is written for that | BB-45 (the automatic pull at startup stays silent), BB-28 and BB-49 (no button, `/sync` is a 404), WB-279 (the same after Disconnect) |
 | GC-24 | The text from Google's error answers goes to the log only as the error code (`invalid_grant`), never the whole answer | WB-277 |
 
@@ -67,7 +68,7 @@ Not checked: the exact menu names in the Google Cloud console, which change from
 | No. | Requirement | Proven by |
 |---|---|---|
 | GC-30 | **Disconnect** asks Google to revoke the refresh token, then removes the address and the token from the database. The client ID and secret stay, so connecting again is one click | WB-279, BB-49 |
-| GC-31 | If Google cannot be reached, the local data is removed anyway, and the page says to also remove Wragad at myaccount.google.com/permissions | WB-279 |
+| GC-31 | If Google cannot be reached, or does not confirm the revoke (it answers with an error, for example for a token that was already cancelled), the local data is removed anyway, and the page says that Google did not confirm and to also remove Wragad at myaccount.google.com/permissions | WB-279 |
 
 ### Safety
 
@@ -76,10 +77,11 @@ Not checked: the exact menu names in the Google Cloud console, which change from
 | GC-40 | The three forms (client, connect, disconnect) are guarded by the same-origin check and the 20,000-byte limit of the other forms | WB-280, BB-49 |
 | GC-41 | The page security policy allows a form to end at `accounts.google.com`, because Chrome applies `form-action` to the redirect after a form is sent. Nothing else outside the app is allowed. Both halves were seen in a browser, see "Tried by hand" | WB-280 |
 | GC-42 | The return address is a GET without side effects other than the one saved sign-in, which is why `state` is checked before anything else | WB-275 |
+| GC-43 | `GOOGLE_BASE_URL`, which exists only so tests can use a fake Google, is accepted only when its host is `127.0.0.1`, `localhost`, or `[::1]`. Any other value stops the app at startup, so a stray value cannot send the client secret or the token to another host. The host is read from the parsed address, so `127.0.0.1.example.test` and `127.0.0.1@example.test` are refused | WB-274 |
 
 ## What this does not make safer
 
-The refresh token sits in the SQLite file, unencrypted, like the rest of the data. The app has no login and only answers on `127.0.0.1`, so the file is the weak point: whoever can read the Docker volume or `data/wragad.db` can read the owner's mailbox until the token is revoked. Disconnect, or removing Wragad at myaccount.google.com/permissions, revokes it. Encrypting it would need a key stored somewhere else, which is a decision for a later phase.
+The refresh token and the client secret sit in the SQLite file, unencrypted, like the rest of the data. The app has no login and only answers on `127.0.0.1`, so the file is the weak point: whoever can read the Docker volume or `data/wragad.db` can read the owner's mailbox until the token is revoked. Google asks for the client secret together with the refresh token, so both go when the file does. Disconnect, or removing Wragad at myaccount.google.com/permissions, revokes it. Encrypting it would need a key stored somewhere else, which is a decision for a later phase.
 
 ## Tried by hand
 

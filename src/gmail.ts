@@ -5,7 +5,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { type ImapConfig, openImap } from './imap.js'
 import type { Store } from './store.js'
-import { type MailSession, SyncError } from './sync.js'
+import { forgetLastSync, type MailSession, SyncError } from './sync.js'
 
 // IMAP hanya menerima scope ini, dan ia yang terluas milik Gmail. Wragad tetap hanya memakai perintah baca
 // (SK-01 sampai SK-03). openid dan email membuat Google mengirim alamat Gmail-nya lewat id_token,
@@ -19,9 +19,24 @@ const GOOGLE_URLS: GoogleUrls = {
   token: 'https://oauth2.googleapis.com/token',
   revoke: 'https://oauth2.googleapis.com/revoke',
 }
-// GOOGLE_BASE_URL hanya untuk uji: server Google tiruan di komputer ini.
-export const googleUrls = (base: string | undefined): GoogleUrls =>
-  base ? { auth: `${base}/auth`, token: `${base}/token`, revoke: `${base}/revoke` } : GOOGLE_URLS
+// GOOGLE_BASE_URL hanya untuk uji: server Google tiruan di komputer ini. Alamat lain ditolak, supaya nilai yang
+// salah tidak mengirim rahasia klien dan token ke server lain (GC-43). Yang dibandingkan nama host hasil urai,
+// bukan potongan teks, jadi 127.0.0.1.contoh.test dan 127.0.0.1@contoh.test tidak lolos.
+const THIS_COMPUTER = ['127.0.0.1', 'localhost', '[::1]']
+const hostOf = (address: string) => {
+  try {
+    return new URL(address).hostname
+  } catch {
+    return ''
+  }
+}
+export function googleUrls(base: string | undefined): GoogleUrls {
+  if (!base) return GOOGLE_URLS
+  if (!THIS_COMPUTER.includes(hostOf(base))) {
+    throw new Error('GOOGLE_BASE_URL is only for tests and must point to this computer (127.0.0.1, localhost, or [::1])')
+  }
+  return { auth: `${base}/auth`, token: `${base}/token`, revoke: `${base}/revoke` }
+}
 
 // Kunci di tabel settings. Kosong berarti tidak ada: tidak ada fungsi hapus di Store.
 const CLIENT_ID = 'gmail_client_id'
@@ -95,6 +110,9 @@ export function createGmail(store: Store, options: Options = {}): GmailConnect {
   const doFetch = options.fetch ?? fetch
   const now = options.now ?? (() => new Date())
   const openMail = options.openMail ?? ((config: ImapConfig) => openImap(config))
+  // state yang sedang atau sudah dipakai. Catatan di database baru dihapus sesudah dibaca, dan di antaranya ada
+  // jeda: dua permintaan kembali yang sama persis bisa sama-sama membacanya. Penanda di memori ini menutup jeda itu.
+  let claimedState = ''
 
   const read = async (key: string) => (await store.getSetting(key)) || null
 
@@ -120,7 +138,9 @@ export function createGmail(store: Store, options: Options = {}): GmailConnect {
       const parsed: unknown = await res.json()
       if (typeof parsed === 'object' && parsed !== null) json = parsed as Record<string, unknown>
     } catch {
-      // Jawaban yang bukan JSON diperlakukan seperti jawaban kosong.
+      // Jawaban sukses yang tidak terbaca (putus di tengah, atau bukan JSON) masalah jaringan, bukan salah pemakai.
+      // Jawaban galat yang bukan JSON diperlakukan seperti jawaban kosong, dan dinilai dari kode statusnya.
+      if (res.ok) return { ok: false, status: 0, error: 'network' }
     }
     if (res.ok) return { ok: true, json }
     const code = typeof json.error === 'string' && /^[a-z_]{1,40}$/.test(json.error) ? json.error : 'unknown'
@@ -177,8 +197,12 @@ export function createGmail(store: Store, options: Options = {}): GmailConnect {
         // Catatan rusak sama dengan tidak ada yang menunggu.
       }
       const fresh = pending !== null && now().getTime() - Date.parse(pending.at) <= PENDING_MAX_MS
-      if (!pending || !fresh || !query.state || !sameText(query.state, pending.state)) return 'mismatch'
-      // Sekali pakai: dihapus sebelum apa pun dikerjakan, supaya alamat yang sama tidak bisa diulang.
+      if (!pending || !fresh || !query.state || !sameText(query.state, pending.state) || pending.state === claimedState) {
+        return 'mismatch'
+      }
+      // Sekali pakai: ditandai dulu (tanpa await di antara pemeriksaan dan penanda), lalu dihapus sebelum apa pun
+      // dikerjakan, supaya alamat yang sama tidak bisa diulang, juga bukan oleh permintaan yang bersamaan.
+      claimedState = pending.state
       await store.setSetting(PENDING, '')
       if (query.error) return 'denied'
       const given = await client()
@@ -202,6 +226,9 @@ export function createGmail(store: Store, options: Options = {}): GmailConnect {
         console.error(`Gmail sign-in failed: Google sent no ${typeof refresh === 'string' && refresh ? 'email address' : 'refresh token'}`)
         return 'failed'
       }
+      // Hasil penarikan lama bukan milik sambungan yang baru, jadi dilupakan lebih dulu. Kalau berhenti di tengah,
+      // yang tertinggal "belum tersambung", bukan sambungan baru dengan penolakan yang lama.
+      await forgetLastSync(store)
       await store.setSetting(ADDRESS, address)
       await store.setSetting(REFRESH_TOKEN, refresh)
       return 'ok'

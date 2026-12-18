@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 238 tests (189 white box, 49 black box), 238 passed. Coverage: 99.52% of lines, 97.93% of branches, 99.05% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
+18 December 2026: 238 tests (189 white box, 49 black box), 238 passed. Coverage: 99.52% of lines, 97.9% of branches, 99.06% of functions, for the files the tests load. The branch number moves by about a tenth between runs, because the server processes that the black box tests start are counted too. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
 To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
@@ -48,7 +48,7 @@ On 18 December the same was done for Accounts, Budgets, and Notifications: twelv
 ## Not tested yet
 
 - **Cloudflare path**: `src/worker.ts` and `src/store-d1.ts`. Both need the Workers runtime. The email handler, including the branch for emails over 5 MB and emails without a Message-ID, has no automated tests yet.
-- **Automatic pull after startup in `src/node.ts`**: it runs when the interval is above zero, and it only does something once Gmail is connected. BB-45 runs it with the default interval and nothing connected, so it returns without a pull. A pull with Gmail connected is never started by a test, because it would sign in to the real `imap.gmail.com` with a made-up address: BB-49 sets the interval to 0 for that reason. The other startup branches are walked by BB-45 and BB-49 (72.7% of the branches of `node.js` are covered).
+- **Automatic pull after startup in `src/node.ts`**: it runs when the interval is above zero, and it only does something once Gmail is connected. BB-45 runs it with the default interval and nothing connected, so it returns without a pull. No test lets the app itself start a pull at startup with Gmail connected, because it would sign in to the real `imap.gmail.com` with a made-up address: BB-49 sets the interval to 0 for that reason. WB-277 does run pulls with Gmail connected, but in memory, with a fake mail session. The other startup branches are walked by BB-45 and BB-49 (72.7% of the branches of `node.js` are covered).
 - **Google sign-in** (`src/gmail.ts`): its tests use a fake Google server and a fake mail session. The real consent screen, Google's real answers, and whether Gmail accepts the access token have not been seen. Details in `21-spec-gmail-connect.md`.
 - **Docker**: the image, `compose.yaml`, and `compose.pantau.yaml` are tested by hand, not automatically.
 - **UI**: there are no automated browser tests. The tests only check the HTML and the stylesheet text. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`. A manual pass at 375, 768, and 1280 px was done on 18 December (`20-spec-pengujian.md`, section 2.7).
@@ -231,7 +231,7 @@ File: `test/wb-sinkron.test.js`. Tests `src/sync.ts` with a fake mailbox, the pu
 | WB-172 | Without an active provider no connection is opened |
 | WB-173 | Emails over 5 MB are not downloaded, only their sender and subject are saved |
 | WB-174 | One pull is capped, newest first, and the rest are pulled next time |
-| WB-175 | Failures are recorded by type, logged, and shown on the page without the original message |
+| WB-175 | Failures are recorded by type, logged, and shown on the page without the original message. Only a refused login adds the link to Settings (SK-31, GC-21) |
 | WB-176 | Two calls at once open only one connection |
 | WB-177 | An email without a Message-ID gets a fingerprint from its content and is still not duplicated |
 | WB-178 | Without a Gmail sync there is no button and no /sync route |
@@ -247,12 +247,12 @@ File: `test/wb-gmail.test.js`. Tests `src/gmail.ts`, `src/routes-gmail.ts`, and 
 
 | No. | What is checked |
 |---|---|
-| WB-273 | The Gmail card: absent without a Gmail connection, three states, and the secret is never shown again (GC-02 to GC-05) |
-| WB-274 | Connect Gmail sends the browser to Google with a one-time state, a PKCE challenge, and a loopback return address. The three real Google addresses are pinned (GC-10, GC-11) |
-| WB-275 | The return from Google is accepted once, only with the right state, in time (10 minutes exactly, not one millisecond more), and only if the owner said yes (GC-12, GC-13, GC-42) |
+| WB-273 | The Gmail card: absent where the app has no Gmail sign-in (Cloudflare), three states, and the secret is never shown again. The note at the end of Settings calls the Gmail sign-in an exception only when the card is there (GC-02 to GC-05, SP-12) |
+| WB-274 | Connect Gmail sends the browser to Google with a one-time state, a PKCE challenge, and a loopback return address. The three real Google addresses are pinned, and `GOOGLE_BASE_URL` accepts only an address on this computer (GC-10, GC-11, GC-43) |
+| WB-275 | The return from Google is accepted once (also when two identical returns arrive at the same moment), only with the right state, in time (10 minutes exactly, not one millisecond more), and only if the owner said yes. Names such as `constructor` are not message codes (GC-12, GC-13, GC-42) |
 | WB-276 | The code is exchanged on the server, and only the address and refresh token are saved, never shown or logged. Every incomplete answer saves nothing (GC-14 to GC-16, GC-24) |
-| WB-277 | Every pull asks Google for a fresh access token, and tells a refused connection from an unreachable Google (GC-20 to GC-24) |
-| WB-278 | A connection that Google refuses is shown on Settings and on the Inbox, with a button to connect again (GC-03, GC-21) |
+| WB-277 | Every pull asks Google for a fresh access token, and tells a refused connection from an unreachable Google, including a good answer whose body cannot be read (GC-20 to GC-24) |
+| WB-278 | A connection that Google refuses is shown on Settings and on the Inbox, with a button and a link to connect again. A new sign-in forgets the old refusal, and a refused or failed one does not (GC-03, GC-18, GC-21) |
 | WB-279 | Disconnect revokes the token at Google, then removes the address and token but keeps the client (GC-30, GC-31) |
 | WB-280 | The three forms are guarded like the others, and the page policy lets a form end at Google and nowhere else (GC-40, GC-41) |
 

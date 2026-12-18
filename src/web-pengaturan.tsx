@@ -229,9 +229,9 @@ function GmailSection(props: { card: GmailCard }) {
         ) : (
           <>
             <p class="ringkas">
-              Pull your bank emails straight from Gmail. Google asks you to sign in once, and Wragad keeps the sign-in so it
-              can pull on its own. You need a Google sign-in client of your own, made once in Google Cloud. The steps are in
-              the README, section "Connecting Gmail".
+              Pull your bank emails straight from Gmail. Google asks you to sign in once, and Wragad keeps the sign-in so you
+              do not have to sign in again for each pull. You need a Google sign-in client of your own, made once in Google
+              Cloud. The steps are in the README, section "Connecting Gmail".
             </p>
             {errorCount > 0 && (
               <p class="salah" role="alert">
@@ -371,8 +371,8 @@ export function settingsPage(props: {
       <h2>What you cannot set here</h2>
       <p class="ringkas">
         The webhook secret, the MCP token, and the AI key are not stored in the database and cannot be changed from the
-        web pages. They live in the .env file on your computer. The list is in the README. The Gmail sign-in above is the
-        exception: it is kept in the database, so it survives a restart.
+        web pages. They live in the .env file on your computer. The list is in the README.
+        {props.gmail && ' The Gmail sign-in above is the exception: it is kept in the database, so it survives a restart.'}
       </p>
     </Layout>
   )

@@ -632,7 +632,7 @@ export function EmptyState(props: {
 }
 
 const SYNC_FAILURES = {
-  login: 'Google no longer accepts the Gmail connection. Connect Gmail again on the Settings page.',
+  login: 'Google no longer accepts the Gmail connection.',
   koneksi: 'The email server could not be reached. Check your internet connection, then pull again.',
   lain: 'The cause is written in the app log. Check that log, then pull again.',
 }
@@ -673,6 +673,12 @@ function SyncBox(props: { sync: SyncView; primary: boolean }) {
       {last !== null && !last.ok && last.reason !== 'tanpa-penyedia' && (
         <p>
           The pull on {when} failed. {SYNC_FAILURES[last.reason]}
+          {last.reason === 'login' && (
+            <>
+              {' '}
+              Connect Gmail again on the <a href="/settings#gmail">Settings</a> page.
+            </>
+          )}
         </p>
       )}
       <form method="post" action="/sync">
@@ -708,7 +714,7 @@ export function listPage(emails: StoredEmail[], sync: SyncView = { enabled: fals
           ) : (
             <p>
               {sync.canConnect
-                ? 'Gmail is not connected. Connect it on the Settings page, and Wragad will pull emails from your active senders on its own.'
+                ? 'Gmail is not connected. Connect it on the Settings page to pull emails from your active senders.'
                 : 'Gmail is not connected here. On Cloudflare, emails arrive through Email Routing or the webhook, as the README describes.'}
             </p>
           )}

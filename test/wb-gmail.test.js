@@ -13,7 +13,8 @@ import { tempDir } from './bantuan.js'
 
 const ORIGIN = 'http://localhost'
 const T0 = new Date('2026-12-18T03:00:00.000Z')
-const URLS = googleUrls('http://google.test')
+// Alamat di komputer ini yang tidak pernah dihubungi: fetch-nya tiruan. Hanya alamat seperti ini yang diterima googleUrls.
+const URLS = googleUrls('http://127.0.0.1:9')
 const CLIENT_ID = 'uji-123.apps.googleusercontent.com'
 const CLIENT_SECRET = 'rahasia-klien-uji-bukan-sungguhan'
 const REFRESH = 'token-segar-uji-bukan-sungguhan'
@@ -82,9 +83,13 @@ function setup({ withGmail = true } = {}) {
 const pendingOf = async (store) => JSON.parse(await store.getSetting('gmail_masuk_tertunda'))
 const quiet = (t) => t.mock.method(console, 'error', () => {})
 
-test('WB-273 the Gmail card: absent without a Gmail connection, three states, and the secret is never shown again (GC-02 to GC-05)', async () => {
+test('WB-273 the Gmail card: absent where the app has no Gmail sign-in, three states, and the secret is never shown again (GC-02 to GC-05)', async () => {
   const none = setup({ withGmail: false })
-  assert.doesNotMatch(await none.html('/settings'), /id="gmail"/)
+  const without = await none.html('/settings')
+  assert.doesNotMatch(without, /id="gmail"/)
+  // Catatan di bawah halaman menyebut sambungan Gmail sebagai pengecualian hanya kalau kartunya ada (SP-12).
+  assert.match(without, /are not stored in the database and cannot be changed from the web pages/)
+  assert.doesNotMatch(without, /Gmail sign-in above/)
   assert.equal((await none.post('/gmail/connect', { client_id: 'x', client_secret: 'y' })).status, 404)
   assert.equal((await none.get('/gmail/callback?state=x')).status, 404)
   assert.equal((await none.post('/gmail/disconnect')).status, 404)
@@ -97,6 +102,7 @@ test('WB-273 the Gmail card: absent without a Gmail connection, three states, an
   assert.match(html, /<input type="password"[^>]*name="client_secret"/)
   assert.match(html, /Stored in the database and never shown again\./)
   assert.match(html, /Connect Gmail\s*<\/button>/)
+  assert.match(html, /The Gmail sign-in above is the exception: it is kept in the database, so it survives a restart\./)
   // Peramban membawa fragment di action lewat pengalihan ke Google (terlihat di Chrome), jadi action tidak boleh memuatnya.
   assert.match(html, /<form class="isian" method="post" action="\/gmail\/connect">/)
   assert.doesNotMatch(html, /Not connected\./, 'no error summary before anything was submitted')
@@ -188,6 +194,23 @@ test('WB-274 Connect Gmail sends the browser to Google with a one-time state, a 
     token: 'https://oauth2.googleapis.com/token',
     revoke: 'https://oauth2.googleapis.com/revoke',
   })
+  // GOOGLE_BASE_URL hanya untuk uji, dan hanya yang menunjuk komputer ini diterima, supaya nilai yang salah tidak
+  // mengirim rahasia klien dan token ke server lain (GC-43). Yang dicek nama host hasil urai, bukan potongan teks.
+  for (const base of ['http://127.0.0.1:8899', 'http://localhost:8899', 'http://[::1]:8899']) {
+    assert.deepEqual(googleUrls(base), { auth: `${base}/auth`, token: `${base}/token`, revoke: `${base}/revoke` })
+  }
+  assert.equal(googleUrls('').token, 'https://oauth2.googleapis.com/token', 'empty means not set')
+  for (const base of [
+    'https://oauth2.googleapis.com',
+    'http://google.test',
+    'http://127.0.0.1.contoh.test',
+    'http://localhost.contoh.test',
+    'http://127.0.0.1@contoh.test',
+    'http://contoh.test/?127.0.0.1',
+    'bukan-alamat',
+  ]) {
+    assert.throws(() => googleUrls(base), /GOOGLE_BASE_URL is only for tests and must point to this computer/, base)
+  }
   assert.equal(redirectUriFor('http://localhost:8787/settings'), 'http://127.0.0.1:8787/gmail/callback')
   assert.equal(redirectUriFor('http://127.0.0.1:9000/x?y=1'), 'http://127.0.0.1:9000/gmail/callback')
   assert.equal(redirectUriFor('http://[::1]:8787/'), 'http://[::1]:8787/gmail/callback')
@@ -232,6 +255,13 @@ test('WB-275 the return from Google is accepted once, only with the right state,
   assert.equal(await s.gmail.finish({ code: CODE, state }), 'ok')
   assert.equal(await s.gmail.finish({ code: CODE, state }), 'mismatch', 'replay')
 
+  // Dua permintaan kembali yang sama persis pada saat yang sama: keduanya membaca catatan sebelum salah satunya
+  // menghapusnya, tetapi hanya satu yang boleh menukar kode ke Google.
+  state = await begin()
+  s.google.calls.length = 0
+  assert.deepEqual(await Promise.all([s.gmail.finish({ code: CODE, state }), s.gmail.finish({ code: CODE, state })]), ['ok', 'mismatch'])
+  assert.equal(s.google.calls.length, 1, 'one exchange with Google, not two')
+
   // Tanpa kode, atau catatan rusak.
   state = await begin()
   assert.equal(await s.gmail.finish({ state }), 'failed')
@@ -254,6 +284,10 @@ test('WB-275 the return from Google is accepted once, only with the right state,
   html = await s.html('/settings?gmail=connected')
   assert.match(html, /<div class="kabar" role="status">\s*<p>Gmail is connected\./)
   assert.doesNotMatch(await s.html('/settings?gmail=niet'), /kabar gagal/, 'an unknown message code shows nothing')
+  // Nama yang dimiliki semua objek JavaScript bukan kode pesan: tidak ada kotak kabar, juga bukan yang kosong.
+  for (const key of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    assert.doesNotMatch(await s.html(`/settings?gmail=${key}`), /class="kabar/, key)
+  }
 })
 
 test('WB-276 the code is exchanged on the server, and only the address and refresh token are saved, never shown or logged (GC-14 to GC-16, GC-24)', async (t) => {
@@ -356,6 +390,13 @@ test('WB-277 every pull asks Google for a fresh access token, and tells a refuse
   assert.deepEqual(await reasonOf(() => json({ error: 'rate_limit_exceeded' }, 429)), ['koneksi', 'Google answered rate_limit_exceeded'])
   // Jawaban yang isinya bukan kode galat tidak ikut terbawa.
   assert.deepEqual(await reasonOf(() => json({ error: `Token ${REFRESH} habis` }, 400)), ['login', 'Google answered unknown'])
+  // Jawaban sukses yang tidak terbaca (isinya bukan JSON, atau sambungan putus di tengah) masalah jaringan, bukan salah pemakai.
+  // Jawaban galat yang bukan JSON tetap dinilai dari kode statusnya.
+  assert.deepEqual(await reasonOf(() => new Response('<html>portal</html>', { status: 200 })), ['koneksi', 'Google answered network'])
+  const cutOff = new ReadableStream({ start: (controller) => controller.error(new TypeError('terminated')) })
+  assert.deepEqual(await reasonOf(() => new Response(cutOff, { status: 200 })), ['koneksi', 'Google answered network'])
+  assert.deepEqual(await reasonOf(() => new Response('<html>salah</html>', { status: 400 })), ['login', 'Google answered unknown'])
+  assert.deepEqual(await reasonOf(() => new Response('<html>macet</html>', { status: 502 })), ['koneksi', 'Google answered unknown'])
   s.google.fetch = async () => {
     throw new Error(`ECONNRESET ${REFRESH}`)
   }
@@ -391,7 +432,8 @@ test('WB-277 every pull asks Google for a fresh access token, and tells a refuse
   assert.ok(!everything.includes(REFRESH))
 })
 
-test('WB-278 a connection that Google refuses is shown on Settings and on the Inbox, with a button to connect again (GC-03, GC-21)', async () => {
+test('WB-278 a connection that Google refuses is shown on Settings and on the Inbox, with a button to connect again (GC-03, GC-21, GC-18)', async (t) => {
+  quiet(t)
   const s = setup()
   const failed = (reason) => s.store.setSetting('sinkron_terakhir', JSON.stringify({ ok: false, at: T0.toISOString(), reason }))
 
@@ -411,12 +453,33 @@ test('WB-278 a connection that Google refuses is shown on Settings and on the In
   assert.ok(!html.includes(CLIENT_SECRET))
   html = await s.html('/inbox')
   assert.match(html, /action="\/sync"/)
-  assert.match(html, /Google no longer accepts the Gmail connection\. Connect Gmail again on the Settings page\./)
+  assert.match(html, /Google no longer accepts the Gmail connection\. Connect Gmail again on the <a href="\/settings#gmail">Settings<\/a> page\./)
 
   // Connect again: the saved secret is reused, and the old failure is not what the owner is asked about.
   const res = await s.post('/gmail/connect', { client_id: CLIENT_ID })
   assert.equal(res.status, 303)
-  assert.match(res.headers.get('location'), /^http:\/\/google\.test\/auth\?/)
+  assert.match(res.headers.get('location'), /^http:\/\/127\.0\.0\.1:9\/auth\?/)
+  // Masuk yang ditolak atau gagal tidak mengubah apa-apa: token yang tersimpan masih yang ditolak, jadi peringatannya tetap.
+  let state = new URL(res.headers.get('location')).searchParams.get('state')
+  assert.equal(await s.gmail.finish({ error: 'access_denied', state }), 'denied')
+  assert.match(await s.html('/settings'), /Connect Gmail again/)
+  const goodAnswer = s.google.tokenAnswer
+  const again = await s.post('/gmail/connect', { client_id: CLIENT_ID })
+  state = new URL(again.headers.get('location')).searchParams.get('state')
+  s.google.tokenAnswer = () => json({ error: 'invalid_grant' }, 400)
+  assert.equal(await s.gmail.finish({ code: CODE, state }), 'failed')
+  assert.match(await s.html('/settings'), /Connect Gmail again/)
+  // Sesudah masuk berhasil, penolakan yang lama dilupakan: Settings dan Inbox menceritakan sambungan yang baru.
+  s.google.tokenAnswer = goodAnswer
+  const last = await s.post('/gmail/connect', { client_id: CLIENT_ID })
+  state = new URL(last.headers.get('location')).searchParams.get('state')
+  assert.equal(await s.gmail.finish({ code: CODE, state }), 'ok')
+  html = await s.html('/settings')
+  assert.match(html, /Connected as <strong>uji@contoh\.test<\/strong>/)
+  assert.doesNotMatch(html, /Connect Gmail again|no longer accepts/)
+  html = await s.html('/inbox')
+  assert.match(html, /No emails have been pulled from Gmail yet\./)
+  assert.doesNotMatch(html, /no longer accepts/)
 
   // Other failures, and a good pull, do not say "connect again".
   for (const reason of ['koneksi', 'lain', 'tanpa-penyedia']) {
@@ -468,7 +531,7 @@ test('WB-279 Disconnect revokes the token at Google, then removes the address an
     assert.equal(res.headers.get('location'), '/settings?gmail=unrevoked#gmail')
     assert.equal((await s.gmail.status()).address, null, 'removed locally anyway')
     assert.equal(await s.store.getSetting('gmail_token_segar'), '')
-    assert.match(await s.html('/settings?gmail=unrevoked'), /Google could not be reached\. Also remove Wragad at myaccount\.google\.com\/permissions\./)
+    assert.match(await s.html('/settings?gmail=unrevoked'), /Google did not confirm the cancellation\. Also remove Wragad at myaccount\.google\.com\/permissions\./)
   }
 })
 

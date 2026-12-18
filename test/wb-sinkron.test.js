@@ -158,7 +158,7 @@ test('WB-175 failures are recorded by type, logged, and shown on the page withou
 
   const html = await (await page(login.store, login.sync).get('/inbox')).text()
   assert.match(html, /<div class="kabar tarik gagal" role="status">/)
-  assert.match(html, /failed\. Google no longer accepts the Gmail connection\. Connect Gmail again on the Settings page/)
+  assert.match(html, /failed\. Google no longer accepts the Gmail connection\. Connect Gmail again on the <a href="\/settings#gmail">Settings<\/a> page\./)
   assert.doesNotMatch(html, /undefined/)
   assert.match(html, /Try pulling again/)
   assert.doesNotMatch(html, /rincian-dari-server/)
@@ -168,7 +168,9 @@ test('WB-175 failures are recorded by type, logged, and shown on the page withou
   const broken = await setup([message()], { fetch: new Error('putus') })
   assert.equal((await broken.sync()).reason, 'lain')
   assert.equal(broken.log.closed, 1)
-  assert.match(await (await page(broken.store, broken.sync).get('/inbox')).text(), /written in the app log\. Check that log, then pull again\./)
+  const brokenHtml = await (await page(broken.store, broken.sync).get('/inbox')).text()
+  assert.match(brokenHtml, /written in the app log\. Check that log, then pull again\./)
+  assert.doesNotMatch(brokenHtml, /Connect Gmail again/, 'only a refused login sends the owner to Settings')
   assert.equal((await setup([message()], { open: new SyncError('koneksi', 'x') }).then((s) => s.sync())).reason, 'koneksi')
 })
 

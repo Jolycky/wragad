@@ -21,12 +21,14 @@ npm run build && node --test --experimental-test-coverage --test-reporter=lcov \
 
 In the `lcov.info` file, a line `BRDA:<line>,<block>,<branch>,0` is a branch that never ran. The line numbers are lines of `dist/*.js`, because the tests load the compiled files.
 
-**Before and after (18 December 2026):**
+**Before and after the first white box pass (18 December 2026, pull request 19):**
 
 | | Lines | Branches |
 |---|---|---|
 | Before | 98.2% | 92.0% |
 | After | 99.0% | 96.5% |
+
+Later work (black box tests, the notification panel, the Gmail sign-in) moved the numbers again. The current ones are in `08-kasus-uji.md`, under "Latest results".
 
 The branches found, and the test that now runs each one that has a visible effect:
 
@@ -53,7 +55,7 @@ The branches found, and the test that now runs each one that has a visible effec
 | Where | Why it stays |
 |---|---|
 | `src/node.ts`, the automatic pull and read after startup (72.7% of branches overall) | The timer runs whenever the interval is above zero, and each turn returns at once when Gmail is not connected. BB-45 covers that with the default interval. A turn with Gmail connected (the pull, the AI read, and the handler around them) would sign in to the real `imap.gmail.com` with a made-up address, so no test lets it happen. BB-49 sets the interval to 0 for that reason: its first version did dial Google. The rest of the startup (AI on or off, MCP closed or open, token length, the old Gmail values) is walked by the black box tests in section 2, whose server processes do count in the coverage number. |
-| `src/gmail.ts`, `options.urls ?? GOOGLE_URLS` and `options.openMail ?? openImap` (98.0% of its branches) | `node.ts` always passes the URLs, so the first default is never used by the app. The second is the real mail connection, which the tests replace with a fake session on purpose. |
+| `src/gmail.ts`, `options.urls ?? GOOGLE_URLS` and `options.openMail ?? openImap` (98.1% of its branches) | `node.ts` always passes the URLs, so the first default is never used by the app. The second is the real mail connection, which the tests replace with a fake session on purpose. |
 | `scripts/ekspor-latih.mjs`, the part that runs when the script is started directly | Same reason: it only runs from the command line. |
 | `text ?? ''`, `value ?? null`, and similar default operands in routes and pages | Both sides give the same visible result for the inputs that exist. A test would only restate the code. |
 | `src/mcp.ts`, `saved ? describe(saved) : { id }` | The transaction was just written one line earlier, so reading it back cannot return nothing. |
@@ -104,7 +106,7 @@ Two more tests came out of this work. WB-267 checks what a budget counts as spen
 
 **What it found.** On the first run, M11 and M12 were not caught by any test, and M5 and M7 were caught by no test that existed before this work. All four are covered now. M7 matters most: without the name check, the old tests still saw the rename refused, but the account's transactions had already been moved to the other account's name.
 
-**The Gmail sign-in (document 21), 18 December 2026.** The same method for `src/gmail.ts`, `src/routes-gmail.ts`, the Gmail card, the page policy, and the startup log. One difference: each breakage was run against the whole suite (about 10 seconds), not only the new tests, so a catch by any test counts. The 46 breakages were picked for what would hurt most: the checks that keep the sign-in from being forged or replayed, the secrets, and the difference between "Google refused" and "Google is unreachable". A row with several numbers groups breakages of the same kind, each run on its own.
+**The Gmail sign-in (document 21), 18 December 2026.** The same method for `src/gmail.ts`, `src/routes-gmail.ts`, the Gmail card, the page policy, and the startup log. One difference: each breakage was run against the whole suite (about 10 seconds), not only the new tests, so a catch by any test counts. The first 46 breakages were picked for what would hurt most: the checks that keep the sign-in from being forged or replayed, the secrets, and the difference between "Google refused" and "Google is unreachable". A row with several numbers groups breakages of the same kind, each run on its own.
 
 | No. | Breakage introduced | Caught by |
 |---|---|---|
@@ -144,8 +146,20 @@ Two more tests came out of this work. WB-267 checks what a budget counts as spen
 | G44 | Requests to Google have no time limit | WB-277 (survived at first) |
 | G45 | An empty secret field overwrites the saved secret | WB-273, BB-49 |
 | G46 | A network error while talking to Google is thrown instead of handled | WB-276, WB-277, WB-279 |
+| G47, G57 | A new sign-in leaves the old refusal in place (the call is missing, or it does nothing) | WB-278 |
+| G48, G49 | Two identical returns at the same moment both reach Google (the check or the marker is missing) | WB-275 |
+| G50 | A good answer with an unreadable body counts as a login problem | WB-277 |
+| G51 | Every unreadable answer counts as a network problem, even a refusal | WB-276, WB-277 |
+| G52, G60 | A message code is looked up without checking it belongs to the table (`constructor`), or an unknown code shows another message | WB-275, WB-278 |
+| G53, G54 | `GOOGLE_BASE_URL` accepts any address, or any text that contains a local address | WB-274 |
+| G55 | The Inbox notice has no link to Settings | WB-175, WB-278 |
+| G56 | The "Gmail sign-in is the exception" sentence shows without a Gmail card | WB-273 |
+| G58 | A refused or failed return wipes the old refusal too | WB-278 |
+| G59 | The Inbox notice sends the owner to Settings for every kind of failure | WB-175 |
 
-**What it found.** Five of the 46 survived the first run, and each one was a test that looked at the wrong thing:
+**Fourteen more (G47 to G60), after the pull request review.** The reviewer found real gaps, so each fix got its own breakage before it was trusted. All 14 were caught in the end. G59 took three tries. The first did not compile, because TypeScript saw that its test could never be true. The second (`true &&`) was caught only by BB-45, a test about something else, so WB-175 now also checks that a failure other than a refused login has no link, and the third run was caught by it. The reconnect fix can be broken two ways: by never forgetting the old refusal (G47, G57), or by forgetting it too early (G58). The second way needed a test of its own, a refused return that must leave the warning in place, and that test was written before G58 was run.
+
+**What the first 46 found.** Five survived the first run, and each one was a test that looked at the wrong thing:
 
 - **G22, an old access token reused.** The fake Google handed out the same access token every time, so a reused one looked the same as a new one. Each answer now carries a new token and the test checks the order they reach the mail session.
 - **G25, status 500.** The tests had a 429 and a 503 but never a plain 500, the edge of "500 and above". It is there now.

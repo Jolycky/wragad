@@ -18,7 +18,7 @@ export const GMAIL_MESSAGES: Record<string, { text: string; failed: boolean }> =
   },
   disconnected: { text: 'Gmail is disconnected. The saved sign-in was removed.', failed: false },
   unrevoked: {
-    text: 'Gmail is disconnected here, but Google could not be reached. Also remove Wragad at myaccount.google.com/permissions.',
+    text: 'Gmail is disconnected here, but Google did not confirm the cancellation. Also remove Wragad at myaccount.google.com/permissions.',
     failed: true,
   },
 }

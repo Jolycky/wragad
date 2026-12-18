@@ -105,12 +105,14 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     const status = await gmail.status()
     // Google menolak sambungan yang tersimpan: penarikan terakhir gagal dengan alasan login (GC-21).
     const last = status.address ? await readLastSync(store) : null
+    // Hanya kode yang kita kenal. "constructor" dan "__proto__" bukan pesan, walau objek JavaScript punya kunci itu.
+    const code = c.req.query('gmail') ?? ''
     return {
       address: status.address,
       clientId: extra.gmailClientId ?? status.clientId,
       hasSecret: status.hasSecret,
       needsReconnect: last !== null && !last.ok && last.reason === 'login',
-      message: GMAIL_MESSAGES[c.req.query('gmail') ?? ''],
+      message: Object.hasOwn(GMAIL_MESSAGES, code) ? GMAIL_MESSAGES[code] : undefined,
       errors: extra.gmailErrors ?? {},
     }
   }
