@@ -8,6 +8,7 @@ import { ingest, parseIncoming } from './ingest.js'
 import type { Metrics } from './metrics.js'
 import { loadProviders } from './providers.js'
 import { accountRoutes } from './routes-akun.js'
+import { budgetRoutes } from './routes-anggaran.js'
 import { settingsRoutes } from './routes-pengaturan.js'
 import { reviewRoutes } from './routes-tinjau.js'
 import { transactionRoutes } from './routes-transaksi.js'
@@ -141,6 +142,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   reviewRoutes(app, deps)
   settingsRoutes(app, deps)
   accountRoutes(app, deps)
+  budgetRoutes(app, deps)
 
   // Pintu MCP. Tanpa token yang cocok tidak ada yang bisa membaca atau mencatat lewat sini.
   app.use(

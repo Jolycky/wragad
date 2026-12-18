@@ -18,7 +18,7 @@ export function Amount(props: { t: Pick<Transaction, 'amount' | 'direction'> }) 
 }
 
 // Pindah ke bulan sebelum dan sesudahnya. Hanya bulan yang sah dan sudah datang yang ditawarkan.
-function PeriodNav(props: { base: string; month: string }) {
+export function PeriodNav(props: { base: string; month: string }) {
   const prev = shiftMonth(props.month, -1)
   const next = shiftMonth(props.month, 1)
   const thisMonth = wibParts(new Date().toISOString()).month

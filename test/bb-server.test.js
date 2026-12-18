@@ -285,7 +285,7 @@ test('BB-24 the side menu and the tab bar lead to pages that all exist (LN-12, L
     .flatMap((nav) => [...nav[0].matchAll(/href="([^"]+)"/g)])
     .map((m) => m[1])
   assert.deepEqual(links, [
-    '/', '/transactions', '/accounts', '/review', '/inbox', '/sources', '/settings',
+    '/', '/transactions', '/accounts', '/budgets', '/review', '/notifications', '/inbox', '/sources', '/settings',
     '/', '/transactions', '/transactions/new', '/review', '/more',
   ])
   for (const link of new Set(links)) assert.equal((await get(link)).status, 200, link)

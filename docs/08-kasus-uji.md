@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 175 tests, 175 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, the AI reader, category icons, and Accounts were added.
+18 December 2026: 181 tests, 181 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, the AI reader, category icons, Accounts, Budgets, and Notifications were added.
 
 To make sure the tests really guard the code, the code was broken on purpose ten times, one at a time. All of them were caught:
 
@@ -273,6 +273,19 @@ File: `test/wb-akun.test.js`. Tests the balance rule, the Accounts screen, the a
 | WB-222 | Accounts screen: empty state, then total, list, negative balance in text, and names not set up (AK-10, AK-11, AK-13) |
 | WB-223 | Adding and editing an account: saved, wrong input rejected, a rename moves its transactions (AK-03, AK-12) |
 | WB-224 | The transaction form suggests the set-up account names (AK-14) |
+
+### White box: Budgets and notifications
+
+File: `test/wb-anggaran.test.js`. Tests budget levels, the notification list and dismissing, the Budgets screen and its forms, and the Notifications page with its counts. The requirements are in `19-spec-budgets-notifications.md`.
+
+| No. | Case |
+|---|---|
+| WB-230 | Budget levels use whole numbers, and days left count today (NT-01, AG-11) |
+| WB-231 | Notices: one per budget at its highest level, then Review, then failed emails (NT-01..NT-04) |
+| WB-232 | A dismissed notice returns only when it gets worse, and stale entries are dropped (NT-11) |
+| WB-233 | Budgets screen: empty states, spent against the limit, over budget in words, and the total (AG-10..AG-12, AG-14) |
+| WB-234 | Adding, changing, and removing a budget, with wrong input rejected (AG-13) |
+| WB-235 | Notifications: empty state, count in the menu and the bell, dismiss hides it (NT-10, NT-20, NT-21) |
 
 ### Black box: real server over HTTP
 

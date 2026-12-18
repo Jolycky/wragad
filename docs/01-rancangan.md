@@ -184,7 +184,7 @@ Phase 1 deliberately has no parser. The goal is to prove one path end to end fir
 ## 7. What we deliberately do not build
 
 - Multiple users, registration, roles.
-- Budgets, savings goals, investments.
+- Savings goals, investments. (Budgets were on this list until 18 December 2026, when the owner chose them; see `19-spec-budgets-notifications.md`.)
 - Double-entry accounting.
 - Queues, microservices, event bus. One Worker and one database are enough.
 - AI categorization in the early phases. A rule like "merchant contains X, so category Y" is cheaper and you can debug it yourself.
