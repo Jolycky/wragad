@@ -106,6 +106,7 @@ Since 18 December 2026 a donut chart with a legend, replacing the bars. The rule
 - **Colours:** seven category hues in a fixed order (blue, teal, yellow, pink, green, violet, red), tokens `--k1` to `--k7`, with their own steps for the dark theme. Orange is left out because it means "needs your action". With seven colours they repeat from the eighth category on; then the icon and the legend name tell categories apart. In the light theme teal, yellow, and pink are under 3:1 against white, so the chart never stands alone: the legend writes every name, amount, and share.
 - **Donut:** one segment per category in its colour, a thin gap of the card colour between segments, grey for expenses without a category. It is hidden from screen readers because the legend says the same in text.
 - **Category chip:** the category icon in ink on an 18% tint of its colour, inside a 2px ring of the full colour. The ring links a row to its segment; the ink icon stays readable on every hue. A transaction without a category gets a grey ring. The chip starts every transaction row and every legend row, and is decoration for screen readers because the name is written next to it.
+- **Budget bar:** a thin bar in the category colour, as long as the share used. At 100% and above it turns to the accent, the colour for "needs your attention", and the status line under it says the same in words, so the bar never stands alone.
 - **Icons:** 17 inline line icons on the same 24 x 24 grid as the menu icons, each named on the edit page (Food, Coffee, Groceries, and so on).
 
 ## References
@@ -126,11 +127,11 @@ Phone first. Three states, decided by when the content stops fitting:
 
 Navigation follows the flow of Spendee's web app, which the owner chose on 18 December 2026 (it replaced the top bar). Only the flow and layout are taken, not Spendee's colours, icons, or name. The details and the numbered rules are in `docs/16-spec-layout.md`.
 
-- **60rem and up:** a menu on the left, 15rem wide, the full height of the window. At the top the name Wragad and an outlined "Add transaction" button. Then the main group (Overview, Transactions, Accounts, Review) and, pinned to the bottom, Inbox, Sources, and Settings.
-- **Below 60rem:** a slim top bar with the name, and a tab bar fixed to the bottom with Overview, Transactions, Add, Review, and More. The page reserves the bar's height so nothing hides behind it. More opens a page that lists Accounts, Inbox, Sources, and Settings.
+- **60rem and up:** a menu on the left, 15rem wide, the full height of the window. At the top the name Wragad and an outlined "Add transaction" button. Then the main group (Overview, Transactions, Accounts, Budgets, Review, Notifications) and, pinned to the bottom, Inbox, Sources, and Settings.
+- **Below 60rem:** a slim top bar with the name and a bell that opens Notifications, with the number not dismissed, and a tab bar fixed to the bottom with Overview, Transactions, Add, Review, and More. The page reserves the bar's height so nothing hides behind it. More opens a page that lists Accounts, Budgets, Inbox, Sources, and Settings.
 - **The open page** is marked with `aria-current`, bold text, and a `--surface` background in the side menu, or bold text and a thicker icon in the tab bar.
 - **Review count:** when transactions wait for review or emails could not be read, Review shows a small count in the accent colour, because it needs the owner's action. A hidden text says "N waiting".
-- **Icons:** drawn inline as 24 x 24 line icons, so no outside file is loaded. Each one pictures its own page: a cut circle for Overview, lines for Transactions, a wallet for Accounts, a ticked box for Review, an envelope for Inbox, a funnel for Sources, sliders for Settings. They always sit next to a text label.
+- **Icons:** drawn inline as 24 x 24 line icons, so no outside file is loaded. Each one pictures its own page: a cut circle for Overview, lines for Transactions, a wallet for Accounts, a gauge for Budgets, a ticked box for Review, a bell for Notifications, an envelope for Inbox, a funnel for Sources, sliders for Settings. They always sit next to a text label.
 - **Add transaction** in the side menu is outlined, not ink, because every page keeps one ink button for its own main action.
 - **The Overview is the home page** (`/`). It steps by month with links to the previous and next month; months that have not come yet are not offered.
 

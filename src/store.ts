@@ -68,6 +68,17 @@ export type Account = { id: number; name: string; openingBalance: number }
 // Akun beserta saldo dan banyak transaksinya, dihitung saat dibaca (AK-02).
 export type AccountWithBalance = Account & { balance: number; count: number }
 
+// Anggaran satu kategori beserta yang sudah terpakai dalam satu bulan (AG-02).
+export type Budget = {
+  id: number
+  categoryId: number
+  category: string
+  categoryIcon: string | null
+  categoryColor: number | null
+  amount: number
+  spent: number
+}
+
 export type Category = { id: number; name: string; icon: string | null; color: number | null }
 
 // Satu aturan mengenali email: dari domain mana, dan subjek seperti apa yang diterima atau ditolak.
@@ -130,6 +141,12 @@ export interface Store {
   addAccount(name: string, openingBalance: number, now: string): Promise<boolean>
   // Mengganti nama juga mengganti teks akun di transaksinya (AK-03). false kalau namanya dipakai akun lain.
   updateAccount(id: number, name: string, openingBalance: number): Promise<boolean>
+  // Semua anggaran dengan pengeluaran terkonfirmasi kategorinya antara from dan to.
+  listBudgets(from: string, to: string): Promise<Budget[]>
+  // Mengembalikan false kalau kategori itu tidak ada atau sudah punya anggaran.
+  addBudget(categoryId: number, amount: number, now: string): Promise<boolean>
+  updateBudget(id: number, amount: number): Promise<boolean>
+  deleteBudget(id: number): Promise<boolean>
   listCategories(): Promise<Category[]>
   // Mengembalikan false kalau nama itu sudah ada.
   addCategory(name: string): Promise<boolean>
@@ -226,6 +243,18 @@ export const SQL = {
   updateAccount: 'UPDATE OR IGNORE akun SET nama = ?, saldo_awal = ? WHERE id = ?',
   renameAccountOnTransactions: 'UPDATE transaksi SET akun = ? WHERE akun = ? COLLATE NOCASE',
   accountNameTaken: 'SELECT id FROM akun WHERE nama = ? COLLATE NOCASE AND id <> ?',
+  listBudgets: `
+    SELECT b.id, b.kategori_id AS categoryId, k.nama AS category, k.ikon AS categoryIcon, k.warna AS categoryColor,
+      b.jumlah AS amount, COALESCE(SUM(t.jumlah), 0) AS spent
+    FROM anggaran b JOIN kategori k ON k.id = b.kategori_id
+    LEFT JOIN transaksi t ON t.kategori_id = b.kategori_id AND t.arah = 'keluar' AND t.status = 'dikonfirmasi'
+      AND t.dihapus_pada IS NULL AND t.terjadi_pada >= ? AND t.terjadi_pada < ?
+    GROUP BY b.id ORDER BY k.nama COLLATE NOCASE`,
+  addBudget: `
+    INSERT INTO anggaran (kategori_id, jumlah, dibuat_pada) SELECT id, ?, ? FROM kategori WHERE id = ?
+    ON CONFLICT(kategori_id) DO NOTHING`,
+  updateBudget: 'UPDATE anggaran SET jumlah = ? WHERE id = ?',
+  deleteBudget: 'DELETE FROM anggaran WHERE id = ?',
   listCategories: 'SELECT id, nama AS name, ikon AS icon, warna AS color FROM kategori ORDER BY nama COLLATE NOCASE',
   addCategory: 'INSERT INTO kategori (nama) VALUES (?) ON CONFLICT(nama) DO NOTHING',
   updateCategory: 'UPDATE OR IGNORE kategori SET nama = ?, ikon = ?, warna = ? WHERE id = ?',
@@ -304,6 +333,10 @@ export function createStore(db: Db): Store {
       if (old.name !== name) await db.run(SQL.renameAccountOnTransactions, [name, old.name])
       return (await db.run(SQL.updateAccount, [name, opening, id])).changes === 1
     },
+    listBudgets: (from, to) => rows<Budget>(SQL.listBudgets, [from, to]),
+    addBudget: async (categoryId, amount, now) => (await db.run(SQL.addBudget, [amount, now, categoryId])).changes === 1,
+    updateBudget: async (id, amount) => (await db.run(SQL.updateBudget, [amount, id])).changes === 1,
+    deleteBudget: async (id) => (await db.run(SQL.deleteBudget, [id])).changes === 1,
     listCategories: () => rows<Category>(SQL.listCategories, []),
     addCategory: async (name) => (await db.run(SQL.addCategory, [name])).changes === 1,
     updateCategory: async (id, f) => (await db.run(SQL.updateCategory, [f.name, f.icon, f.color, id])).changes === 1,

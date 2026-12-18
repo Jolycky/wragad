@@ -197,6 +197,7 @@ A guide to setting it up in a Cloudflare account has not been written yet.
 | `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Routes and page for the Review screen |
 | `src/web-kategori.tsx` | Category icons, colours, and the chip |
 | `src/routes-akun.ts`, `src/web-akun.tsx` | Routes and pages for Accounts |
+| `src/routes-anggaran.ts`, `src/web-anggaran.tsx`, `src/notifikasi.ts` | Budgets, Notifications, and how notifications are counted |
 | `src/store.ts` | The storage interface and all SQL |
 | `src/store-sqlite.ts`, `src/store-d1.ts` | Two storage implementations |
 | `src/web.tsx` | Pages |

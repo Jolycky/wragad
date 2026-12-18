@@ -26,7 +26,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 |---|---|
 | LN-01 | `/` shows the Overview for the current month. `/overview` redirects to `/`, keeping the `month` parameter (the only one the Overview reads) |
 | LN-02 | The inbox moves from `/` to `/inbox` |
-| LN-03 | `/more` lists the pages that do not fit in the phone tab bar: Accounts (since docs/18), Inbox, Sources, Settings, each with one line saying what it is for |
+| LN-03 | `/more` lists the pages that do not fit in the phone tab bar: Accounts (since docs/18), Budgets (since docs/19), Inbox, Sources, Settings, each with one line saying what it is for |
 
 ### Wide screens (60rem and up)
 
@@ -34,7 +34,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 |---|---|
 | LN-10 | A menu on the left, 15rem wide, the full height of the window, on `--bg` with a `--garis` edge. The page content sits on the canvas to its right |
 | LN-11 | Top of the menu: the name Wragad as text, then an outlined button "Add transaction". Outlined, not ink, because each page keeps one ink button for its own main action |
-| LN-12 | Main group, in this order: Overview, Transactions, Accounts, Review. Accounts joined on 18 December 2026 (docs/18). Secondary group pinned to the bottom of the menu: Inbox, Sources, Settings |
+| LN-12 | Main group, in this order: Overview, Transactions, Accounts, Budgets, Review, Notifications. Accounts joined on 18 December 2026 (docs/18), Budgets and Notifications the same day (docs/19). Secondary group pinned to the bottom of the menu: Inbox, Sources, Settings |
 | LN-13 | The open page is marked with `aria-current="page"`, weight 600, and a `--surface` background. Not by colour alone |
 | LN-14 | Review shows a count when transactions wait for review or emails could not be read. The count uses the accent, because it needs the owner's action, and has visually hidden text ("3 waiting") |
 
@@ -42,12 +42,12 @@ This change moves the navigation and turns the home page into the Overview. Cate
 
 | ID | Requirement |
 |---|---|
-| LN-20 | A slim top bar with the name Wragad. No menu row. The bar leaves room for the phone's top safe area |
+| LN-20 | A slim top bar with the name Wragad and, since docs/19, the Notifications bell. No menu row. The bar leaves room for the phone's top safe area |
 | LN-21 | A tab bar fixed to the bottom with five items: Overview, Transactions, Add, Review, More. Every item has an icon and a visible label |
 | LN-22 | Each tab is at least 44 px tall and the bar respects the phone's bottom safe area |
 | LN-23 | The page reserves the bar's height at the bottom, so the last row and the last button are never hidden |
 | LN-24 | The Review tab shows the same count as LN-14 |
-| LN-25 | More is marked as open on `/more`, `/accounts` (since docs/18), `/inbox`, `/sources`, and `/settings` and their sub-pages |
+| LN-25 | More is marked as open on `/more`, `/accounts` (since docs/18), `/budgets` (since docs/19), `/inbox`, `/sources`, and `/settings` and their sub-pages |
 
 ### Overview
 

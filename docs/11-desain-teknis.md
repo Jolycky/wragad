@@ -17,7 +17,7 @@ One Node process, one SQLite file, one user. The same code can also run on Cloud
 | Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
 | Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail puller (all three only loaded on the Node path) |
 | JavaScript in the browser | None |
-| Tests | 175, with Node's built-in test runner |
+| Tests | 181, with Node's built-in test runner |
 
 ## 2. Goals and non-goals
 
@@ -95,13 +95,15 @@ The rule that keeps this structure: the core does not read `process.env` and doe
 | `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Routes and pages for Sources and Settings | Store secrets |
 | `src/web-kategori.tsx` | The fixed list of category icons and colours, and the category chip | Touch the database |
 | `src/routes-akun.ts`, `src/web-akun.tsx` | Routes and pages for Accounts: list with balances, add, edit | Store a balance |
+| `src/routes-anggaran.ts`, `src/web-anggaran.tsx` | Routes and pages for Budgets and Notifications | Store what was spent |
+| `src/notifikasi.ts` | Builds the notification list from budgets, Review, and failed emails, and remembers what was dismissed | Push anything outside the app |
 | `src/transaksi-form.ts` | Checks form input. A pure function | Touch the database |
 | `src/money.ts`, `src/waktu.ts` | Read and write rupiah, convert WIB to UTC, month ranges | Depend on the computer clock |
 | `src/metrics.ts` | In-memory counters, Prometheus text format | Store email contents |
 
 ## 4. Data
 
-Six tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `transaksi` and `kategori` by `migrations/0002_transaksi.sql`, `penyedia` and `pengaturan` by `migrations/0003_penyedia_pengaturan.sql`. Columns were added later by `0004_catatan_baca.sql` and `0005_kategori_tampilan.sql`. `akun` is created by `migrations/0006_akun.sql`.
+Seven tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `transaksi` and `kategori` by `migrations/0002_transaksi.sql`, `penyedia` and `pengaturan` by `migrations/0003_penyedia_pengaturan.sql`. Columns were added later by `0004_catatan_baca.sql` and `0005_kategori_tampilan.sql`. `akun` is created by `migrations/0006_akun.sql`, `anggaran` by `migrations/0007_anggaran.sql`.
 
 **email_mentah**
 
@@ -139,6 +141,8 @@ Six tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `tr
 | `dihapus_pada` | text, nullable | Filled means deleted and still restorable |
 
 `akun` holds `id`, a `nama` that is unique without regard to case, `saldo_awal` (whole rupiah, may be negative), and `dibuat_pada`. It is linked to transactions by name, not by ID: a transaction belongs to an account when its `akun` text matches, ignoring case. The balance is counted on every read (docs/18-spec-accounts.md).
+
+`anggaran` holds `id`, a unique `kategori_id`, `jumlah` (the monthly limit, whole rupiah above zero), and `dibuat_pada`. What was spent is counted on every read. Dismissed notifications are not a table: they live in `pengaturan` under `notifikasi_tutup` as JSON (docs/19-spec-budgets-notifications.md).
 
 `kategori` holds `id`, a unique `nama`, and since `migrations/0005_kategori_tampilan.sql` an icon `ikon` (text from the fixed list in `src/web-kategori.tsx`) and a colour `warna` (1 to 7). Both may be empty; the screen then uses the tag icon and a colour from the ID.
 
@@ -187,6 +191,9 @@ Data rules:
 | `GET /settings` | Display name and category list | Host |
 | `GET /settings/categories/:id` | Edit one category: name, icon, colour | Host |
 | `GET /accounts`, `/accounts/new`, `/accounts/:id` | Accounts with balances, the add form (`?name=` fills the name), the edit form | Host |
+| `GET /budgets`, `/budgets/new`, `/budgets/:id` | Budgets for one month (`?month=`), the add form, the edit form | Host |
+| `POST /budgets`, `/budgets/:id`, `/budgets/:id/delete` | Add a budget, change its limit, remove it | Host, form origin, 20 KB limit |
+| `GET /notifications`, `POST /notifications/dismiss` | The notification list, and dismissing one by its key | Host; the POST also form origin, 20 KB limit |
 | `POST /accounts`, `/accounts/:id` | Add an account, save its name and opening balance. A rename also renames the account text on its transactions: transactions first, the account second, without a database transaction. If the second write fails, saving the same form again finishes it | Host, form origin, 20 KB limit |
 | `POST /mcp` | MCP endpoint for AI clients: five tools to read and record. Node path only, and only exists if `MCP_TOKEN` is set | Host, 1 MB limit, token |
 | `POST /settings/name`, `/settings/categories`, `/settings/categories/:id` | Save the name, add a category, save a category's name, icon, and colour | Host, form origin, 20 KB limit |
@@ -295,7 +302,7 @@ App logs right now are only startup, migration, and error lines. Email contents 
 
 | Kind | Count | How |
 |---|---|---|
-| White box | 146 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
+| White box | 152 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
 | Black box | 29 | Runs `node dist/node.js` on a random port, only over HTTP |
 
 CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.

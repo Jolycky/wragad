@@ -5,6 +5,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { Store, StoredEmail } from './store.js'
 import type { AiProblem } from './ai.js'
 import { MAX_BODY_BYTES } from './ingest.js'
+import { noticeState } from './notifikasi.js'
 import type { SyncResult } from './sync.js'
 
 const SITE = 'Wragad'
@@ -65,6 +66,23 @@ body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 /* Angka yang menunggu tindakan pemilik, jadi memakai aksen. Artinya juga dibawa teks tersembunyi. */
 .hitung { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--aksen-batas); border-radius: 0.625rem; background: var(--aksen-latar); color: var(--aksen); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tab .hitung { position: absolute; top: 0.25rem; left: calc(50% + 0.375rem); }
+/* Lonceng di bar atas HP: target 44 px, angka menempel di pojok kanan atas ikon. */
+.lonceng { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: auto; border-radius: var(--sudut); color: var(--fg); }
+.lonceng[aria-current="page"] .ikon { stroke-width: 2.25; }
+.lonceng .hitung { position: absolute; top: 0.125rem; right: 0; }
+/* Batang anggaran: panjang sesuai bagian yang terpakai, warna kategori. Penuh atau lewat memakai aksen. */
+.batang { --k: var(--batas); display: block; height: 0.5rem; margin: 0.375rem 0 0.25rem; border-radius: 0.25rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--garis); overflow: hidden; }
+.batang > span { display: block; height: 100%; border-radius: 0.25rem; background: var(--k); }
+.batang.lewat > span { background: var(--aksen-batas); }
+.status-anggaran { display: block; font-size: 0.875rem; color: var(--muted); }
+.status-anggaran.tindakan { color: var(--aksen); font-weight: 600; }
+.daftar-notifikasi { list-style: none; margin: 1rem 0 0; padding: 0; }
+.daftar-notifikasi li { padding: 1rem; }
+.daftar-notifikasi li + li { border-top: 1px solid var(--garis); }
+.daftar-notifikasi p { margin: 0; }
+.aksi-notifikasi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.5rem; }
+.aksi-notifikasi a { display: inline-flex; align-items: center; min-height: 44px; }
+.aksi-notifikasi form { margin: 0; }
 /* Chip kategori: ikon tinta di atas warna kategori yang dipudarkan, dalam cincin warna penuh. Cincinnya
    yang menyambungkan baris ke potongan grafik. Tanpa kategori: chip netral. */
 .chip { --k: var(--batas); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.25rem; height: 2.25rem; border: 2px solid var(--k); border-radius: 50%; background: color-mix(in oklab, var(--k) 18%, var(--bg)); color: var(--fg); }
@@ -188,8 +206,6 @@ table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
 /* Batang bagian: panjangnya sebanding dengan bagian kategori itu dari seluruh uang keluar. */
 .rinci { display: grid; gap: 1rem; list-style: none; margin: 0; padding: 0; }
 .rinci-atas { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-.batang { display: block; height: 6px; margin: 0.375rem 0 0.25rem; border-radius: 3px; background: var(--garis); overflow: hidden; }
-.batang span { display: block; height: 100%; border-radius: 3px; background: var(--fg); }
 th, td { padding: 0.5rem 0; border-bottom: 1px solid var(--garis); text-align: left; vertical-align: top; overflow-wrap: break-word; }
 th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 .kanan { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 1rem; }
@@ -308,7 +324,9 @@ const MAIN_MENU = [
   { key: 'overview', href: '/', label: 'Overview', icon: 'overview' },
   { key: 'transactions', href: '/transactions', label: 'Transactions', icon: 'transactions' },
   { key: 'accounts', href: '/accounts', label: 'Accounts', icon: 'accounts' },
+  { key: 'budgets', href: '/budgets', label: 'Budgets', icon: 'budgets' },
   { key: 'review', href: '/review', label: 'Review', icon: 'review' },
+  { key: 'notifications', href: '/notifications', label: 'Notifications', icon: 'notifications' },
 ] as const
 const OTHER_MENU = [
   { key: 'inbox', href: '/inbox', label: 'Inbox', icon: 'inbox', about: 'Every email from your banks and wallets, with its read status.' },
@@ -316,11 +334,10 @@ const OTHER_MENU = [
   { key: 'settings', href: '/settings', label: 'Settings', icon: 'settings', about: 'Your display name and your categories.' },
 ] as const
 
-// Halaman yang ada di tab bawah HP. Sisanya dibuka lewat More.
-const TAB_KEYS: readonly string[] = ['overview', 'transactions', 'review']
 // Isi halaman More: halaman utama yang tidak muat di tab, lalu halaman pengaturan.
 const MORE_PAGES = [
   { key: 'accounts', href: '/accounts', label: 'Accounts', about: 'Cash, bank accounts, wallets, and cards, each with its balance.' },
+  { key: 'budgets', href: '/budgets', label: 'Budgets', about: 'A monthly limit per category, and what is left of it.' },
   ...OTHER_MENU,
 ] as const
 
@@ -331,6 +348,8 @@ export type MenuKey = (typeof MAIN_MENU)[number]['key'] | (typeof OTHER_MENU)[nu
 const ICONS = {
   overview: <><circle cx="12" cy="12" r="8" /><path d="M12 4v8h8" /></>,
   transactions: <path d="M4 6h16M4 12h16M4 18h10" />,
+  budgets: <><path d="M4 17a8 8 0 0 1 16 0" /><path d="M12 17l4-5" /></>,
+  notifications: <><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
   accounts: <><path d="M4 7a2 2 0 0 1 2-2h12v4M4 7v10a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2z" /><circle cx="16" cy="14" r="1.2" /></>,
   review: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 12l3 3 5-6" /></>,
   add: <path d="M12 5v14M5 12h14" />,
@@ -348,33 +367,34 @@ function Icon(props: { name: keyof typeof ICONS }) {
   )
 }
 
-function Waiting(props: { n: number }) {
+function Waiting(props: { n: number; label?: string }) {
   if (props.n === 0) return null
   return (
     <>
       <span class="hitung" aria-hidden="true">
         {props.n}
       </span>
-      <span class="sr">, {props.n} waiting</span>
+      <span class="sr">, {props.n} {props.label ?? 'waiting'}</span>
     </>
   )
 }
 
 // Halaman tidak tahu apa-apa soal database. Penyimpan diberikan lewat konteks oleh render() di bawah,
 // lalu Layout menghitung sendiri berapa yang menunggu di Tinjau untuk angka di menu.
-type CountingStore = Pick<Store, 'countUnconfirmed' | 'emailStats'>
+type CountingStore = Pick<Store, 'countUnconfirmed' | 'emailStats' | 'listBudgets' | 'getSetting'>
 const StoreContext = createContext<CountingStore | null>(null)
 
 // Yang menunggu di Tinjau: transaksi Perlu dicek ditambah email yang gagal dibaca.
-async function waitingForReview(store: CountingStore | null): Promise<number> {
-  if (!store) return 0
+// Notifikasi yang belum ditutup dihitung dari keadaan yang sama (docs/19).
+async function menuCounts(store: CountingStore | null): Promise<{ waiting: number; notices: number }> {
+  if (!store) return { waiting: 0, notices: 0 }
   try {
-    const failed = (await store.emailStats()).find((s) => s.status === 'gagal')?.count ?? 0
-    return (await store.countUnconfirmed()) + failed
+    const state = await noticeState(store, new Date().toISOString())
+    return { waiting: state.waiting + state.failed, notices: state.shown.length }
   } catch (err) {
     // Angka di menu tidak boleh membuat seluruh halaman gagal. Penyebabnya tetap tercatat di log.
-    console.error('Could not count items waiting for review:', err instanceof Error ? err.message : err)
-    return 0
+    console.error('Could not count items for the menu:', err instanceof Error ? err.message : err)
+    return { waiting: 0, notices: 0 }
   }
 }
 
@@ -384,9 +404,9 @@ export function render(c: Context, store: CountingStore | null, page: Child, sta
 }
 
 export async function Layout(props: { title: string; current?: MenuKey; children: Child }) {
-  const waiting = await waitingForReview(useContext(StoreContext))
+  const { waiting, notices } = await menuCounts(useContext(StoreContext))
   const mark = (key: MenuKey) => (props.current === key ? 'page' : undefined)
-  const inMore = props.current !== undefined && !TAB_KEYS.includes(props.current)
+  const inMore = props.current === 'more' || MORE_PAGES.some((item) => item.key === props.current)
   return (
     <html lang="en">
       <head>
@@ -401,6 +421,11 @@ export async function Layout(props: { title: string; current?: MenuKey; children
         </a>
         <div class="atas-sempit">
           <p class="situs">{SITE}</p>
+          <a class="lonceng" href="/notifications" aria-current={mark('notifications')}>
+            <Icon name="notifications" />
+            <span class="sr">Notifications</span>
+            <Waiting n={notices} label="new" />
+          </a>
         </div>
         <div class="rangka">
           <header class="samping">
@@ -416,6 +441,7 @@ export async function Layout(props: { title: string; current?: MenuKey; children
                       <Icon name={item.icon} />
                       {item.label}
                       {item.key === 'review' && <Waiting n={waiting} />}
+                      {item.key === 'notifications' && <Waiting n={notices} label="new" />}
                     </a>
                   </li>
                 ))}

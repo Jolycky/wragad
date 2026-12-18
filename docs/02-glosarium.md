@@ -224,6 +224,10 @@ Terms that come up in this project, explained with examples from the project its
 
 **Opening balance.** What an account held before the first transaction you record for it. It can be negative, for a card that already owes money. The balance shown is the opening balance plus checked income minus checked expenses.
 
+**Budget.** A monthly spending limit for one category. Wragad shows what is left and, for the current month, about how much per day.
+
+**Notification (in-app).** A line on the Notifications page and a number on the bell, counted from the current state when a page opens. Nothing is pushed to the phone. Dismissing one hides it until it gets worse.
+
 **Category chip.** The small round mark before a transaction: the category's icon on a tint of its colour, ringed in the full colour.
 
 **Tab bar.** A row of tabs fixed to the bottom of a phone screen, each with an icon and a label. In Wragad it replaces the side menu below 60rem and holds Overview, Transactions, Add, Review, and More.
