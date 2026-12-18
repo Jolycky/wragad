@@ -32,7 +32,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **IMAP.** The protocol for reading a mailbox. On the Docker path, Wragad uses it to pull email from Gmail every few minutes (polling). Two of its commands matter here: `EXAMINE` opens a mailbox in read-only mode, and `BODY.PEEK[]` fetches the email content without marking it as read.
 
-**Email summary (`ENVELOPE` in IMAP).** The email header you can request without the body: sender, subject, and `Message-ID`. The puller requests it together with the received time (`INTERNALDATE`) and the size (`RFC822.SIZE`), picks which emails are not stored yet, and only then downloads their content. This is different from the SMTP envelope, which is the delivery-level sender stored in the `pengirim_amplop` column.
+**Email summary (`ENVELOPE` in IMAP).** The email header you can request without the body: sender, subject, and `Message-ID`. The Gmail sync requests it together with the received time (`INTERNALDATE`) and the size (`RFC822.SIZE`), picks which emails are not stored yet, and only then downloads their content. This is different from the SMTP envelope, which is the delivery-level sender stored in the `pengirim_amplop` column.
 
 **MX record.** A DNS record that says "email for this domain goes to that server". Turning on Email Routing means pointing your domain's MX to Cloudflare.
 

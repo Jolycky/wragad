@@ -34,7 +34,7 @@ Transactions waiting in Review and deleted transactions are not counted, the sam
 | AK-11 | Account names that appear on transactions but are not set up are listed under "Not set up yet" with a link that opens the add form with that name filled in |
 | AK-12 | `/accounts/new` and `/accounts/:id` have two fields: name, and opening balance. The opening balance may be empty (zero) or start with a minus sign. Wrong input is rejected with the message next to its field |
 | AK-13 | Empty state: no accounts and no account names on transactions. It says what an account is for and offers "Add account" |
-| AK-14 | The transaction form suggests the set-up account names in its "Paid with" field (a plain HTML datalist) |
+| AK-14 | The transaction form suggests the set-up account names in its "Account" field (a plain HTML datalist) |
 
 ### Navigation
 

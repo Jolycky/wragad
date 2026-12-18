@@ -6,11 +6,11 @@ Written 18 December 2026. Each requirement points to the test or check that prov
 
 Pulling email from a Gmail mailbox through IMAP with an app password, automatically every few minutes and through a button on the Inbox page. One new dependency, `imapflow`.
 
-Out of scope: reading email contents into transactions (the parser), the Review screen, signing in with a Google account, and reading Gmail through OAuth. Each of the four is its own phase. The Cloudflare path has no puller, because email arrives there through Email Routing.
+Out of scope: reading email contents into transactions (the parser), the Review screen, signing in with a Google account, and reading Gmail through OAuth. Each of the four is its own phase. The Cloudflare path has no Gmail sync, because email arrives there through Email Routing.
 
 ## Why IMAP first
 
-The owner chose two paths, OAuth and IMAP (see [document 13](13-cerita-pengguna.md)). IMAP is done first because it does not need a Google Cloud project: one app password in `.env` is enough. The cost is that an app password opens the whole mailbox, not only bank emails. That is why the puller is limited in three ways: it only reads, it only requests email from active providers, and it never stores the password in the database.
+The owner chose two paths, OAuth and IMAP (see [document 13](13-cerita-pengguna.md)). IMAP is done first because it does not need a Google Cloud project: one app password in `.env` is enough. The cost is that an app password opens the whole mailbox, not only bank emails. That is why the Gmail sync is limited in three ways: it only reads, it only requests email from active providers, and it never stores the password in the database.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ The owner chose two paths, OAuth and IMAP (see [document 13](13-cerita-pengguna.
 |---|---|---|
 | SK-01 | The mailbox is opened in read-only mode (the `EXAMINE` command), so the server rejects any change | WB-182 checks `readOnly`. The `EXAMINE` command is visible on the fake IMAP server, see "Tried by hand" |
 | SK-02 | Email contents are fetched without marking them read (`BODY.PEEK[]`) | WB-182 checks that what is requested is `source`. The `BODY.PEEK[]` command is visible on the fake IMAP server |
-| SK-03 | The puller has no command to delete, move, or flag email | Read from `src/imap.ts`: apart from connecting, locking the mailbox, and logging out, it only calls read operations, namely `list`, `search`, `fetch`, and `fetchOne` |
+| SK-03 | The Gmail sync has no command to delete, move, or flag email | Read from `src/imap.ts`: apart from connecting, locking the mailbox, and logging out, it only calls read operations, namely `list`, `search`, `fetch`, and `fetchOne` |
 
 ### What is pulled
 
@@ -41,7 +41,7 @@ The owner chose two paths, OAuth and IMAP (see [document 13](13-cerita-pengguna.
 
 | No. | Requirement | Proven by |
 |---|---|---|
-| SK-20 | The puller only runs if `GMAIL_USER` and `GMAIL_APP_PASSWORD` are set | WB-178, BB-28 |
+| SK-20 | The Gmail sync only runs if `GMAIL_USER` and `GMAIL_APP_PASSWORD` are set | WB-178, BB-28 |
 | SK-21 | Automatically once when the app starts, then every `SYNC_INTERVAL_MINUTES` minutes, default 15, at most 1440. A value of 0 means only through the button. A value that is not a number is replaced with the default | Read from `src/node.ts`, and tried by hand with the value `abc`. No automated test yet |
 | SK-22 | The "Pull emails now" button on the Inbox page runs one sync, then returns to the list | WB-179 |
 | SK-23 | Only one sync at a time. The automatic sync and the button do not collide | WB-176 |
@@ -54,7 +54,7 @@ The owner chose two paths, OAuth and IMAP (see [document 13](13-cerita-pengguna.
 | SK-30 | The Inbox page says when the last sync was and its result: how many new, how many already there | WB-179 |
 | SK-31 | A failed sync is shown in the accent color, names the kind of cause and what to do. Login rejected, connection failed or dropped, and search rejected by the server are told apart from an empty mailbox | WB-175, WB-183, seen in the browser |
 | SK-32 | The original message from the server only goes into the app log. It is not saved in the database and not shown on the page | WB-175 |
-| SK-33 | Without a puller there is no button, and the empty state says what needs to be set | WB-31, WB-178 |
+| SK-33 | Without a Gmail sync there is no button, and the empty state says what needs to be set | WB-31, WB-178 |
 | SK-34 | While the list is still empty, pulling email is the only primary button. Once there is content, it becomes a secondary button | WB-179 |
 | SK-35 | A sync record that is broken or has the wrong shape does not break the page | WB-180 |
 | SK-36 | Failing to close the connection does not replace the sync result that was already saved | WB-181 |
@@ -67,7 +67,7 @@ The owner chose two paths, OAuth and IMAP (see [document 13](13-cerita-pengguna.
 
 ## Tried by hand
 
-The automated tests for `src/imap.ts` use a fake client (WB-182, WB-183), so what they prove is the calls to the library, not the conversation with the server. For that, it was tried against a fake IMAP server on this computer, with a self-made certificate. The commands that server received from the puller:
+The automated tests for `src/imap.ts` use a fake client (WB-182, WB-183), so what they prove is the calls to the library, not the conversation with the server. For that, it was tried against a fake IMAP server on this computer, with a self-made certificate. The commands that server received from the Gmail sync:
 
 ```
 LOGIN

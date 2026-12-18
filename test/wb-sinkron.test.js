@@ -191,7 +191,7 @@ test('WB-177 an email without a Message-ID gets a fingerprint from its content a
   assert.deepEqual([second.added, second.known], [0, 1])
 })
 
-test('WB-178 without a puller there is no button and no /sync route', async () => {
+test('WB-178 without a Gmail sync there is no button and no /sync route', async () => {
   const { store } = await setup()
   const { get, post } = page(store, undefined)
   const html = await (await get('/inbox')).text()

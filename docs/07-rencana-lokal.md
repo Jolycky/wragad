@@ -2,9 +2,9 @@
 
 Note, 18 December 2026, second: the AI reader and the Review screen were built before the rule parsers, by the owner's decision. Details are in [document 15](15-spesifikasi-tinjau-ai.md).
 
-Note, 18 December 2026: step 7 (the IMAP puller) has been written and tried with a fake server, and its requirements are in [document 14](14-spesifikasi-sinkron.md). Step 6 (app password) is still the owner's part. The owner also decided that Gmail is read through two paths: OAuth with read-only permission, and IMAP with an app password. This document was written when only IMAP was planned and has not been rewritten. The decision and its reasons are in [document 13](13-cerita-pengguna.md).
+Note, 18 December 2026: step 7 (the IMAP sync) has been written and tried with a fake server, and its requirements are in [document 14](14-spesifikasi-sinkron.md). Step 6 (app password) is still the owner's part. The owner also decided that Gmail is read through two paths: OAuth with read-only permission, and IMAP with an app password. This document was written when only IMAP was planned and has not been rewritten. The decision and its reasons are in [document 13](13-cerita-pengguna.md).
 
-Status: approved 6 December 2026. Phase 1 steps 2 to 5 are done and tested. Step 7 (the IMAP puller) has been written, not yet tried with Gmail. Next is step 6 (app password, the owner's part), then trying step 7 with that account.
+Status: approved 6 December 2026. Phase 1 steps 2 to 5 are done and tested. Step 7 (the IMAP sync) has been written, not yet tried with Gmail. Next is step 6 (app password, the owner's part), then trying step 7 with that account.
 
 This document replaces steps 8 to 13 in `06-rencana-fase-1.md` and the phase list in `01-rancangan.md` section 6.
 
@@ -117,7 +117,7 @@ What we deliberately do not build: a plugin system, a dependency injection conta
 | 4 | Split the entry point: one file for Node, one for Workers. Both use the Hono routes | Claude |
 | 5 | `Dockerfile`, `compose.yaml`, `.env.example`. Tried with `docker compose up` | Claude |
 | 6 | Create a Gmail app password and fill in `.env` | You |
-| 7 | IMAP puller in read-only mode. Pull SeaBank emails, see them show up on the page | Claude, you run it |
+| 7 | IMAP sync in read-only mode. Pull SeaBank emails, see them show up on the page | Claude, you run it |
 | 8 | README: how to install, for someone who has just arrived | Claude |
 | 9 | Fill in the journal | You and Claude |
 
@@ -139,7 +139,7 @@ What we deliberately do not build: a plugin system, a dependency injection conta
 ## 9. Not certain yet, checked while working
 
 - How `imapflow` searches by sender domain in Gmail, and how to remember the last email that was already pulled.
-- Whether `postal-mime` behaves the same on Node as on Workers. Only answered once the IMAP puller is built.
+- Whether `postal-mime` behaves the same on Node as on Workers. Only answered once the IMAP sync is built.
 - The Cloudflare path has never received a single email in production. Its install guide will be written after that is proven. Until then the steps are in `06-rencana-fase-1.md` steps 8 to 13.
 
 ## 10. What was answered while working on steps 3 to 5

@@ -45,7 +45,7 @@ test('WB-31 an empty list shows the empty state', async () => {
   assert.equal(html.match(/class="tombol"/g).length, 1, 'one primary button')
   assert.match(html, /Gmail is not connected\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
   assert.match(html, /README, section &quot;Pulling email from Gmail&quot;|README, section "Pulling email from Gmail"/)
-  assert.doesNotMatch(html, /action="\/sync"/, 'without a puller there is no pull button')
+  assert.doesNotMatch(html, /action="\/sync"/, 'without a Gmail sync there is no pull button')
   assert.doesNotMatch(html, /class="daftar"/)
 })
 
@@ -459,7 +459,7 @@ test('WB-271 the theme switch: the cookie sets data-theme, a bad cookie is ignor
   for (const part of ['theme=dark', 'Path=/', 'Max-Age=31536000', 'HttpOnly', 'SameSite=Lax']) assert.match(cookie, new RegExp(part), part)
 
   // Tujuan di luar aplikasi diganti beranda. "//host" dan "/\host" dianggap alamat situs lain oleh browser.
-  for (const back of ['//jahat.example', '/\\jahat.example', 'https://jahat.example', 'budgets', '/a\r\nSet-Cookie: x=1', '']) {
+  for (const back of ['//jahat.example', '/\\jahat.example', 'https://jahat.example', 'budgets', '/a\r\nSet-Cookie: x=1', '', '/\t//jahat.example', '/\n/jahat.example', '/\u0001x', '/x\u007f']) {
     assert.equal((await send({ mode: 'light', back })).headers.get('location'), '/', JSON.stringify(back))
   }
   assert.equal((await send({ mode: 'light' })).headers.get('location'), '/', 'no back at all')
@@ -470,6 +470,10 @@ test('WB-271 the theme switch: the cookie sets data-theme, a bad cookie is ignor
     assert.equal(res.status, 303, mode)
     assert.equal(res.headers.get('set-cookie'), null, `no cookie for mode "${mode}"`)
   }
+  // Badan permintaan yang terlalu besar ditolak sebelum dibaca, seperti di formulir lain.
+  const huge = await send({ mode: 'dark', back: `/${'a'.repeat(30_000)}` })
+  assert.equal(huge.status, 413)
+  assert.equal(huge.headers.get('set-cookie'), null)
   // Formulir dari situs lain ditolak, jadi situs lain tidak bisa mengganti tema.
   const foreign = await send({ mode: 'dark' }, { Origin: 'http://jahat.example' })
   assert.equal(foreign.status, 403)

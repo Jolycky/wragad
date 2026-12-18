@@ -20,7 +20,7 @@ Status "Works" means there is an automated test that proves it. "Partial" means 
 | CP-08 | Use it without learning first | Partial | The flow follows the patterns in the reference section. The five-second test with the owner has not been run |
 | CP-09 | Store data persistently | Works | BB-23, BB-26 |
 | CP-10 | Press a button to sync email right now | Works | SK-22, SK-23, SK-30 in [document 14](14-spesifikasi-sinkron.md). The pull button only pulls. Reading through the button on the Review screen is proven by WB-203 and was tried in the browser. If AI is on, the automatic sync is followed by reading, but that automatic path has not been tried with a real sync |
-| CP-11 | Sync and read transactions through MCP | Partial | Reading emails that have already arrived and recording them works (WB-160 to WB-167). Recorded emails are marked read and cannot be recorded twice. Pulling new emails from Gmail through MCP does not exist yet: the puller exists, but it is not exposed as an MCP tool yet |
+| CP-11 | Sync and read transactions through MCP | Partial | Reading emails that have already arrived and recording them works (WB-160 to WB-167). Recorded emails are marked read and cannot be recorded twice. Pulling new emails from Gmail through MCP does not exist yet: the Gmail sync exists, but it is not exposed as an MCP tool yet |
 | CP-12 | Rely on a machine learning model to recognize transaction emails, with a notebook that can be run again | Partial | The export script and notebook exist (WB-190 to WB-194). The notebook was run to the end with made-up data, not with real emails. The app does not use the model yet: that waits on numbers from the owner's data |
 | CP-13 | Install it for myself even if I am not the project owner | Partial | Works with one Docker command, one user per install (already decided). Not done yet: an install guide for other people, including creating their own OAuth client |
 
@@ -28,7 +28,7 @@ Status "Works" means there is an automated test that proves it. "Partial" means 
 
 | No. | Requirement | Checked by |
 |---|---|---|
-| SP-01 | Emails from the domain of an active provider, including its subdomains, get the Waiting to be read status. Domains that only look similar are not recognized | WB-131, BB-25 |
+| SP-01 | Emails from the domain of an active provider, including its subdomains, that pass the subject rules (SP-03) get the Waiting to be read status. Domains that only look similar are not recognized | WB-131, BB-25 |
 | SP-02 | Emails from other senders are still saved and get the Ignored status | WB-137, WB-145, BB-25 |
 | SP-03 | Reject words win over accept words. If accept words are set, the subject must contain one of them | WB-132 |
 | SP-04 | Default providers are installed once. Ones the user has changed are not overwritten | WB-134 |

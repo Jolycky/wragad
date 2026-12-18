@@ -254,7 +254,7 @@ On Cloudflare there is a second path: the `email` handler in `worker.ts` parses 
 | `DB_PATH` | `./data/wragad.db` | |
 | `WEBHOOK_SECRET` | empty | Empty means the webhook rejects everything |
 | `ALLOWED_HOSTS` | empty | Extra host names, comma separated |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | empty | Account to pull email from. If either is empty, the puller does not run |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | empty | Account to pull email from. If either is empty, the Gmail sync does not run |
 | `IMAP_HOST`, `IMAP_PORT` | `imap.gmail.com`, 993 | Mail server. Always over TLS |
 | `SYNC_INTERVAL_MINUTES` | 15 | Gap between automatic syncs. 0 means only through the button |
 | `SYNC_SINCE_DAYS` | 30 | How far back to look for email |
@@ -354,6 +354,6 @@ The image is built in three stages: compile, dependencies without development to
 
 The order is in `07-rencana-lokal.md`. The nearest items:
 
-1. Try the puller against real Gmail, after the owner sets the app password.
+1. Try the Gmail sync against real Gmail, after the owner sets the app password.
 2. The first parser as a pure function with masked fixtures (planned, phase 2).
 3. Try the AI reader on real bank emails, with a bigger local model and with one cloud provider if the owner picks one.

@@ -361,7 +361,7 @@ const MAIN_MENU = [
   { key: 'notifications', href: '/notifications', label: 'Notifications', icon: 'notifications' },
 ] as const
 const OTHER_MENU = [
-  { key: 'inbox', href: '/inbox', label: 'Inbox', icon: 'inbox', about: 'Every email from your banks and wallets, and whether it was read.' },
+  { key: 'inbox', href: '/inbox', label: 'Inbox', icon: 'inbox', about: 'Every email from your banks and wallets, showing whether it was read.' },
   { key: 'sources', href: '/sources', label: 'Senders', icon: 'sources', about: 'Which senders count as banks and wallets, and which subjects to accept.' },
   { key: 'settings', href: '/settings', label: 'Settings', icon: 'settings', about: 'Your display name and your categories.' },
 ] as const
@@ -424,8 +424,11 @@ export type Theme = 'light' | 'dark'
 export const parseTheme = (value: string | undefined): Theme | undefined =>
   value === 'light' || value === 'dark' ? value : undefined
 // Hanya jalur di aplikasi ini yang boleh jadi tujuan kembali. "//host" dan "/\host" akan keluar dari situs.
+// Karakter kendali ditolak semuanya: browser membuang tab dan baris baru di dalam alamat, jadi "/<tab>//host"
+// akan dibaca sebagai "//host".
+const hasControl = (text: string) => [...text].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
 export const safeBack = (value: unknown): string =>
-  typeof value === 'string' && /^\/(?![/\\])/.test(value) && !/[\r\n]/.test(value) ? value : '/'
+  typeof value === 'string' && /^\/(?![/\\])/.test(value) && !hasControl(value) ? value : '/'
 const ThemeContext = createContext<{ theme: Theme | undefined; back: string }>({ theme: undefined, back: '/' })
 
 function ThemeSwitch(props: { theme: Theme | undefined; back: string }) {
@@ -690,7 +693,7 @@ export function listPage(emails: StoredEmail[], sync: SyncView = { enabled: fals
           title="No emails have arrived yet"
           action={sync.enabled ? undefined : { href: '/sources', label: 'Set up recognized senders' }}
         >
-          <p>Transaction emails from banks and wallets will line up here by day, each and whether it was read.</p>
+          <p>Transaction emails from banks and wallets will line up here by day, each showing whether it was read.</p>
           {sync.enabled ? (
             <p>
               Only emails from active senders are pulled. You can change the list on the <a href="/sources">Senders</a> page.

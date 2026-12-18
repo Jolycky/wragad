@@ -54,7 +54,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 | ID | Requirement |
 |---|---|
 | LN-30 | Heading "Overview" and the month, with links to the previous and next month. Only valid months that have already come are linked: no next link on the current month, no link before January 2000 |
-| LN-31 | The focal point is the Expenses card (ink background, the largest number on the page). Income and Net sit next to it as plain cards |
+| LN-31 | The focal point is the Expenses card (ink background, the largest number on the page). Income and Cash flow sit next to it as plain cards |
 | LN-32 | A card "Spending by category". It held the existing bars at first; since the next change it holds the donut chart (docs/17-spec-categories.md) |
 | LN-33 | A card "Latest transactions" with the five newest confirmed transactions of that month and a link "See all transactions" to that month's list |
 | LN-34 | When transactions wait for review, a notice links to Review, as today |
@@ -70,7 +70,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 | LN-43 | After posting, the owner returns to the page they were on, with its query (for example the month). Only a path that starts with a single `/` is accepted; anything else goes to the Overview | WB-271 |
 | LN-44 | A form from another site cannot change the theme | WB-271, BB-48 |
 | LN-45 | The dark values are written once and used for both the Dark button and a dark device that has not chosen | WB-272 |
-| LN-46 | Each button is named "Light mode" or "Dark mode" and the one in use has `aria-pressed`. Both were measured at 44 x 44 px at 375 px wide, with no horizontal overflow | WB-271 (names and pressed state), measured in the browser (size) |
+| LN-46 | Each button is named "Light mode" or "Dark mode" and, after a choice is saved, the one in use has `aria-pressed` (before a choice neither has it, and only CSS shows which mode the device uses). Both were measured at 44 x 44 px at 375 px wide, with no horizontal overflow | WB-271 (names and pressed state), measured in the browser (size) |
 
 ### Not changed
 

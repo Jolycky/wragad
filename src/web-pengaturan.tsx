@@ -14,7 +14,7 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
     <Layout title="Email senders" current="sources">
       <h1>Email senders</h1>
       <p class="ringkas">
-        Emails from the active senders in this list, with subjects that pass their rules, are read as
+        Emails from the active senders in this list, with subjects that pass their rules, are queued to be read as
         transactions. Other emails are still saved, only marked Ignored, except that bodies over 1 MB are not kept.
       </p>
       {props.notice && (

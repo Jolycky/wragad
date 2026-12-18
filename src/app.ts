@@ -12,7 +12,7 @@ import { accountRoutes } from './routes-akun.js'
 import { budgetRoutes } from './routes-anggaran.js'
 import { settingsRoutes } from './routes-pengaturan.js'
 import { reviewRoutes } from './routes-tinjau.js'
-import { transactionRoutes } from './routes-transaksi.js'
+import { MAX_FORM_BYTES, transactionRoutes } from './routes-transaksi.js'
 import type { Store } from './store.js'
 import { readLastSync, type SyncResult } from './sync.js'
 import { emailPage, listPage, messagePage, parseTheme, render, safeBack } from './web.js'
@@ -94,6 +94,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
 
   // Tombol Light/Dark. Pilihannya hanya cookie di browser ini, bukan data pengguna, jadi tidak masuk database.
   // Nilai selain light dan dark diabaikan. Tujuan kembali dibatasi ke jalur di aplikasi ini.
+  app.use('/theme', bodyLimit({ maxSize: MAX_FORM_BYTES }))
   app.post('/theme', async (c) => {
     const body = await c.req.parseBody()
     const mode = parseTheme(typeof body.mode === 'string' ? body.mode : undefined)

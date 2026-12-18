@@ -138,7 +138,7 @@ File: `test/wb-app.test.js`
 | WB-86 | Pages load no outside scripts, images, fonts, or stylesheets (TP-40) |
 | WB-87 | More lists the pages that do not fit in the tab bar, and More stays marked on them (LN-03, LN-25) |
 | WB-270 | Links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for amounts like −Rp12.345.678: one column on a phone, two from 34rem, three across from 48rem without the side menu and from 66rem with it (docs/03) |
-| WB-271 | The theme switch: the cookie sets `data-theme`, a bad cookie is ignored, POST /theme sets the cookie and returns to a path inside the app, and other sites are refused (LN-40 to LN-44, LN-46) |
+| WB-271 | The theme switch: the cookie sets `data-theme`, a bad cookie is ignored, POST /theme sets the cookie and returns to a path inside the app (control characters, `//host`, and full addresses go to the Overview), an oversized body gets a 413, and other sites are refused (LN-40 to LN-44, LN-46) |
 | WB-272 | The dark colours are written once and used twice: by the Dark button and by a dark device that has not chosen (LN-45) |
 
 ### White box: money, time, forms, and transactions
@@ -233,7 +233,7 @@ File: `test/wb-sinkron.test.js`. Tests `src/sync.ts` with a fake mailbox, the pu
 | WB-175 | Failures are recorded by type, logged, and shown on the page without the original message |
 | WB-176 | Two calls at once open only one connection |
 | WB-177 | An email without a Message-ID gets a fingerprint from its content and is still not duplicated |
-| WB-178 | Without a puller there is no button and no /sync route |
+| WB-178 | Without a Gmail sync there is no button and no /sync route |
 | WB-179 | The pull button runs a pull, returns to the list, and the result is written there |
 | WB-180 | A broken pull record counts as never pulled |
 | WB-181 | Failing to close the connection does not replace the pull result |

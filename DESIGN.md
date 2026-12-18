@@ -92,7 +92,7 @@ Each day is one sheet: a card with a header holding the date on the left and tha
 
 Each screen has one heaviest element, and only one.
 
-- **Overview:** the Expenses card. Its background is `--fg` (the ink colour), and its number is the largest on the page. Income and Net stand next to it in regular cards with smaller numbers.
+- **Overview:** the Expenses card. Its background is `--fg` (the ink colour), and its number is the largest on the page. Income and Cash flow stand next to it in regular cards with smaller numbers.
 - **Transactions and Inbox:** the page title, then the latest day sheet.
 - **Forms:** the form card, with one primary button at the bottom.
 - **Empty screens:** the empty block and its button.
@@ -145,7 +145,7 @@ Navigation follows the flow of Spendee's web app, which the owner chose on 18 De
 - **Notices** after saving or deleting have a `--bg` background with a shadow, like a small card. After deleting, the Undo button is inside it.
 - **The Review queue** uses the `antrean` class, not `daftar`: its rows are not clickable as a whole, because each row has three actions. Confirm is the only ink button in the row, Not a transaction is the secondary button, Edit is a plain link. The amount of money is larger than the row text (1.125rem), because that number is what gets checked.
 - **The reading notice** on the Review screen follows the sync notice rules below, including the accent colour when reading stops because the model cannot be reached.
-- **The sync notice** on the Inbox page is always there while the puller is configured: when the last pull happened, its result, and the pull button. Its line is as calm as a card. If the pull failed, the notice uses the accent colour, because it needs action. When the list is empty, the pull button becomes the page's primary button, and the empty block does not carry its own button.
+- **The sync notice** on the Inbox page is always there while the Gmail sync is configured: when the last pull happened, its result, and the pull button. Its line is as calm as a card. If the pull failed, the notice uses the accent colour, because it needs action. When the list is empty, the pull button becomes the page's primary button, and the empty block does not carry its own button.
 
 ## Empty state
 
@@ -155,7 +155,7 @@ A screen with no content yet is not left as a single grey sentence. Every empty 
 - **A dashed border** means this place is waiting for content. Notices use a solid border, so the two are not confused.
 - **Fixed reading order:** what is empty (title, bold), why or what will show up later (one to two sentences, `--muted`), then at most one primary button. If the next step is an input that is already right below the block, such as adding a category, the block carries no button and its sentence points to that input.
 - **One primary button per screen.** When empty, buttons outside the block are hidden. The button inside the block becomes the only call to action.
-- **The frame still shows if its content is actually correct.** An empty monthly overview still shows three totals (Expenses, Income, Net) as Rp0, because zero is the correct total. Made-up example data is never used to fill a screen.
+- **The frame still shows if its content is actually correct.** An empty monthly overview still shows three totals (Expenses, Income, Cash flow) as Rp0, because zero is the correct total. Made-up example data is never used to fill a screen.
 - A block inside a titled section uses a heading one level below it, so the heading order does not skip.
 
 ## Theme
@@ -165,7 +165,7 @@ Light and dark, both complete. A switch with two buttons, Light and Dark, sits i
 - **No JavaScript.** Each button is a form that posts to `/theme`, which sets a `theme` cookie for one year and sends the owner back to the same page. The page then carries `data-theme="light"` or `data-theme="dark"` on `<html>`. The choice lives in the browser, not in the database.
 - **Before a choice**, the app follows the device. The button for the mode in use already looks pressed, drawn by CSS from the device setting, so the switch is right on the very first visit.
 - **Dark colours are written once** in the stylesheet and used twice: for `data-theme="dark"` and for a dark device that has not chosen. The Light button pins light even on a dark device.
-- **Buttons** are 44 x 44 px at least, named "Light mode" and "Dark mode" for screen readers, and the one in use has `aria-pressed`. They use existing tokens only (`--surface`, `--fg`, `--muted`, `--batas`), so no new contrast pair was added.
+- **Buttons** are 44 x 44 px at least, named "Light mode" and "Dark mode" for screen readers, and, once a choice is saved, the one in use has `aria-pressed`. Before a choice neither button has it, because the page cannot know the device setting without JavaScript; the pressed look comes from CSS only. They use existing tokens only (`--surface`, `--fg`, `--muted`, `--batas`), so no new contrast pair was added.
 
 ## UI text
 

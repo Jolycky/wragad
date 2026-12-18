@@ -89,7 +89,7 @@ docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 
 ### Pulling email from Gmail
 
-This section applies to the Docker and Node paths. Cloudflare has no puller, because email arrives through Email Routing.
+This section applies to the Docker and Node paths. Cloudflare has no Gmail sync, because email arrives through Email Routing.
 
 Wragad reads your mailbox over IMAP in read-only mode. It does not delete, move, or mark emails as read. It only asks Gmail for emails from providers that are active on the Senders page.
 
@@ -107,7 +107,7 @@ After that, emails are pulled when the app starts, then again every `SYNC_INTERV
 Three things you should know:
 
 - The app password opens the whole mailbox, not only bank emails. It is stored as text in `.env`. Do not put it anywhere else, and revoke it from your Google account if your computer changes hands.
-- This puller has only been tried against a fake IMAP server, not against real Gmail. After the first pull, check in Gmail that your emails are still unread.
+- This Gmail sync has only been tried against a fake IMAP server, not against real Gmail. After the first pull, check in Gmail that your emails are still unread.
 - Pulled emails are stored and given a status. They become transactions only if you turn on the AI reader (see "AI reader (optional)") or record them by hand from the email page.
 
 ### Training the transaction email recognizer (optional)
