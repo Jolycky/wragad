@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 235 tests, 235 passed. Coverage: 99.35% of lines, 97.84% of branches, 98.74% of functions, for the files the tests load. The branch figure moves a little between runs of the same code (97.63% and 97.84% on two runs of the final code), so read it to the nearest half point. The white box tests alone, which run in one process, give 99.63% of lines, 97.92% of branches, and 98.96% of functions. The method and the branches left on purpose are in `20-spec-pengujian.md`.
+18 December 2026: 235 tests, 235 passed. Coverage: 99.35% of lines and 98.74% of functions, and between 97.63% and 97.84% of branches, for the files the tests load. The branch figure is not the same on every run of the same code: two runs of the final code gave those two figures. The white box tests alone, which run in one process, give 99.63% of lines, 97.92% of branches, and 98.96% of functions. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
 To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
@@ -129,7 +129,7 @@ File: `test/wb-app.test.js`
 | WB-72 | Requests are counted per status, including 403 and 500, except /metrics itself |
 | WB-73 | Emails are counted as baru or ganda, rejected ones are not counted |
 | WB-74 | /metrics is rejected for unknown host names |
-| WB-80 | Frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer (TP-01..05, LN-12, LN-21, LN-25) |
+| WB-80 | Frame: Wragad name, side menu and tab bar, skip link, landmarks, draft note in the footer, and the Notifications item as a button that opens the dialog (TP-01..05, LN-12, LN-21, LN-25, PN-01) |
 | WB-81 | The list is grouped by WIB day (TP-10, TP-11) |
 | WB-82 | Rows hold subject, sender, time, and a human status, with a summary above (TP-12, TP-13, TP-16) |
 | WB-83 | Only the gagal status uses the accent, unknown statuses are shown as they are (TP-14, TP-15) |

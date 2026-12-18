@@ -209,7 +209,7 @@ A real phone, a screen reader, the Cloudflare D1 runtime, real bank emails, real
 
 ## 3. The notification panel and the menu icons
 
-Added the same day, with the spec in `22-spec-notification-panel.md`. New tests: WB-281 to WB-285 in `test/wb-panel.test.js`, and BB-50 in `bb-spesifikasi`. Three older tests changed because Notifications stopped being a link: WB-80, WB-235, and BB-24.
+Added the same day, with the spec in `22-spec-notification-panel.md`. New tests: WB-281 to WB-285 in `test/wb-panel.test.js`, and BB-50 in `bb-spesifikasi`. Four older tests changed. WB-80, WB-235, and BB-24 changed because Notifications stopped being a link, and BB-44 because the panel puts the same text on every page.
 
 ### 3.1 Breaking the panel and icon code
 

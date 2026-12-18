@@ -86,6 +86,7 @@ Not tried: Safari, Firefox, a Chrome older than the invoker attributes, a screen
 
 - **Light dismiss.** A first version closed the panel on a click outside with an invisible button behind it. The linter refused it (a focusable element hidden from screen readers), and a named button would be announced twice. `closedby="any"` does the same job in the browser, with the gap described above.
 - **Wording on error pages.** "Could not be loaded" read like a fault on a plain 404, where the page never tried. It now says the notifications are not available on that page, and where to go.
+- **Pages that answer a POST.** A form that fails validation is shown as the answer to a POST, at an address that may have no GET route (`/settings/name`). Using that address as the way back ended on "Page not found", for Dismiss and for the Light and Dark buttons. Such pages now go back to the Overview (PN-05, WB-285). The review bot found it after the first push.
 - **Tests read `<main>` only.** The panel is on every page, so a match on the whole page for "Nothing needs your attention" passes from the panel alone, even if the page's own list is broken. WB-235 and BB-44 now read `<main>` and the dialog separately.
 
 ## Not built in this change
