@@ -253,4 +253,4 @@ Pemilik memilih membuat lapis 3 lebih dulu, sebelum parser aturan, karena parser
 
 ### Akibat ke tahapan
 
-Input manual butuh tabel transaksi, jadi ia masuk fase 2 bersama parser pertama. Lapis 3 dikerjakan setelah empat parser bank jalan, supaya terlihat dulu berapa email yang benar-benar gagal.
+Rencana semula, sebelum catatan 18 Desember di atas: input manual butuh tabel transaksi, jadi ia masuk fase 2 bersama parser pertama. Lapis 3 dikerjakan setelah empat parser bank jalan, supaya terlihat dulu berapa email yang benar-benar gagal. Urutan lapis 3 sudah diganti, urutan input manual sudah terjadi.

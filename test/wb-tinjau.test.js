@@ -104,6 +104,10 @@ test('WB-201 jawaban model diperiksa dengan aturan formulir, dan permintaannya t
   // Tanpa tanggal dan jam sama sekali: waktu email diterima.
   assert.equal(parseReply('{"transaksi": true, "jumlah": 1000, "arah": "keluar", "merchant": "[UJI] A"}', e).fields.occurredAt, e.receivedAt)
 
+  // Tanggal yang ditulis bukan sebagai teks tidak diganti diam-diam.
+  assert.deepEqual(parseReply('{"transaksi": true, "jumlah": 1000, "arah": "keluar", "merchant": "[UJI] A", "tanggal": 20260111}', e), {
+    kind: 'gagal', reason: 'Jawaban model menulis tanggal atau jam bukan sebagai teks.',
+  })
   assert.deepEqual(parseReply(NOT_TRANSACTION, e), { kind: 'bukan', reason: '[UJI] promo' })
   assert.deepEqual(parseReply('maaf, saya tidak tahu', e), { kind: 'gagal', reason: 'Jawaban model bukan JSON.' })
   assert.deepEqual(parseReply('{"transaksi": tru', e), { kind: 'gagal', reason: 'Jawaban model bukan JSON.' })
@@ -130,6 +134,10 @@ test('WB-201 jawaban model diperiksa dengan aturan formulir, dan permintaannya t
   assert.equal(await reasonOf(reader([new TypeError('fetch failed')]).ai.read(e)), 'koneksi')
   assert.equal(await reasonOf(reader([new Response('model tidak ada', { status: 404 })]).ai.read(e)), 'ditolak')
   assert.deepEqual(await reader([new Response('{"choices": []}')]).ai.read(e), { kind: 'gagal', reason: 'Jawaban model kosong atau bentuknya tidak dikenal.' })
+  // Jawaban raksasa tidak dibaca sampai habis, dengan atau tanpa content-length.
+  assert.equal(await reasonOf(reader([new Response('x'.repeat(1_000_001))]).ai.read(e)), 'ditolak')
+  const streamed = new ReadableStream({ pull(c) { c.enqueue(new Uint8Array(400_000)) } })
+  assert.equal(await reasonOf(reader([new Response(streamed)]).ai.read(e)), 'ditolak')
 })
 
 test('WB-202 membaca email Belum diproses: transaksi masuk antrean, bukan transaksi diabaikan, gagal tercatat (TA-10, TA-21..TA-25)', async () => {
@@ -165,6 +173,11 @@ test('WB-202 membaca email Belum diproses: transaksi masuk antrean, bukan transa
   assert.equal((await readPending(many, busy.ai, NOW)).skipped, MAX_PER_READ)
   assert.equal(busy.calls.length, MAX_PER_READ)
   assert.equal((await many.listEmails(50, 'baru')).length, 2)
+
+  // Sesudah batas waktu habis, tidak ada email baru yang diambil.
+  const late = reader(() => NOT_TRANSACTION)
+  assert.deepEqual(await readPending(many, late.ai, NOW, 0), { added: 0, skipped: 0, failed: 0, stopped: null })
+  assert.equal(late.calls.length, 0)
 })
 
 test('WB-203 model yang tidak bisa dihubungi menghentikan pembacaan, sisa email tetap Belum diproses (TA-24, TA-36)', async (t) => {
@@ -252,6 +265,7 @@ test('WB-206 transaksi Perlu dicek tidak ikut dihitung sampai ditandai benar (TA
   const range = ['2026-01-01T00:00:00.000Z', '2026-02-01T00:00:00.000Z']
   assert.deepEqual(await store.listTransactions(...range), [])
   assert.deepEqual(await store.summarize(...range), [])
+  assert.equal(await store.countUnconfirmed(), 1)
   const month = await (await page(store).get('/bulan?bulan=2026-01')).text()
   assert.match(month, /1 transaksi hasil baca email belum dicek, jadi belum ikut dihitung di sini\. <a href="\/tinjau">Buka Tinjau<\/a>/)
 

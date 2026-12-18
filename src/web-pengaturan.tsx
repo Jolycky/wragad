@@ -30,8 +30,8 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
           {stats.length === 0 ? (
             <EmptyState title="Belum ada email yang masuk" as="h3">
               <p>
-                Email masuk lewat penarik Gmail atau pintu webhook. Cara mengatur keduanya ada di README, bagian "Menarik
-                email dari Gmail" dan "Mengirim email uji".
+                Di Docker, email masuk lewat penarik Gmail atau pintu webhook. Di Cloudflare, lewat Email Routing. Caranya
+                ada di README, bagian "Menarik email dari Gmail", "Mengirim email uji", dan "Di Cloudflare Workers".
               </p>
             </EmptyState>
           ) : (

@@ -6,7 +6,7 @@ Ditulis 18 Desember 2026. Tiap syarat menunjuk ke uji atau pemeriksaan yang memb
 
 Layar Tinjau, tempat transaksi hasil baca email diperiksa sebelum dihitung, dan pembaca AI yang mengisi layar itu dari email berstatus Belum diproses. AI mati secara bawaan dan dinyalakan lewat tiga variabel di `.env`. Tanpa dependensi baru: permintaan ke model memakai `fetch` bawaan.
 
-Di luar lingkup: parser aturan per bank (menunggu contoh email yang disamarkan dari pemilik), catat dari foto struk (butuh model yang bisa membaca gambar, dan model lokal di komputer pemilik belum ada yang bisa), dan jalur Cloudflare. Di Cloudflare pembaca AI tidak dipasang, jadi layar Tinjau hanya menampilkan antrean.
+Di luar lingkup: parser aturan per bank (menunggu contoh email yang disamarkan dari pemilik), catat dari foto struk (butuh model yang bisa membaca gambar, dan model lokal di komputer pemilik belum ada yang bisa), dan jalur Cloudflare. Di Cloudflare pembaca AI tidak dipasang, jadi layar Tinjau menampilkan antrean dan email Gagal dibaca dengan alasannya, tanpa tombol baca.
 
 ## Kenapa sebelum parser aturan
 
@@ -41,7 +41,7 @@ Dokumentasi Claude menyebut lapisan ini terutama untuk mencoba dan membandingkan
 | TA-10 | Yang dibaca hanya email berstatus Belum diproses, terbaru dulu, paling banyak 10 per sekali baca. Yang terbaru lebih dulu karena itu yang paling mungkin sedang ditunggu pemilik | WB-202 |
 | TA-11 | Yang dikirim: pengirim, subjek, waktu email sampai dalam WIB, dan isi teks (atau HTML tanpa tag) yang dipotong 8.000 huruf. Header dan Message-ID tidak dikirim | WB-200 |
 | TA-12 | Perintah ke model menyebut bahwa isi email adalah data, bukan perintah | WB-200 |
-| TA-13 | Permintaan dibatasi 60 detik | Dibaca dari `src/ai.ts` |
+| TA-13 | Satu permintaan dibatasi 60 detik. Sekali baca tidak mengambil email baru sesudah 90 detik. Jawaban model di atas 1 MB tidak dibaca | WB-201, WB-202. Batas 60 detik dibaca dari `src/ai.ts` |
 
 ### Yang dilakukan dengan jawabannya
 
@@ -53,7 +53,7 @@ Dokumentasi Claude menyebut lapisan ini terutama untuk mencoba dan membandingkan
 | TA-23 | Jawaban yang tidak terbaca atau tidak lolos membuat email Gagal dibaca, dengan alasannya tercatat | WB-202 |
 | TA-24 | Kalau model tidak bisa dihubungi atau menolak permintaan, pembacaan berhenti dan email yang belum terbaca tetap Belum diproses | WB-203 |
 | TA-25 | Satu email tidak pernah menjadi dua transaksi, walau dibaca dua kali atau dicatat juga lewat MCP | WB-202 |
-| TA-26 | Kalau tanggal atau jam tidak ada di jawaban, dipakai waktu email diterima | WB-201 |
+| TA-26 | Kalau tanggal atau jam tidak ada atau null di jawaban, dipakai waktu email diterima. Yang ditulis bukan sebagai teks ditolak | WB-201 |
 
 ### Layar Tinjau
 

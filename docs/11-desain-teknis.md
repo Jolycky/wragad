@@ -99,7 +99,7 @@ Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu
 
 ## 4. Data
 
-Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `transaksi` dan `kategori` oleh `migrations/0002_transaksi.sql`, `penyedia` dan `pengaturan` oleh `migrations/0003_penyedia_pengaturan.sql`.
+Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `transaksi` dan `kategori` oleh `migrations/0002_transaksi.sql`, `penyedia` dan `pengaturan` oleh `migrations/0003_penyedia_pengaturan.sql`. Kolom `catatan_baca` ditambahkan oleh `migrations/0004_catatan_baca.sql`.
 
 **email_mentah**
 
@@ -115,6 +115,7 @@ Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `tran
 | `header_json` | teks, boleh kosong | Dikosongkan kalau di atas 100.000 karakter |
 | `ukuran` | integer | Jumlah karakter isi |
 | `status` | teks, bawaan `baru` | `baru` atau `diabaikan`, ditentukan aturan penyedia saat email masuk. `terparse` dan `gagal` dipakai mulai ada pembaca isi email |
+| `catatan_baca` | teks, boleh kosong | Kenapa statusnya begitu: alasan gagal dibaca, alasan AI menilainya bukan transaksi, atau siapa yang membacanya. Kosong untuk email yang belum pernah dibaca |
 
 **transaksi**
 
@@ -264,7 +265,7 @@ Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keua
 | Penarik mengubah kotak surat | Kotak surat dibuka baca saja dan isi diambil tanpa menandai dibaca | `imap.ts` |
 | Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, paling pendek 32 huruf, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `node.ts` (panjang token), `app.ts` (pembandingan) |
 | Isi email memerintah klien AI (prompt injection) | Deskripsi alat `get_email` menyebut isi email sebagai data. Ini hanya anjuran bagi klien, bukan jaminan | `mcp.ts` |
-| Isi email memerintah pembaca AI (prompt injection) | Tidak ditangkal di model. Hasil baca selalu berstatus Perlu dicek dan tidak dihitung sampai ditandai benar. Yang dibaca hanya email dari penyedia aktif | `ai.ts`, `store.ts` |
+| Isi email memerintah pembaca AI (prompt injection) | Tidak ditangkal di model. Hasil yang dinilai transaksi selalu berstatus Perlu dicek dan tidak dihitung sampai ditandai benar. Hasil "bukan transaksi" langsung diabaikan, jadi email transaksi yang disamarkan bisa terlewat, tetapi tetap tersimpan dengan catatannya. Pembacaan massal hanya mengambil email Belum diproses, yaitu dari penyedia aktif. Tombol "Baca dengan AI" di halaman satu email sengaja bisa membaca email apa pun yang belum Terbaca, termasuk yang diabaikan, karena pemilik yang memilihnya | `ai.ts`, `store.ts` |
 | Isi email bocor ke penyedia awan | Pembaca AI mati secara bawaan. Ollama lokal didukung. Header dan Message-ID tidak dikirim. Alamat tujuan ditulis di log saat mulai | `node.ts`, `ai.ts` |
 | Kunci API bocor | Hanya dibaca dari environment, hanya dikirim di header, tidak pernah ke log, database, atau halaman | `node.ts`, `ai.ts` |
 | Formulir dikirim dari situs lain (CSRF) | Header Origin atau Sec-Fetch-Site harus dari aplikasi sendiri | `app.ts` |
@@ -329,7 +330,7 @@ Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu i
 - Penarik Gmail baru dicoba terhadap server IMAP tiruan, belum terhadap Gmail yang sungguhan.
 - Tombol tarik membuat halaman menunggu sampai penarikan selesai. Batas 100 email baru per penarikan dimaksudkan menjaganya tetap singkat, tetapi lamanya belum pernah diukur terhadap Gmail, dan daftar ringkasan yang dibaca lebih dulu tidak dibatasi.
 - Pembaca AI baru dicoba dengan Ollama dan model `gemma2:2b`. Model itu menurut pada perintah sisipan di email karangan.
-- Tombol baca membuat halaman menunggu sampai sepuluh email selesai dibaca. Dengan model lokal kecil itu sekitar sepuluh detik, dengan model lain belum diukur.
+- Tombol baca membuat halaman menunggu sampai pembacaan selesai: paling banyak sepuluh email, dan tidak ada email baru yang diambil sesudah 90 detik. Satu permintaan dibatasi 60 detik, jadi paling lama sekitar dua setengah menit. Dengan model lokal kecil, sepuluh email sekitar sepuluh detik. Jawaban model di atas 1 MB tidak dibaca.
 - Notebook pengenal email (`notebooks/`) tidak dijalankan CI, karena butuh Python dan data pribadi. Yang dijaga CI hanya bahwa notebook tidak menyimpan keluaran.
 - Semua tampilan masih draf sampai `DESIGN.md` disetujui.
 

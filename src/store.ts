@@ -105,6 +105,7 @@ export interface Store {
   summarize(from: string, to: string): Promise<SummaryRow[]>
   // Antrean layar Tinjau: transaksi yang perlu dicek, terbaru dulu.
   listUnconfirmed(): Promise<Transaction[]>
+  countUnconfirmed(): Promise<number>
 
   listCategories(): Promise<Category[]>
   // Mengembalikan false kalau nama itu sudah ada.
@@ -175,6 +176,7 @@ export const SQL = {
     SELECT ${TRANSACTION_COLUMNS} ${TRANSACTION_FROM}
     WHERE t.status = 'perlu_ditinjau' AND t.dihapus_pada IS NULL
     ORDER BY t.terjadi_pada DESC, t.id DESC`,
+  countUnconfirmed: "SELECT COUNT(*) AS jumlah FROM transaksi WHERE status = 'perlu_ditinjau' AND dihapus_pada IS NULL",
   deleteTransaction: 'UPDATE transaksi SET dihapus_pada = ? WHERE id = ? AND dihapus_pada IS NULL',
   restoreTransaction: 'UPDATE transaksi SET dihapus_pada = NULL WHERE id = ? AND dihapus_pada IS NOT NULL',
   summarize: `
@@ -246,6 +248,7 @@ export function createStore(db: Db): Store {
     },
     summarize: (from, to) => rows<SummaryRow>(SQL.summarize, [from, to]),
     listUnconfirmed: () => rows<Transaction>(SQL.listUnconfirmed, []),
+    countUnconfirmed: async () => (await rows<{ jumlah: number }>(SQL.countUnconfirmed, []))[0].jumlah,
 
     listCategories: () => rows<Category>(SQL.listCategories, []),
     addCategory: async (name) => (await db.run(SQL.addCategory, [name])).changes === 1,

@@ -171,7 +171,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
         summary: await deps(c.env).store.summarize(from, to),
         recent: await deps(c.env).store.listTransactions(from, to, RECENT_ON_DASHBOARD),
         owner: await deps(c.env).store.getSetting('nama'),
-        waiting: (await deps(c.env).store.listUnconfirmed()).length,
+        waiting: await deps(c.env).store.countUnconfirmed(),
       }),
     )
   })

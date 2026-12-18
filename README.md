@@ -134,9 +134,9 @@ Notebook itu menjelaskan tiap langkah: pembanding dari aturan yang ada, TF-IDF d
 
 ### Pembaca AI (opsional)
 
-Pembaca AI meminta model bahasa membaca email berstatus Belum diproses menjadi transaksi. Mati secara bawaan. Nyalakan dengan mengisi `AI_BASE_URL` dan `AI_MODEL` di `.env` (contohnya ada di `.env.example`), lalu jalankan ulang aplikasi. Bentuk permintaannya chat completions ala OpenAI, yang juga diterima Ollama, Gemini, dan Claude, jadi berganti penyedia cukup dengan mengganti tiga variabel itu.
+Pembaca AI meminta model bahasa membaca email berstatus Belum diproses menjadi transaksi. Mati secara bawaan. Nyalakan dengan mengisi `AI_BASE_URL` dan `AI_MODEL` di `.env`, ditambah `AI_API_KEY` untuk penyedia awan (contohnya ada di `.env.example`), lalu jalankan ulang aplikasi. Bentuk permintaannya chat completions ala OpenAI, yang juga diterima Ollama, Gemini, dan Claude, jadi berganti penyedia cukup dengan mengganti tiga variabel itu.
 
-Yang paling aman untuk email bank adalah model di komputer sendiri lewat [Ollama](https://ollama.com): pasang Ollama, jalankan `ollama pull gemma2:2b`, lalu isi `AI_BASE_URL=http://localhost:11434/v1` dan `AI_MODEL=gemma2:2b`. Kalau Wragad jalan di Docker, alamatnya `http://host.docker.internal:11434/v1`.
+Yang paling aman untuk email bank adalah model di komputer sendiri lewat [Ollama](https://ollama.com): pasang Ollama, jalankan `ollama pull gemma2:2b`, lalu isi `AI_BASE_URL=http://localhost:11434/v1` dan `AI_MODEL=gemma2:2b`. Kalau Wragad jalan di Docker, alamatnya `http://host.docker.internal:11434/v1`. `compose.yaml` sudah memetakan nama itu, jadi jalan juga di Docker Engine Linux. Di Linux, Ollama bawaannya hanya mendengar di `127.0.0.1`, yang tidak bisa dicapai container. Arahkan ke alamat jembatan Docker, biasanya `OLLAMA_HOST=172.17.0.1`. Jangan pakai `0.0.0.0`: itu membuka Ollama ke seluruh jaringan. Jalur Linux ini belum dicoba.
 
 Email dibaca saat kamu menekan "Baca email yang menunggu" di layar Tinjau, sesudah tiap penarikan otomatis dari Gmail, atau satu per satu lewat "Baca dengan AI" di halaman email. Sekali baca paling banyak 10 email.
 

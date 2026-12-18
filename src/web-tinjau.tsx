@@ -138,7 +138,7 @@ export function reviewPage(view: ReviewView) {
               </EmptyState>
             ) : (
               <EmptyState title="Tidak ada yang perlu dicek" as="h3" action={{ href: '/', label: 'Buka Email masuk' }}>
-                <p>Transaksi yang dibaca dari email muncul di sini sebelum dihitung. Sekarang semuanya sudah diperiksa.</p>
+                <p>Transaksi yang dibaca dari email muncul di sini sebelum dihitung. Sekarang tidak ada yang menunggu dicek.</p>
               </EmptyState>
             )}
           </div>

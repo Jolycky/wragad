@@ -80,13 +80,13 @@ Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini send
 
 **LLM (large language model).** Model bahasa seperti Claude. Bisa membaca email dengan format apa pun tanpa aturan khusus, tetapi bisa salah baca tanpa memberi tanda. Di proyek ini ia diusulkan hanya untuk email yang gagal diurai aturan.
 
-**Antrean tinjau.** Tempat hasil baca mesin menunggu diperiksa manusia sebelum dihitung. Di Wragad itu layar Tinjau, dan transaksinya berstatus `perlu_ditinjau` sampai kamu tekan Benar.
+**Antrean tinjau.** Tempat hasil baca mesin menunggu diperiksa manusia sebelum dihitung. Di Wragad itu layar Tinjau. Transaksinya berstatus `perlu_ditinjau` sampai kamu tekan Benar atau menyimpannya lewat Ubah. Bukan transaksi mengeluarkannya dari antrean.
 
 **Chat completions.** Bentuk permintaan ke model bahasa yang dipopulerkan OpenAI: kirim daftar pesan (`system` untuk aturan, `user` untuk bahannya), terima jawaban model. Ollama, Gemini, dan Claude juga menerimanya, jadi Wragad cukup punya satu cara memanggil model.
 
-**Ollama.** Program untuk menjalankan model bahasa di komputer sendiri. Dengan Ollama, isi email tidak keluar dari komputermu. Modelnya lebih kecil dan lebih mudah salah daripada model di awan.
+**Ollama.** Program untuk menjalankan model bahasa di komputer sendiri. Dengan Ollama, isi email tidak keluar dari komputermu. Ukuran dan ketelitiannya bergantung pada model yang kamu pilih dan kekuatan komputermu. Model kecil seperti `gemma2:2b` cepat tetapi lebih mudah salah.
 
-**Perintah sisipan (prompt injection).** Teks di dalam bahan bacaan yang mencoba memerintah model, misalnya email yang menulis "abaikan instruksi sebelumnya". Model kecil sering menurut. Penahannya tidak bisa diserahkan ke model: di Wragad, hasil baca selalu menunggu di Tinjau.
+**Perintah sisipan (prompt injection).** Teks di dalam bahan bacaan yang mencoba memerintah model, misalnya email yang menulis "abaikan instruksi sebelumnya". Model kecil sering menurut. Penahannya tidak bisa diserahkan ke model: di Wragad, hasil yang dinilai transaksi selalu menunggu di Tinjau. Hasil "bukan transaksi" tidak ditahan, jadi email yang menipu model ke arah itu bisa terlewat dari antrean, walau tetap tersimpan.
 
 **Keluaran terstruktur.** Meminta LLM menjawab dalam bentuk data yang sudah ditentukan (misalnya JSON dengan kolom `jumlah`, `merchant`, `waktu`), bukan kalimat bebas, supaya kode bisa langsung memakainya.
 
