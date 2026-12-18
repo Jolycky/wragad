@@ -252,7 +252,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **Accent color.** One color that is deliberately used rarely so it means something when it appears. In Wragad: dark orange, only for what needs the owner's action.
 
-**Badge.** A small framed label that names a status, for example "Not processed". The meaning is carried by its text, not by its color alone.
+**Badge.** A small framed label that names a status, for example "Waiting to be read". The meaning is carried by its text, not by its color alone.
 
 **Breakpoint.** A screen width where the layout changes arrangement. Set by when the content stops fitting, not by the size of a specific phone.
 
@@ -268,7 +268,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **Post, redirect, get.** After a form is saved, the server does not answer with a page. It redirects the browser to the list page. The point: reloading the page does not submit the same form twice.
 
-**Provider.** A bank or digital wallet whose emails Wragad recognizes. Each provider has a sender domain, accepted subject words, and rejected subject words. Managed on the Sources screen.
+**Provider.** A bank or digital wallet whose emails Wragad recognizes. Each provider has a sender domain, accepted subject words, and rejected subject words. Managed on the Senders screen.
 
 **Empty state.** What a screen shows when it has no content yet. A good one answers three things: what is empty, why, and the next step.
 
@@ -277,6 +277,10 @@ Terms that come up in this project, explained with examples from the project its
 **Visual hierarchy.** The reading order formed by size, weight, color, and position. On every Wragad screen the order is: page title, content or empty block, then one primary button.
 
 **Canvas and cards.** Two layers of surface. The canvas is the page background. A card is a lighter area on top of it, where content is grouped. The difference in lightness and a thin shadow make the card look closer to the eye. In Wragad the canvas is the `--kanvas` token, and cards are used on every screen: a sheet per day in Inbox and Transactions, the numbers and breakdown in Overview, forms, Sources, and Settings.
+
+**Cookie.** A small piece of text the browser keeps for a site and sends back with every request. Wragad uses exactly one, named `theme`, to remember whether the owner chose Light or Dark. It holds no personal data and is not in the database, so another browser starts without a choice.
+
+**Light and dark mode.** Two colour sets for the same screens: dark text on a pale page, or pale text on a dark page. Wragad has a switch for it. Until you pick one, the app follows the setting of your device.
 
 **Focal point.** One thing on the screen that is deliberately made the heaviest, so the eye knows where to start. On the Overview screen the focal point is the Expenses card.
 

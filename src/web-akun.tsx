@@ -82,7 +82,7 @@ export function accountsPage(props: {
                 <h2>Not set up yet</h2>
               </header>
               <div class="isi">
-                <p class="ringkas">These names appear in "Paid with" on your transactions. Set one up to see its balance.</p>
+                <p class="ringkas">These names appear in "Account" on your transactions. Set one up to see its balance.</p>
               </div>
               <ul class="daftar">
                 {unset.map((u) => (
@@ -136,7 +136,7 @@ export function accountFormPage(props: { id?: number; values: AccountFormValues;
         <Field
           name="nama"
           label="Name"
-          hint={'Write it the way you write it in "Paid with" on transactions. Upper and lower case do not matter.'}
+          hint={'Write it the way you write it in "Account" on transactions. Upper and lower case do not matter.'}
           error={errors.nama}
         >
           {(attrs) => <input type="text" autocomplete="off" required maxlength={100} value={values.nama} {...attrs} />}

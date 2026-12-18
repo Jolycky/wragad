@@ -43,7 +43,7 @@ test('WB-31 an empty list shows the empty state', async () => {
   assert.match(html, /<div class="kosong"><h2>No emails have arrived yet<\/h2>/)
   assert.match(html, /<a class="tombol" href="\/sources">\s*Set up recognized senders\s*<\/a>/)
   assert.equal(html.match(/class="tombol"/g).length, 1, 'one primary button')
-  assert.match(html, /The Gmail puller is not set up\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
+  assert.match(html, /Gmail is not connected\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
   assert.match(html, /README, section &quot;Pulling email from Gmail&quot;|README, section "Pulling email from Gmail"/)
   assert.doesNotMatch(html, /action="\/sync"/, 'without a puller there is no pull button')
   assert.doesNotMatch(html, /class="daftar"/)
@@ -284,7 +284,7 @@ test('WB-80 frame: Wragad name, side menu and tab bar, skip link, landmarks, dra
     ['/review', 'Review', false],
     ['/notifications', 'Notifications', false],
     ['/inbox', 'Inbox', true],
-    ['/sources', 'Sources', false],
+    ['/sources', 'Senders', false],
     ['/settings', 'Settings', false],
   ])
   // Di tab bawah, Inbox ada di dalam More, jadi More yang ditandai sedang dibuka.
@@ -301,7 +301,7 @@ test('WB-80 frame: Wragad name, side menu and tab bar, skip link, landmarks, dra
   for (const tag of ['<header', '<nav', '<main id="isi"', '<footer']) assert.ok(html.includes(tag), tag)
   const firstFocusable = html.slice(html.indexOf('<body')).match(/<(a|button|input|select|textarea|summary)\b[^>]*>/)[0]
   assert.match(firstFocusable, /^<a [^>]*href="#isi"/, 'the skip link is the first focusable element')
-  assert.ok(html.indexOf('still a draft') > html.indexOf('</main>'), 'draft note in the page footer')
+  assert.ok(html.indexOf('Draft design') > html.indexOf('</main>'), 'draft note in the page footer')
 })
 
 test('WB-87 More lists the pages that do not fit in the tab bar, and More stays marked on them (LN-03, LN-25)', async () => {
@@ -309,7 +309,7 @@ test('WB-87 More lists the pages that do not fit in the tab bar, and More stays 
   const more = await (await get('/more')).text()
   assert.match(more, /<h1>More<\/h1>/)
   const rows = [...more.matchAll(/<a href="([^"]+)"><span><span class="subjek">([^<]+)<\/span><span class="pengirim">[^<]+<\/span>/g)]
-  assert.deepEqual(rows.map((m) => [m[1], m[2]]), [['/accounts', 'Accounts'], ['/budgets', 'Budgets'], ['/inbox', 'Inbox'], ['/sources', 'Sources'], ['/settings', 'Settings']])
+  assert.deepEqual(rows.map((m) => [m[1], m[2]]), [['/accounts', 'Accounts'], ['/budgets', 'Budgets'], ['/inbox', 'Inbox'], ['/sources', 'Senders'], ['/settings', 'Settings']])
   for (const path of ['/more', '/accounts', '/budgets', '/inbox', '/sources', '/sources/new', '/settings']) {
     const tab = menuLinks(await (await get(path)).text(), 'tab')
     assert.deepEqual(tab.filter((t) => t[2]).map((t) => t[0]), ['/more'], path)
@@ -338,7 +338,7 @@ test('WB-82 rows hold subject, sender, time, and a human status, with a summary 
   assert.match(html, /<span class="subjek">Subjek uji<\/span>/)
   assert.match(html, /<span class="pengirim">bank@contoh\.test<\/span>/)
   assert.match(html, /<span class="jam">00:30 WIB<\/span>/)
-  assert.match(html, /<span class="lencana">Not processed<\/span>/)
+  assert.match(html, /<span class="lencana">Waiting to be read<\/span>/)
   assert.match(html, /Showing the latest 1 email\. The newest arrived on Friday, 2 Jan 2026 at 00:30 WIB\./)
   assert.ok(html.indexOf('Showing the latest 1 email') < html.indexOf('class="daftar"'), 'summary above the list')
 })
@@ -363,7 +363,7 @@ test('WB-84 detail: what people read is on top, technical details are folded (TP
   const html = await (await get('/email/1')).text()
   const [top, technical] = html.split('<summary>Technical details</summary>')
   assert.match(top, /<h1>Subjek uji<\/h1>/)
-  assert.match(top, /Not processed/)
+  assert.match(top, /Waiting to be read/)
   assert.ok(top.trimEnd().endsWith('<details>'), 'Technical details sit inside a closed details element')
   assert.match(top, /bank@contoh\.test/)
   assert.match(top, /2 Jan 2026/)
@@ -414,4 +414,79 @@ test('WB-270 links beside a button or in a notice are 44 px targets, and the num
   assert.equal(css.split('grid-template-columns: 1.4fr 1fr 1fr').length, 2, 'one rule makes the three columns')
   const header = css.slice(0, css.indexOf('grid-template-columns: 1.4fr 1fr 1fr')).split('@media').pop().split('{')[0].trim()
   assert.equal(header, '(min-width: 48rem) and (max-width: 59.99rem), (min-width: 66rem)', 'three across only where the small cards keep their width')
+})
+
+// Tombol tema (Light dan Dark). Pilihan hanya cookie "theme". Tanpa cookie tampilan mengikuti perangkat.
+test('WB-271 the theme switch: the cookie sets data-theme, a bad cookie is ignored, and POST /theme only accepts light or dark and a path inside the app', async () => {
+  const { app, get } = setup()
+  // /more tidak memakai penyimpan, jadi halamannya jadi dengan penyimpan tiruan. Lembar gaya dibuang supaya yang dicari adalah isi halaman.
+  const page = async (cookie, path = '/more') => (await (await get(path, cookie ? { Cookie: cookie } : undefined)).text()).replace(/<style>[\s\S]*?<\/style>/, '')
+
+  // Tanpa cookie: tidak ada data-theme dan tidak ada tombol yang ditandai tekan.
+  const plain = await page()
+  assert.match(plain, /<html lang="en">/)
+  assert.match(plain, /<button type="submit" name="mode" value="light" aria-label="Light mode">/)
+  assert.match(plain, /<button type="submit" name="mode" value="dark" aria-label="Dark mode">/)
+  assert.doesNotMatch(plain, /aria-pressed/)
+  // Satu di bilah atas HP, satu di menu samping.
+  assert.equal(plain.split('action="/theme"').length, 3)
+
+  // Dengan cookie: data-theme terisi dan tombolnya ditandai.
+  const dark = await page('theme=dark')
+  assert.match(dark, /<html lang="en" data-theme="dark">/)
+  assert.match(dark, /value="light" aria-label="Light mode" aria-pressed="false"/)
+  assert.match(dark, /value="dark" aria-label="Dark mode" aria-pressed="true"/)
+  assert.match(await page('theme=light'), /<html lang="en" data-theme="light">/)
+  // Nilai lain diabaikan, dan tidak pernah masuk ke halaman.
+  for (const bad of ['theme=blue', 'theme=%3Cscript%3E', 'theme=']) {
+    const html = await page(bad)
+    assert.doesNotMatch(html, /data-theme/, bad)
+    assert.doesNotMatch(html, /<script/, bad)
+  }
+  // Tombol mengembalikan pemakai ke halaman yang sama, termasuk bulan yang dipilih.
+  assert.match(await page(undefined, '/more?month=2026-03'), /name="back" value="\/more\?month=2026-03"/)
+
+  const send = (fields, headers = { Origin: 'http://localhost' }) =>
+    app.request('http://localhost/theme', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers },
+      body: new URLSearchParams(fields).toString(),
+    })
+  const ok = await send({ mode: 'dark', back: '/budgets?month=2026-03' })
+  assert.equal(ok.status, 303)
+  assert.equal(ok.headers.get('location'), '/budgets?month=2026-03')
+  const cookie = ok.headers.get('set-cookie')
+  for (const part of ['theme=dark', 'Path=/', 'Max-Age=31536000', 'HttpOnly', 'SameSite=Lax']) assert.match(cookie, new RegExp(part), part)
+
+  // Tujuan di luar aplikasi diganti beranda. "//host" dan "/\host" dianggap alamat situs lain oleh browser.
+  for (const back of ['//jahat.example', '/\\jahat.example', 'https://jahat.example', 'budgets', '/a\r\nSet-Cookie: x=1', '']) {
+    assert.equal((await send({ mode: 'light', back })).headers.get('location'), '/', JSON.stringify(back))
+  }
+  assert.equal((await send({ mode: 'light' })).headers.get('location'), '/', 'no back at all')
+
+  // Nilai mode selain light dan dark: kembali seperti biasa, tanpa cookie.
+  for (const mode of ['blue', '', 'DARK']) {
+    const res = await send({ mode, back: '/accounts' })
+    assert.equal(res.status, 303, mode)
+    assert.equal(res.headers.get('set-cookie'), null, `no cookie for mode "${mode}"`)
+  }
+  // Formulir dari situs lain ditolak, jadi situs lain tidak bisa mengganti tema.
+  const foreign = await send({ mode: 'dark' }, { Origin: 'http://jahat.example' })
+  assert.equal(foreign.status, 403)
+  assert.equal(foreign.headers.get('set-cookie'), null)
+})
+
+test('WB-272 the dark colours are written once and used twice: by the Dark button and by a dark device that has not chosen', async () => {
+  const { get } = setup()
+  const css = (await (await get('/')).text()).match(/<style>([\s\S]*?)<\/style>/)[1]
+  const forced = /:root\[data-theme="dark"\] \{ color-scheme: dark;([^}]*)\}/.exec(css)?.[1]
+  const automatic = /@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{([^}]*)\}/.exec(css)?.[1]
+  assert.ok(forced && automatic, 'both dark blocks exist')
+  assert.equal(forced.replace(/\s+/g, ' ').trim(), automatic.replace(/\s+/g, ' ').trim(), 'the same tokens in both')
+  for (const token of ['--bg', '--surface', '--fg', '--muted', '--garis', '--batas', '--kanvas', '--aksen', '--aksen-latar', '--aksen-batas', '--k1', '--k7']) {
+    assert.match(forced, new RegExp(`${token}: #`), `${token} has a dark value`)
+  }
+  // Light stays the default, and the Light button pins it even on a dark device.
+  assert.match(css, /:root\[data-theme="light"\] \{ color-scheme: light; \}/)
+  assert.doesNotMatch(css.split('--k7:')[0].split(':root {')[1] ?? '', /prefers-color-scheme/)
 })

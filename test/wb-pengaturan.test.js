@@ -131,24 +131,24 @@ test('WB-137 ingest sets the status by the rules, and without rules everything i
   assert.deepEqual(stats, { baru: 2, diabaikan: 1 })
 })
 
-test('WB-140 Sources screen: explains the rules, lists the default providers, and is honest when no email has arrived', async () => {
+test('WB-140 Senders screen: explains the rules, lists the default providers, and is honest when no email has arrived', async () => {
   const html = await (await setup().get('/sources')).text()
-  assert.match(html, /<h1>Email sources<\/h1>/)
+  assert.match(html, /<h1>Email senders<\/h1>/)
   assert.match(html, /still saved, only marked\s+Ignored, except that bodies over 1 MB are not kept\./)
-  assert.match(html, /<div class="kosong"><h3>No emails have arrived yet<\/h3><p>\s*In Docker, emails arrive through the Gmail puller or the webhook/)
+  assert.match(html, /<div class="kosong"><h3>No emails have arrived yet<\/h3><p>\s*In Docker, emails arrive through the Gmail sync or the webhook/)
   assert.equal(html.match(/href="\/sources\/\d+"/g).length, DEFAULT_PROVIDERS.length)
   assert.match(html, /<span class="subjek">Mandiri \(Livin\)<\/span><span class="pengirim">bankmandiri\.co\.id · rejects subjects containing: Tidak Berhasil<\/span>/)
   assert.match(html, /<span class="subjek">GoPay<\/span>.*?<span class="lencana">Off<\/span>/s)
   assert.doesNotMatch(html, /Restore/)
 })
 
-test('WB-141 the Sources screen counts emails per status once some have arrived', async () => {
+test('WB-141 the Senders screen counts emails per status once some have arrived', async () => {
   const { store, get } = setup()
   await ingest(store, { messageId: '1', from: 'a@seabank.co.id', subject: '[UJI]' }, await loadProviders(store))
   await ingest(store, { messageId: '2', from: 'a@lain.test', subject: '[UJI]' }, await loadProviders(store))
   const html = await (await get('/sources')).text()
   const rows = [...html.matchAll(/<tr><td>([^<]+)<\/td><td class="kanan">(\d+)<\/td>/g)].map((m) => [m[1], m[2]]).sort()
-  assert.deepEqual(rows, [['Ignored', '1'], ['Not processed', '1']])
+  assert.deepEqual(rows, [['Ignored', '1'], ['Waiting to be read', '1']])
   assert.equal(html.match(/<td class="kanan lentur">\d{1,2} \S+ \d{4}, \d{2}:\d{2} WIB<\/td>/g).length, 2, 'when the last one arrived')
 })
 
@@ -162,7 +162,7 @@ test('WB-142 adding a provider: saved, shown in the list, and a duplicate domain
   assert.match(html, /\[UJI\] Bank<\/span><span class="pengirim">bank\.test · only subjects containing: Transfer</)
   const twin = await post('/sources', pform())
   assert.equal(twin.status, 400)
-  assert.match(await twin.text(), /id="f-domain-salah">Fix this: Another provider already uses this domain\./)
+  assert.match(await twin.text(), /id="f-domain-salah">Fix this: Another sender already uses this domain\./)
   const bad = await post('/sources', pform({ domain: 'bukan domain' }))
   assert.equal(bad.status, 400)
   assert.match(await bad.text(), /value="\[UJI\] Bank"/)
@@ -172,7 +172,7 @@ test('WB-143 editing a provider: the form is filled, an unchecked box turns it o
   const { get, post, store } = setup()
   const sea = (await loadProviders(store)).find((p) => p.domain === 'seabank.co.id')
   const html = await (await get(`/sources/${sea.id}`)).text()
-  assert.match(html, /<h1>Edit provider<\/h1>/)
+  assert.match(html, /<h1>Edit sender<\/h1>/)
   assert.match(html, /value="seabank\.co\.id"/)
   assert.match(html, /name="aktif" value="ya" checked/)
   const { aktif, ...off } = pform({ nama: 'SeaBank', domain: 'seabank.co.id' })
@@ -188,7 +188,7 @@ test('WB-144 missing default providers can be restored without touching the othe
   const { get, post, store } = setup()
   const sea = (await loadProviders(store)).find((p) => p.domain === 'seabank.co.id')
   await store.updateProvider(sea.id, { name: '[UJI] Diubah', domain: 'diubah.test', acceptWords: '', rejectWords: '', active: true })
-  assert.match(await (await get('/sources')).text(), /Restore 1 default provider/)
+  assert.match(await (await get('/sources')).text(), /Restore 1 default sender/)
   assert.equal((await post('/sources/defaults')).headers.get('location'), '/sources?defaults')
   const domains = (await store.listProviders()).map((p) => p.domain)
   assert.ok(domains.includes('seabank.co.id') && domains.includes('diubah.test'))
@@ -297,7 +297,7 @@ test('WB-154 category edit page: icon and colour choices with labels, saved, wro
   assert.match(await (await get('/settings/categories/1')).text(), /value="coffee" checked=""[\s\S]*name="warna" value="3" checked=""/)
 })
 
-test('WB-153 Sources and Settings form input is shown as text, not tags', async () => {
+test('WB-153 Senders and Settings form input is shown as text, not tags', async () => {
   const { get, post } = setup()
   assert.equal((await post('/sources', pform({ nama: '<script>alert(1)</script>', kata_tolak: '<b>x</b>' }))).status, 303)
   assert.equal((await post('/settings/name', { nama: '<img src=x onerror=alert(1)>' })).status, 303)

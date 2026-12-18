@@ -24,7 +24,7 @@ The owner can tell within five seconds, on a phone, whether there is an email th
 | No. | Requirement | Checked by |
 |---|---|---|
 | TP-01 | The name in the page header is "Wragad", as text | WB-80 |
-| TP-02 | The navigation only holds pages that exist: "Review", "Inbox", "Transactions", "Overview", "Sources", "Settings" | WB-80, BB-24 |
+| TP-02 | The navigation only holds pages that exist: "Review", "Inbox", "Transactions", "Overview", "Senders", "Settings" | WB-80, BB-24 |
 | TP-03 | There is a "Skip to content" link as the first focusable element | WB-80, keyboard |
 | TP-04 | The document has `lang="en"`, one `h1`, `header`, `nav`, `main`, `footer` | WB-80 |
 | TP-05 | The draft note is in the page footer, not above the title | WB-80 |
@@ -36,7 +36,7 @@ The owner can tell within five seconds, on a phone, whether there is an email th
 | TP-10 | Emails are grouped per day in WIB, and each group has a date heading | WB-81 |
 | TP-11 | An email received at 17.30 UTC goes into the next day's group in WIB | WB-81 |
 | TP-12 | Each row shows the subject, sender, time, and a status badge | WB-82 |
-| TP-13 | Status is written for humans: `baru` becomes "Not processed" | WB-82 |
+| TP-13 | Status is written for humans: `baru` becomes "Waiting to be read" | WB-82 |
 | TP-14 | Only the `gagal` status uses the accent badge | WB-83 |
 | TP-15 | An unknown status is shown as is, not hidden | WB-83 |
 | TP-16 | Above the list there is one sentence: how many emails are shown and when the last one arrived | WB-82 |
@@ -79,7 +79,7 @@ The owner can tell within five seconds, on a phone, whether there is an email th
 
 - Loading state. Pages are rendered on the server, so what reaches the browser already has content or is already an error message.
 - Theme switch button.
-- The Review, Transactions, Overview, and Sources screens. That is phase 3.
+- The Review, Transactions, Overview, and Senders screens. That is phase 3.
 
 ## Check results, 18 December 2026
 

@@ -1,6 +1,6 @@
 # Wragad design direction
 
-Status: draft. Put together on 18 December 2026 from the owner's choices, not yet reviewed by the owner since it became the interface. While this status is draft, the app's page footer says so.
+Status: draft. Put together on 18 December 2026 from the owner's choices, not yet reviewed by the owner since it became the interface. While this status is draft, the app's page footer says "Draft design."
 
 ## Reads as
 
@@ -127,11 +127,11 @@ Phone first. Three states, decided by when the content stops fitting:
 
 Navigation follows the flow of Spendee's web app, which the owner chose on 18 December 2026 (it replaced the top bar). Only the flow and layout are taken, not Spendee's colours, icons, or name. The details and the numbered rules are in `docs/16-spec-layout.md`.
 
-- **60rem and up:** a menu on the left, 15rem wide, the full height of the window. At the top the name Wragad and an outlined "Add transaction" button. Then the main group (Overview, Transactions, Accounts, Budgets, Review, Notifications) and, pinned to the bottom, Inbox, Sources, and Settings.
-- **Below 60rem:** a slim top bar with the name and a bell that opens Notifications, with the number not dismissed, and a tab bar fixed to the bottom with Overview, Transactions, Add, Review, and More. The page reserves the bar's height so nothing hides behind it. More opens a page that lists Accounts, Budgets, Inbox, Sources, and Settings.
+- **60rem and up:** a menu on the left, 15rem wide, the full height of the window. At the top the name Wragad and an outlined "Add transaction" button. Then the main group (Overview, Transactions, Accounts, Budgets, Review, Notifications) and, pinned to the bottom, Inbox, Senders, and Settings.
+- **Below 60rem:** a slim top bar with the name and a bell that opens Notifications, with the number not dismissed, and a tab bar fixed to the bottom with Overview, Transactions, Add, Review, and More. The page reserves the bar's height so nothing hides behind it. More opens a page that lists Accounts, Budgets, Inbox, Senders, and Settings.
 - **The open page** is marked with `aria-current`, bold text, and a `--surface` background in the side menu, or bold text and a thicker icon in the tab bar.
 - **Review count:** when transactions wait for review or emails could not be read, Review shows a small count in the accent colour, because it needs the owner's action. A hidden text says "N waiting".
-- **Icons:** drawn inline as 24 x 24 line icons, so no outside file is loaded. Each one pictures its own page: a cut circle for Overview, lines for Transactions, a wallet for Accounts, a gauge for Budgets, a ticked box for Review, a bell for Notifications, an envelope for Inbox, a funnel for Sources, sliders for Settings. They always sit next to a text label.
+- **Icons:** drawn inline as 24 x 24 line icons, so no outside file is loaded. Each one pictures its own page: a cut circle for Overview, lines for Transactions, a wallet for Accounts, a gauge for Budgets, a ticked box for Review, a bell for Notifications, an envelope for Inbox, a funnel for Senders, sliders for Settings. They always sit next to a text label.
 - **Add transaction** in the side menu is outlined, not ink, because every page keeps one ink button for its own main action.
 - **The Overview is the home page** (`/`). It steps by month with links to the previous and next month; months that have not come yet are not offered.
 
@@ -160,12 +160,17 @@ A screen with no content yet is not left as a single grey sentence. Every empty 
 
 ## Theme
 
-Light and dark, following the system setting. There is no theme toggle: this app has no JavaScript, and the system setting already answers it.
+Light and dark, both complete. A switch with two buttons, Light and Dark, sits in the top bar on a phone (icons only) and at the bottom of the side menu (icon and word). The reference is the Dark mode switch in the account menu of Spendee's web app, seen on 18 December 2026; only the idea is taken, not its look.
+
+- **No JavaScript.** Each button is a form that posts to `/theme`, which sets a `theme` cookie for one year and sends the owner back to the same page. The page then carries `data-theme="light"` or `data-theme="dark"` on `<html>`. The choice lives in the browser, not in the database.
+- **Before a choice**, the app follows the device. The button for the mode in use already looks pressed, drawn by CSS from the device setting, so the switch is right on the very first visit.
+- **Dark colours are written once** in the stylesheet and used twice: for `data-theme="dark"` and for a dark device that has not chosen. The Light button pins light even on a dark device.
+- **Buttons** are 44 x 44 px at least, named "Light mode" and "Dark mode" for screen readers, and the one in use has `aria-pressed`. They use existing tokens only (`--surface`, `--fg`, `--muted`, `--batas`), so no new contrast pair was added.
 
 ## UI text
 
-- Plain English, short sentences, clear subject. The interface switched from Indonesian to English on 18 December 2026, at the owner's request.
-- Statuses are written for people: "Not processed", not `baru`.
+- Plain English, short sentences, clear subject. Words are chosen for someone who has never seen the app. Since 18 December 2026: "Senders" (not "Sources" or "providers"), "Waiting to be read" (not "Not processed"), "Cash flow" (not "Net"), "Account" (not "Paid with"), "Type" (not "Direction"), "Gmail sync" (not "puller"), and no "queue". The interface switched from Indonesian to English on 18 December 2026, at the owner's request.
+- Statuses are written for people: "Waiting to be read", not `baru`.
 - Failure messages say what failed and what the next step is.
 - No emoji, no em dashes, no promotional words.
 

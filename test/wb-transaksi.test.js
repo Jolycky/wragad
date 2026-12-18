@@ -323,7 +323,7 @@ test('WB-121 a form body over the limit gets a 413', async () => {
 test('WB-122 empty Overview screen: zero totals, then a block that says why and the next step', async () => {
   const html = await (await setup().get('/?month=2026-01')).text()
   assert.match(html, /<title>Overview for January 2026 · Wragad<\/title>.*<h1>Overview<\/h1>/s)
-  assert.deepEqual(numbers(html), [['Expenses', 'Rp0'], ['Income', 'Rp0'], ['Net', 'Rp0']])
+  assert.deepEqual(numbers(html), [['Expenses', 'Rp0'], ['Income', 'Rp0'], ['Cash flow', 'Rp0']])
   assert.match(html, /<div class="kosong"><h2>No transactions in January 2026 yet<\/h2><p>The three numbers above are still zero\./)
   assert.match(html, /<a class="tombol" href="\/transactions\/new">/)
   assert.doesNotMatch(html, /<table/)
@@ -359,7 +359,7 @@ test('WB-123 the Overview screen totals expenses and income, then breaks expense
   await post('/transactions', form({ jumlah: '90000', arah: 'masuk' }))
   await post('/transactions', form({ jumlah: '1', tanggal: '2026-02-01' }))
   const html = await (await get('/?month=2026-01')).text()
-  assert.deepEqual(numbers(html), [['Expenses', 'Rp22.000'], ['Income', 'Rp90.000'], ['Net', 'Plus +Rp68.000']])
+  assert.deepEqual(numbers(html), [['Expenses', 'Rp22.000'], ['Income', 'Rp90.000'], ['Cash flow', 'Plus +Rp68.000']])
   assert.match(html, /<div class="angka utama"><dt>Expenses<\/dt>/, 'expenses are the main number')
   // Legenda donat: chip, nama, jumlah, banyak transaksi, dan bagiannya (KT-31).
   const rows = [...html.matchAll(/<li><span class="(chip[^"]*)" aria-hidden="true">.*?<\/span><span class="rinci-atas"><span class="subjek">([^<]+)<\/span><span class="jumlah">([^<]+)<\/span><\/span><span class="pengirim">(\d+) transactions?, (\d+)% of expenses<\/span><\/li>/gs)].map((m) => m.slice(1))

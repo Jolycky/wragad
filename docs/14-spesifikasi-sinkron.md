@@ -26,7 +26,7 @@ The owner chose two paths, OAuth and IMAP (see [document 13](13-cerita-pengguna.
 
 | No. | Requirement | Proven by |
 |---|---|---|
-| SK-10 | Only email from the domains of providers that are active on the Sources page is requested from the server. The server search matches text fragments, so the results are filtered again: only addresses with that domain or its subdomains are downloaded | WB-170, WB-182 |
+| SK-10 | Only email from the domains of providers that are active on the Senders page is requested from the server. The server search matches text fragments, so the results are filtered again: only addresses with that domain or its subdomains are downloaded | WB-170, WB-182 |
 | SK-11 | With no active provider, no connection is opened at all | WB-172 |
 | SK-12 | Email is searched at most `SYNC_SINCE_DAYS` days back, default 30 | WB-170 |
 | SK-13 | Email that is already saved is not downloaded again. The identifier is the `Message-ID`. Email without a `Message-ID` is downloaded again on every sync, because it can only be recognized after its contents are read | WB-171 |

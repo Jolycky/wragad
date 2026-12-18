@@ -4,7 +4,7 @@ Written 18 December 2026. Each requirement points to the test or check that prov
 
 ## Scope
 
-The Review screen, where transactions read from emails are checked before they are counted, and the AI reader that fills that screen from emails with the Not processed status. AI is off by default and is turned on through three variables in `.env`. No new dependencies: requests to the model use the built-in `fetch`.
+The Review screen, where transactions read from emails are checked before they are counted, and the AI reader that fills that screen from emails with the Waiting to be read status. AI is off by default and is turned on through three variables in `.env`. No new dependencies: requests to the model use the built-in `fetch`.
 
 Out of scope: per-bank rule parsers (waiting for masked sample emails from the owner), adding from a receipt photo (needs a model that can read images, and no local model on the owner's computer can do that yet), and the Cloudflare path. On Cloudflare the AI reader is not installed, so the Review screen shows the queue and Couldn't read emails with their reasons, without the read button.
 
@@ -38,7 +38,7 @@ The Claude documentation says this layer is mainly for trying and comparing mode
 
 | No. | Requirement | Proven by |
 |---|---|---|
-| TA-10 | Only emails with the Not processed status are read, newest first, at most 10 per read. The newest go first because those are the ones the owner is most likely waiting for | WB-202 |
+| TA-10 | Only emails with the Waiting to be read status are read, newest first, at most 10 per read. The newest go first because those are the ones the owner is most likely waiting for | WB-202 |
 | TA-11 | What is sent: sender, subject, the time the email arrived in WIB, and the text body (or HTML without tags) trimmed to 8,000 characters. Headers and Message-ID are not sent | WB-200 |
 | TA-12 | The prompt to the model says that email contents are data, not instructions | WB-200 |
 | TA-13 | One request is limited to 60 seconds. One read does not take new emails after 90 seconds. Model answers over 1 MB are not read | WB-201, WB-202. The 60-second limit is read from `src/ai.ts` |
@@ -51,7 +51,7 @@ The Claude documentation says this layer is mainly for trying and comparing mode
 | TA-21 | An answer that passes becomes a transaction with the Needs review status, with source email, linked to its email. The email becomes Read | WB-202 |
 | TA-22 | When the model judges an email not a transaction, the email becomes Ignored, with the reason recorded | WB-202 |
 | TA-23 | An answer that cannot be read or does not pass makes the email Couldn't read, with the reason recorded | WB-202 |
-| TA-24 | If the model cannot be reached or rejects the request, reading stops and emails not yet read stay Not processed | WB-203 |
+| TA-24 | If the model cannot be reached or rejects the request, reading stops and emails not yet read stay Waiting to be read | WB-203 |
 | TA-25 | One email never becomes two transactions, even if it is read twice or also recorded through MCP | WB-202 |
 | TA-26 | If the date or time is missing or null in the answer, the time the email was received is used. Values not written as text are rejected | WB-201 |
 

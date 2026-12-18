@@ -196,7 +196,7 @@ test('WB-178 without a puller there is no button and no /sync route', async () =
   const { get, post } = page(store, undefined)
   const html = await (await get('/inbox')).text()
   assert.doesNotMatch(html, /action="\/sync"/)
-  assert.match(html, /The Gmail puller is not set up\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
+  assert.match(html, /Gmail is not connected\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
   assert.equal((await post('/sync')).status, 404)
 })
 

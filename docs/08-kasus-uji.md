@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 226 tests, 226 passed. Coverage: 99.3% of lines, 97.8% of branches, 98.7% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
+18 December 2026: 229 tests, 229 passed. Coverage: 99.3% of lines, 97.8% of branches, 98.7% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
 To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
@@ -138,6 +138,8 @@ File: `test/wb-app.test.js`
 | WB-86 | Pages load no outside scripts, images, fonts, or stylesheets (TP-40) |
 | WB-87 | More lists the pages that do not fit in the tab bar, and More stays marked on them (LN-03, LN-25) |
 | WB-270 | Links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for amounts like −Rp12.345.678: one column on a phone, two from 34rem, three across from 48rem without the side menu and from 66rem with it (docs/03) |
+| WB-271 | The theme switch: the cookie sets `data-theme`, a bad cookie is ignored, POST /theme sets the cookie and returns to a path inside the app, and other sites are refused (LN-40 to LN-44, LN-46) |
+| WB-272 | The dark colours are written once and used twice: by the Dark button and by a dark device that has not chosen (LN-45) |
 
 ### White box: money, time, forms, and transactions
 
@@ -176,7 +178,7 @@ File: `test/wb-transaksi.test.js`. Tests `src/money.ts`, `src/waktu.ts`, `src/tr
 | WB-125 | The overview shows only the five latest transactions, and a day with no expenses still has a total |
 | WB-126 | The Overview is the home page: the old address redirects with its month, and the page steps by month (LN-01, LN-30) |
 
-### White box: provider rules, Sources, and Settings
+### White box: provider rules, Senders, and Settings
 
 File: `test/wb-pengaturan.test.js`. Tests `src/providers.ts`, `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx`, and the provider and settings parts of `src/store.ts`.
 
@@ -190,8 +192,8 @@ File: `test/wb-pengaturan.test.js`. Tests `src/providers.ts`, `src/routes-pengat
 | WB-135 | Provider storage: domains are unique when adding and editing, active comes back as a boolean |
 | WB-136 | Settings and category storage: values are overwritten, updating rejects duplicate names and saves icon and colour (KT-01) |
 | WB-137 | Ingest sets the status by the rules, and without rules everything is baru |
-| WB-140 | Sources screen: explains the rules, lists the default providers, and is honest when no email has arrived |
-| WB-141 | The Sources screen counts emails per status once some have arrived |
+| WB-140 | Senders screen: explains the rules, lists the default providers, and is honest when no email has arrived |
+| WB-141 | The Senders screen counts emails per status once some have arrived |
 | WB-142 | Adding a provider: saved, shown in the list, and a duplicate domain is rejected with a message on its field |
 | WB-143 | Editing a provider: the form is filled, an unchecked box turns it off, unknown IDs get a 404 |
 | WB-144 | Missing default providers can be restored without touching the others |
@@ -199,7 +201,7 @@ File: `test/wb-pengaturan.test.js`. Tests `src/providers.ts`, `src/routes-pengat
 | WB-150 | Empty Settings screen: name, empty category state, and a note about secrets |
 | WB-151 | Display name: saved, shown on the overview, can be cleared again, too long is rejected |
 | WB-152 | Categories: add, duplicates rejected with a message, rename keeps icon and colour, empty name rejected, unknown ID 404 |
-| WB-153 | Sources and Settings form input is shown as text, not tags |
+| WB-153 | Senders and Settings form input is shown as text, not tags |
 | WB-154 | Category edit page: icon and colour choices with labels, saved, wrong values rejected (KT-02, KT-03, KT-10, KT-11, KT-12) |
 
 ### White box: MCP endpoint
@@ -258,8 +260,8 @@ File: `test/wb-tinjau.test.js`. Tests `src/ai.ts` with a fake model, the Review 
 |---|---|
 | WB-200 | The message to the model holds sender, subject, WIB time, and the cut body, without headers (TA-11, TA-12) |
 | WB-201 | The model reply is checked with the form rules, and the request carries no key in its body (TA-03, TA-20, TA-26) |
-| WB-202 | Reading Not processed emails: transactions join the queue, non-transactions are ignored, failures are recorded (TA-10, TA-21..TA-25) |
-| WB-203 | A model that cannot be reached stops the reading, the remaining emails stay Not processed (TA-24, TA-36) |
+| WB-202 | Reading Waiting to be read emails: transactions join the queue, non-transactions are ignored, failures are recorded (TA-10, TA-21..TA-25) |
+| WB-203 | A model that cannot be reached stops the reading, the remaining emails stay Waiting to be read (TA-24, TA-36) |
 | WB-204 | Review screen: marked in the menu with its waiting count (LN-14, LN-24), the queue, failed emails, and empty states with or without AI (TA-02, TA-30, TA-31, TA-34, TA-37) |
 | WB-205 | Review actions: Confirm, Edit, and Not a transaction with Undo, all returning to Review (TA-32, TA-33) |
 | WB-206 | A transaction that needs review is not counted until confirmed (TA-35) |
@@ -361,7 +363,7 @@ File: `test/bb-server.test.js`
 | BB-23 | Transactions survive a server restart, then can be deleted and restored |
 | BB-24 | The side menu and the tab bar lead to pages that all exist (LN-12, LN-21) |
 | BB-25 | Email from a recognized provider is not processed yet, email from other senders is ignored |
-| BB-26 | A provider turned off on the Sources screen makes its emails ignored, and that rule persists |
+| BB-26 | A provider turned off on the Senders screen makes its emails ignored, and that rule persists |
 | BB-27 | A category added in Settings appears in the transaction form |
 | BB-28 | Without a Gmail account in the environment there is no pull button and no /sync route |
 | BB-29 | The old Indonesian page addresses get a 404, not a redirect |
@@ -390,3 +392,4 @@ File: `test/bb-spesifikasi.test.js`. Written from `12` and `15` to `19` with equ
 | BB-45 | Startup settings decide what exists: AI reader, MCP endpoint, token length, Gmail pull button (TA-01) |
 | BB-46 | MCP tools and web screens agree on a transaction recorded over MCP (TR-14, TA-35) |
 | BB-47 | One email moves the Review count, the account balance, the budget, and the bell in turn (TA-35, AK-02, AG-02, NT-01, NT-20) |
+| BB-48 | Light and Dark: the choice is a cookie that every page follows, it survives a restart, and other sites cannot change it (LN-40, LN-41, LN-44) |

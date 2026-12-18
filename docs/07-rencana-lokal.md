@@ -44,7 +44,7 @@ Settings are split by who changes them and how dangerous it is if they leak.
 |---|---|---|
 | Content | Secrets and things about how the app is run | Rules for recognizing email |
 | Examples | Gmail app password, webhook secret, port, database location, pull interval, AI provider address and key, MCP token | Provider name, sender domain, accepted and rejected subject keywords, active or not |
-| Changed through | The file, then restart | The "Sources" page, takes effect right away |
+| Changed through | The file, then restart | The "Senders" page, takes effect right away |
 | Shown on the web page | Never | Yes |
 | Included in database backups | No | Yes |
 
