@@ -406,13 +406,12 @@ test('WB-270 links beside a button or in a notice are 44 px targets, and the num
     assert.match(block(selector), /min-height: 44px/, `${selector} is at least 44 px tall`)
   }
   assert.match(block('.kabar p a'), /min-height: 44px/, 'the link at the end of a notice is at least 44 px tall')
-  // "−Rp12.345.678" at 1.25rem needs about 13rem with the card padding. Narrower columns split the number.
-  const minimum = Number(block('.total').match(/minmax\((\d+(?:\.\d+)?)rem/)[1])
-  assert.ok(minimum >= 13, `number cards are at least 13rem wide, got ${minimum}rem`)
-  // Tiga kolom tetap hanya di bawah lebar layar yang cukup. Dengan 1.4fr 1fr 1fr, dua kartu kecil dapat 13rem
-  // pada 48rem tanpa menu samping, dan pada 66rem dengan menu samping.
+  // "−Rp12.345.678" at 1.25rem is 153 px wide, so a small card needs about 187 px with its padding and border.
+  // One column on a phone, two small cards from 34rem (about 234 px), and three across only where each keeps about
+  // 200 px: from 48rem without the side menu, and from 66rem with it (measured: 200 px at 768, 205 px at 1056).
+  assert.match(block('.total'), /grid-template-columns: 1fr;/, 'one column by default')
+  assert.match(css, /@media \(min-width: 34rem\) \{[^@]*?\.total \{ grid-template-columns: 1fr 1fr; \}/, 'two columns from 34rem')
   assert.equal(css.split('grid-template-columns: 1.4fr 1fr 1fr').length, 2, 'one rule makes the three columns')
-  const header = css.slice(0, css.indexOf('grid-template-columns: 1.4fr 1fr 1fr')).split('@media').pop().split('{')[0]
-  const widths = [...header.matchAll(/min-width: ([\d.]+)rem/g)].map((m) => Number(m[1]))
-  assert.ok(widths.length > 0 && widths.every((w) => w >= 48), `three columns start at 48rem or later, got "${header.trim()}"`)
+  const header = css.slice(0, css.indexOf('grid-template-columns: 1.4fr 1fr 1fr')).split('@media').pop().split('{')[0].trim()
+  assert.equal(header, '(min-width: 48rem) and (max-width: 59.99rem), (min-width: 66rem)', 'three across only where the small cards keep their width')
 })

@@ -137,7 +137,7 @@ File: `test/wb-app.test.js`
 | WB-85 | The 500 page has a "Needs action" badge, the 404 page does not (TP-30) |
 | WB-86 | Pages load no outside scripts, images, fonts, or stylesheets (TP-40) |
 | WB-87 | More lists the pages that do not fit in the tab bar, and More stays marked on them (LN-03, LN-25) |
-| WB-270 | Links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for amounts like −Rp12.345.678, with three across only from 48rem (docs/03) |
+| WB-270 | Links beside a button or in a notice are 44 px targets, and the number cards stay wide enough for amounts like −Rp12.345.678: one column on a phone, two from 34rem, three across from 48rem without the side menu and from 66rem with it (docs/03) |
 
 ### White box: money, time, forms, and transactions
 

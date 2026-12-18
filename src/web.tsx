@@ -214,9 +214,10 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 /* Kolom yang boleh turun baris di layar sempit, supaya kolom pertama tidak terjepit. */
 .kanan.lentur { white-space: normal; }
 /* Tiga angka bulan ini. Uang keluar adalah titik fokus halaman: kartunya berwarna tinta dan angkanya paling besar. */
-/* Dua kartu kecil berdampingan selama masing-masing dapat 13rem: itu cukup untuk "−Rp12.345.678" dengan huruf 1.25rem
-   dan bantalan kartu. Di bawah itu turun satu kolom, supaya angkanya tidak patah di tengah. */
-.total { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin: 1.5rem 0 0; }
+/* Angka tidak boleh patah di tengah. "−Rp12.345.678" dengan huruf 1.25rem selebar 153 px, jadi kartu kecil butuh sekitar
+   187 px dengan bantalan dan garisnya. Susunannya eksplisit: satu kolom di layar sempit, dua kartu kecil berdampingan
+   mulai 34rem (sekitar 234 px), dan tiga sebaris hanya di dua rentang lebar di bawah (kartu kecil sekitar 200 px). */
+.total { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin: 1.5rem 0 0; }
 .angka { min-width: 0; padding: 1rem; border: 1px solid var(--garis); border-radius: var(--sudut-kartu); background: var(--bg); box-shadow: var(--bayang); }
 .angka dt { font-size: 0.875rem; }
 .angka dd { margin: 0.125rem 0 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -250,6 +251,7 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 /* Mulai 34rem subjek dan jam muat berdampingan. */
 @media (min-width: 34rem) {
   .lebar, .atas-sempit { padding-inline: 1.5rem; }
+  .total { grid-template-columns: 1fr 1fr; }
   .daftar a { grid-template-columns: 1fr auto; align-items: center; }
   .daftar a.berchip { grid-template-columns: auto 1fr auto; }
   .daftar a.berchip > .sisi { grid-column: 3; }
@@ -262,8 +264,8 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   dt { font-size: 1rem; }
   dd { margin-bottom: 0.25rem; }
 }
-/* Tiga angka sebaris (1.4fr 1fr 1fr) hanya kalau dua kartu kecilnya masih dapat 13rem: mulai 48rem tanpa menu samping,
-   dan mulai 66rem karena menu samping (15rem) dan bantalan halaman (5rem) memakan tempat. Di antaranya auto-fit yang memutuskan. */
+/* Tiga angka sebaris (1.4fr 1fr 1fr) hanya kalau dua kartu kecilnya masih sekitar 200 px: mulai 48rem tanpa menu samping,
+   dan mulai 66rem karena menu samping (15rem) dan bantalan halaman (5rem) memakan tempat. Di antaranya tetap dua kolom. */
 @media (min-width: 48rem) and (max-width: 59.99rem), (min-width: 66rem) {
   .total { grid-template-columns: 1.4fr 1fr 1fr; }
   .angka.utama { grid-column: auto; }
