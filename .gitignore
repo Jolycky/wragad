@@ -9,3 +9,4 @@ privat/
 .claude/
 data/
 dist/
+wrangler.local.jsonc

@@ -98,6 +98,18 @@ These are the words in [document 21](21-spec-gmail-connect.md) and in the README
 
 **Cloudflare Access.** A login gate in front of the app. You log in with your email, Cloudflare does the checking, and your app needs no auth code.
 
+**Zero Trust.** Cloudflare's name for the group of products that includes Access. You turn it on once per account and pick a team name. The Free plan is enough for one person.
+
+**Team name.** The `<team>.cloudflareaccess.com` address you choose when you turn on Zero Trust. The login page of every Access application lives there.
+
+**One-time PIN.** A login without a password. You type your email, Cloudflare mails you a six digit code, and you type the code. It works once. Wragad uses it because it needs no Google or GitHub account to set up.
+
+**`workers.dev` address.** The address every Worker can have for free: `<worker>.<your subdomain>.workers.dev`. It is off in `wrangler.jsonc` and is turned on only after Access is in place.
+
+**Service token.** A pair of values a program sends to pass Access without a person. A caller of `POST /webhooks/email` would need one while Access stands in front of the webhook. None has been made yet.
+
+**`wrangler tail`.** A command that shows, live, the requests a deployed Worker is handling, with their status and whether they stayed inside the CPU limit.
+
 **OAuth and scope.** A way to give an app limited permission to your account without giving it your password. The scope is the list of permissions. The Gmail scope is classed as "restricted": a public app that asks for it has to be reviewed by Google first. That was one of the reasons option D was rejected. On 18 December 2026 the owner decided to use it as well, for personal use, which is exempt from that review. The sign-in Wragad uses is explained in "Signing in to Google" above.
 
 **Pub/Sub.** Google's message queue service. The Gmail API uses it for push. We do not use it.
