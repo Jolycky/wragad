@@ -110,6 +110,10 @@ These are the words in [document 21](21-spec-gmail-connect.md) and in the README
 
 **`wrangler tail`.** A command that shows, live, the requests a deployed Worker is handling, with their status and whether they stayed inside the CPU limit.
 
+**CPU time.** The time a Worker spends running its own code for one request. Waiting for the database or the network does not count. The Free plan gives 10 ms per request. Cloudflare lets a Worker go over now and then, and stops it with error 1102 only when it keeps doing so.
+
+**Time Travel.** D1's built-in history of the database. It is always on and costs nothing extra. On the Free plan you can put the database back to any minute of the last 7 days (30 on the Paid plan). A restore overwrites the database as it is now.
+
 **OAuth and scope.** A way to give an app limited permission to your account without giving it your password. The scope is the list of permissions. The Gmail scope is classed as "restricted": a public app that asks for it has to be reviewed by Google first. That was one of the reasons option D was rejected. On 18 December 2026 the owner decided to use it as well, for personal use, which is exempt from that review. The sign-in Wragad uses is explained in "Signing in to Google" above.
 
 **Pub/Sub.** Google's message queue service. The Gmail API uses it for push. We do not use it.
