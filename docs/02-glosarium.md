@@ -110,7 +110,7 @@ These are the words in [document 21](21-spec-gmail-connect.md) and in the README
 
 **`wrangler tail`.** A command that shows, live, the requests a deployed Worker is handling, with their status and whether they stayed inside the CPU limit.
 
-**CPU time.** The time a Worker spends running its own code for one request. Waiting for the database or the network does not count. The Free plan gives 10 ms per request. Cloudflare lets a Worker go over now and then, and stops it with error 1102 only when it keeps doing so.
+**CPU time.** The time a Worker spends running its own code for one request. Waiting for the database or the network does not count. The Free plan gives 10 ms per request. Cloudflare may let an occasional request go over, but it ends the requests of a Worker that keeps going over, with error 1102.
 
 **Time Travel.** D1's built-in history of the database. It is always on and costs nothing extra. On the Free plan you can put the database back to any minute of the last 7 days (30 on the Paid plan). A restore overwrites the database as it is now.
 

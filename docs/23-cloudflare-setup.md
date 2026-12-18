@@ -112,7 +112,7 @@ Open the address in a browser. Type your email, then the six digit code Cloudfla
 npx wrangler tail tracker-pengeluaran -c wrangler.local.jsonc
 ```
 
-This shows every request that gets past Access, with its status and its `outcome`. `ok` is normal. `exceededCpu` means the Worker went over the 10 ms of CPU the Free plan gives, and the visitor saw Cloudflare error 1102. Cloudflare lets a Worker go over now and then and stops it only when it keeps doing so (see [Cloudflare's limits page](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)), so one slow request is not a reason to act. If `exceededCpu` shows up on a page you use often, the options are the paid plan or a lighter page.
+This shows every request that gets past Access, with its status and its `outcome`. `ok` is normal. `exceededCpu` means the Worker went over the 10 ms of CPU the Free plan gives, and the visitor saw Cloudflare error 1102. Cloudflare may let an occasional request go over, and it ends the requests of a Worker that keeps going over (see [Cloudflare's limits page](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)). So one slow request is not a reason to act, but a run of them is. If `exceededCpu` shows up on a page you use often, the options are the paid plan or a lighter page.
 
 Add `--format json` to also see `cpuTime` and `wallTime` for each request, in milliseconds.
 
@@ -122,10 +122,10 @@ D1 keeps its own history, called Time Travel. It is always on and costs nothing 
 
 ```bash
 npx wrangler d1 time-travel info tracker -c wrangler.local.jsonc
-npx wrangler d1 time-travel restore tracker --timestamp=<a time in UTC, like 2026-12-18T09:30:00Z> -c wrangler.local.jsonc
+npx wrangler d1 time-travel restore tracker --timestamp="TIME_IN_UTC" -c wrangler.local.jsonc
 ```
 
-`info` prints the current point in the history. A restore overwrites the database as it is now, so use it to undo a mistake, and write down the earlier point it prints in case you want to undo the restore too. The restore was not tried here, because it overwrites the database in place and this one is meant for real data.
+Replace `TIME_IN_UTC` with a time just before the mistake, written like `2026-12-18T09:30:00Z`. `info` prints the current point in the history. A restore overwrites the database as it is now, and Wrangler asks you to confirm first. Use it to undo a mistake, and write down the earlier point it prints in case you want to undo the restore too. The restore was not tried here, because it overwrites the database in place and this one is meant for real data.
 
 Time Travel keeps only the last 7 days. To keep a copy that lasts, export the database to a file:
 
