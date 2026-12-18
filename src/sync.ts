@@ -129,7 +129,7 @@ export function createSync(
             {
               // Isinya tidak diunduh, jadi tidak ada sidik jari isi. Pengenalnya pengirim dan waktu terima.
               messageId: e.messageId ?? `tanpa-id:${e.from ?? ''}:${e.receivedAt}`,
-              from: e.from ?? 'tidak diketahui',
+              from: e.from ?? 'unknown',
               subject: e.subject ?? undefined,
             },
             providers,
@@ -146,7 +146,7 @@ export function createSync(
           {
             // Email tanpa Message-ID diberi sidik jari dari isinya, supaya tetap idempoten.
             messageId: parsed.messageId || e.messageId || `sha256:${await sha256Hex(raw)}`,
-            from: parsed.from?.address || e.from || 'tidak diketahui',
+            from: parsed.from?.address || e.from || 'unknown',
             subject: parsed.subject ?? e.subject ?? undefined,
             text: parsed.text,
             html: parsed.html,
@@ -161,7 +161,7 @@ export function createSync(
       return { ok: true, at, added, known, headerOnly, more }
     } finally {
       // Gagal menutup sambungan tidak boleh menggantikan hasil penarikan, yang emailnya sudah tersimpan.
-      await session.close().catch((err) => console.error('Sesi surat tidak tertutup rapi:', err instanceof Error ? err.message : err))
+      await session.close().catch((err) => console.error('Mail session did not close cleanly:', err instanceof Error ? err.message : err))
     }
   }
 
@@ -173,7 +173,7 @@ export function createSync(
     } catch (err) {
       const reason = err instanceof SyncError ? err.reason : 'lain'
       // Penyebab aslinya masuk log. Yang disimpan dan ditampilkan hanya jenisnya.
-      console.error(`Penarikan email gagal (${reason}):`, err instanceof Error ? err.message : err)
+      console.error(`Email pull failed (${reason}):`, err instanceof Error ? err.message : err)
       result = { ok: false, at, reason }
     }
     await store.setSetting(LAST_SYNC_KEY, JSON.stringify(result))

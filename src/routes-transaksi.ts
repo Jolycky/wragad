@@ -21,7 +21,7 @@ const RECENT_ON_DASHBOARD = 5
 // Rute untuk layar Transaksi dan Bulan ini. Dipanggil sekali dari createApp.
 export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps: (env: E) => Deps) {
   const monthOf = (c: Context) => {
-    const asked = c.req.query('bulan') ?? ''
+    const asked = c.req.query('month') ?? ''
     return isMonth(asked) ? asked : wibParts(new Date().toISOString()).month
   }
   const idOf = (c: Context) => {
@@ -31,28 +31,28 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
   const notFound = (c: Context) =>
     c.html(
       messagePage(
-        'Transaksi tidak ditemukan',
-        `Tidak ada transaksi dengan nomor "${c.req.param('id')}".`,
-        'Mungkin tautannya salah ketik, atau transaksinya sudah dihapus.',
+        'Transaction not found',
+        `There is no transaction with ID "${c.req.param('id')}".`,
+        'The link may have a typo, or the transaction has been deleted.',
       ),
       404,
     )
-  const listUrl = (occurredAt: string, notice: string) => `/transaksi?bulan=${wibParts(occurredAt).month}&${notice}`
+  const listUrl = (occurredAt: string, notice: string) => `/transactions?month=${wibParts(occurredAt).month}&${notice}`
 
-  app.use('/transaksi/*', bodyLimit({ maxSize: MAX_FORM_BYTES }))
-  app.use('/transaksi', bodyLimit({ maxSize: MAX_FORM_BYTES }))
+  app.use('/transactions/*', bodyLimit({ maxSize: MAX_FORM_BYTES }))
+  app.use('/transactions', bodyLimit({ maxSize: MAX_FORM_BYTES }))
 
-  app.get('/transaksi', async (c) => {
+  app.get('/transactions', async (c) => {
     const month = monthOf(c)
     const { from, to } = monthRange(month)
-    const deleted = Number(c.req.query('dihapus'))
+    const deleted = Number(c.req.query('deleted'))
     const notice: Notice | undefined =
-      c.req.query('tersimpan') !== undefined
-        ? { kind: 'tersimpan' }
-        : c.req.query('dipulihkan') !== undefined
-          ? { kind: 'dipulihkan' }
+      c.req.query('saved') !== undefined
+        ? { kind: 'saved' }
+        : c.req.query('restored') !== undefined
+          ? { kind: 'restored' }
           : Number.isInteger(deleted) && deleted > 0
-            ? { kind: 'dihapus', id: deleted }
+            ? { kind: 'deleted', id: deleted }
             : undefined
     return c.html(transactionsPage({ month, transactions: await deps(c.env).store.listTransactions(from, to), notice }))
   })
@@ -64,7 +64,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     return deps(c.env).store.getEmail(id)
   }
 
-  app.get('/transaksi/baru', async (c) => {
+  app.get('/transactions/new', async (c) => {
     const email = await emailFor(c, c.req.query('email'))
     const fromEmail = email && email.status !== 'terparse' ? email : null
     return c.html(
@@ -78,7 +78,7 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     )
   })
 
-  app.post('/transaksi', async (c) => {
+  app.post('/transactions', async (c) => {
     const { store } = deps(c.env)
     const categories = await store.listCategories()
     const body = await c.req.parseBody()
@@ -99,16 +99,16 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
           errors: {},
           categories,
           fromEmail,
-          problem: 'Belum tersimpan. Email ini sudah punya transaksi, jadi tidak bisa dicatat dua kali.',
+          problem: 'Not saved. This email already has a transaction, so it cannot be recorded twice.',
         }),
         409,
       )
     }
-    if (email) await store.setEmailStatus(email.id, 'terparse', 'Dicatat dengan tangan.')
-    return c.redirect(listUrl(form.fields.occurredAt, 'tersimpan'), 303)
+    if (email) await store.setEmailStatus(email.id, 'terparse', 'Recorded by hand.')
+    return c.redirect(listUrl(form.fields.occurredAt, 'saved'), 303)
   })
 
-  app.get('/transaksi/:id', async (c) => {
+  app.get('/transactions/:id', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
     const transaction = id ? await store.getTransaction(id) : null
@@ -119,38 +119,38 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
         values: formValuesOf(transaction),
         errors: {},
         categories: await store.listCategories(),
-        fromReview: c.req.query('dari') === 'tinjau',
+        fromReview: c.req.query('from') === 'review',
       }),
     )
   })
 
-  app.post('/transaksi/:id', async (c) => {
+  app.post('/transactions/:id', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
     if (!id || !(await store.getTransaction(id))) return notFound(c)
     const categories = await store.listCategories()
     const body = await c.req.parseBody()
-    const fromReview = body.dari === 'tinjau'
+    const fromReview = body.from === 'review'
     const form = readTransactionForm(body, categories)
     if (!form.fields) {
       return c.html(transactionFormPage({ id, values: form.values, errors: form.errors, categories, fromReview }), 400)
     }
     await store.updateTransaction(id, form.fields)
-    return c.redirect(fromReview ? '/tinjau?benar' : listUrl(form.fields.occurredAt, 'tersimpan'), 303)
+    return c.redirect(fromReview ? '/review?confirmed' : listUrl(form.fields.occurredAt, 'saved'), 303)
   })
 
   // Hapus tidak membuang baris. Baris ditandai, supaya tombol Urungkan bisa mengembalikannya.
-  app.post('/transaksi/:id/hapus', async (c) => {
+  app.post('/transactions/:id/delete', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
     const transaction = id ? await store.getTransaction(id) : null
     if (!id || !transaction) return notFound(c)
     await store.setTransactionDeleted(id, new Date().toISOString())
-    const fromReview = (await c.req.parseBody()).dari === 'tinjau'
-    return c.redirect(fromReview ? `/tinjau?dihapus=${id}` : listUrl(transaction.occurredAt, `dihapus=${id}`), 303)
+    const fromReview = (await c.req.parseBody()).from === 'review'
+    return c.redirect(fromReview ? `/review?deleted=${id}` : listUrl(transaction.occurredAt, `deleted=${id}`), 303)
   })
 
-  app.post('/transaksi/:id/pulihkan', async (c) => {
+  app.post('/transactions/:id/restore', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
     if (!id) return notFound(c)
@@ -158,11 +158,11 @@ export function transactionRoutes<E extends object>(app: Hono<{ Bindings: E }>, 
     await store.setTransactionDeleted(id, null)
     const transaction = await store.getTransaction(id)
     if (!transaction) return notFound(c)
-    const fromReview = (await c.req.parseBody()).dari === 'tinjau'
-    return c.redirect(fromReview ? '/tinjau?dipulihkan' : listUrl(transaction.occurredAt, 'dipulihkan'), 303)
+    const fromReview = (await c.req.parseBody()).from === 'review'
+    return c.redirect(fromReview ? '/review?restored' : listUrl(transaction.occurredAt, 'restored'), 303)
   })
 
-  app.get('/bulan', async (c) => {
+  app.get('/overview', async (c) => {
     const month = monthOf(c)
     const { from, to } = monthRange(month)
     return c.html(

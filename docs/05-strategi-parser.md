@@ -1,123 +1,123 @@
-# Strategi parser
+# Parser strategy
 
-Cara mengubah email dari banyak bank dan e-wallet menjadi transaksi, dengan satu mesin umum dan konfigurasi kecil per penyedia.
+How to turn email from many banks and e-wallets into transactions, with one general engine and a small configuration per provider.
 
-Status: rancangan. Pengirim, subjek, dan bentuk email di bagian 1 sudah dicek dari kotak masuk pemilik pada 6 Desember 2026. Tanggal, jam, dan nominal yang jadi contoh di dokumen ini karangan: hanya bentuknya yang mengikuti email asli. Yang dibaca adalah versi teks, bukan HTML mentah, jadi struktur tabel HTML tetap harus dipastikan dari berkas `.eml` saat membuat fixture.
+Status: draft. The senders, subjects, and email shapes in section 1 were checked against the owner's inbox on 6 December 2026. The dates, times, and amounts used as examples in this document are made up: only their shape follows the real emails. What was read was the text version, not the raw HTML, so the HTML table structure still has to be confirmed from the `.eml` files when the fixtures are made.
 
-## 1. Temuan dari kotak masuk
+## 1. Findings from the inbox
 
-### Ringkasan per penyedia
+### Summary per provider
 
-| Penyedia | Pengirim | Email per transaksi? | Bentuk | Putusan |
+| Provider | Sender | Email per transaction? | Shape | Verdict |
 |---|---|---|---|---|
-| SeaBank | `alerts@seabank.co.id` | Ya, paling banyak | Tabel rapi | **Parser pertama** |
-| Jago | `noreply@jago.com` | Ya | Tabel, label bahasa Inggris. Kartu debit berbentuk kalimat | Parser kedua |
-| BNI (wondr) | `wondr@bni.co.id` | Ya | Tabel bertingkat dengan judul bagian | Parser ketiga |
-| Mandiri (Livin) | `noreply.livin@bankmandiri.co.id` | Ya | Tabel | Parser keempat |
-| OVO | `noreply@ovo.co.id` | Ya, tapi sangat jarang | Tabel | Ditunda, volume terlalu kecil |
-| ShopeePay | `booking.id@shopee.com` | Ya, tapi isinya hanya nomor pesanan. Jumlah ada di lampiran PDF | Tidak bisa dibaca dari isi email | Diabaikan dulu |
-| GoPay | `no-reply@customers.go-pay.co.id` | **Tidak.** Hanya ringkasan bulanan | | Tidak bisa lewat email |
-| DANA | Tidak ditemukan | **Tidak ada email sama sekali** | | Tidak bisa lewat email |
-| BCA, BRI | Belum diketahui | Kamu tidak memakainya | | Menunggu contoh email |
+| SeaBank | `alerts@seabank.co.id` | Yes, most frequently | Neat table | **First parser** |
+| Jago | `noreply@jago.com` | Yes | Table, English labels. Debit card emails are a sentence | Second parser |
+| BNI (wondr) | `wondr@bni.co.id` | Yes | Nested table with section headings | Third parser |
+| Mandiri (Livin) | `noreply.livin@bankmandiri.co.id` | Yes | Table | Fourth parser |
+| OVO | `noreply@ovo.co.id` | Yes, but very rarely | Table | Postponed, volume too small |
+| ShopeePay | `booking.id@shopee.com` | Yes, but it only contains the order number. The amount is in a PDF attachment | Cannot be read from the email body | Ignored for now |
+| GoPay | `no-reply@customers.go-pay.co.id` | **No.** Only a monthly summary | | Not possible through email |
+| DANA | Not found | **No email at all** | | Not possible through email |
+| BCA, BRI | Not known yet | You do not use them | | Waiting for sample emails |
 
-Dari delapan penyedia yang kamu pakai, empat bisa diandalkan lewat email: SeaBank, Jago, BNI, Mandiri. GoPay dan DANA tidak mengirim email per transaksi, dan ShopeePay menyembunyikan jumlahnya di PDF.
+Of the eight providers you use, four can be relied on through email: SeaBank, Jago, BNI, Mandiri. GoPay and DANA do not send an email per transaction, and ShopeePay hides the amount in a PDF.
 
-Celah ini sebagian tertutup sendiri. Belanja Shopee yang dibayar lewat SeaBank Bayar Instan tetap muncul di email SeaBank dengan merchant "Shopee". Top up ke DANA, GoPay, dan ShopeePay juga muncul di email bank sumbernya. Yang benar-benar hilang adalah belanja memakai saldo e-wallet itu sendiri. Untuk itu lihat rancangan bagian 8.
+Part of this gap closes by itself. Shopee purchases paid with SeaBank Bayar Instan still show up in SeaBank emails with the merchant "Shopee". Top-ups to DANA, GoPay, and ShopeePay also show up in the email from the source bank. What is truly lost is spending from the e-wallet balance itself. For that, see section 8 of the design doc.
 
-### Subjek yang ditemukan
+### Subjects found
 
-Subjek menentukan jenis dan arah transaksi, jadi ini bahan konfigurasi.
+The subject decides the type and direction of a transaction, so this is configuration material.
 
-| Penyedia | Subjek transaksi | Subjek yang harus diabaikan |
+| Provider | Transaction subjects | Subjects to ignore |
 |---|---|---|
 | SeaBank | "Notifikasi Transaksi SeaBank Bayar Instan", "Notifikasi Transfer SeaBank", "Notifikasi Top Up e-Wallet di SeaBank", "Notifikasi Transaksi Virtual Account SeaBank", "Pengembalian Dana Berhasil" | |
-| Jago | "You have made a payment to ...", "You have made a transfer", "You have made a transaction using your debit card", "Yay! You've received some money", "Your Jago Pocket has received some money from ...", "Money has been reversed" | Kunci dan buka kartu, Pocket baru, ubah detail kartu |
+| Jago | "You have made a payment to ...", "You have made a transfer", "You have made a transaction using your debit card", "Yay! You've received some money", "Your Jago Pocket has received some money from ...", "Money has been reversed" | Lock and unlock card, new Pocket, change card details |
 | BNI | "Transaksi berhasil!", "Top-up berhasil!" | "Kode tarik tunai siap digunakan!", "Quick Access ...", "Pengkinian data ..." |
-| Mandiri | "Top-up Berhasil", "Transfer Berhasil", "Pembayaran Berhasil" (dengan dan tanpa tanda seru) | Semua "... Tidak Berhasil", blokir kartu, laporan bulanan dari `consolidatedstatement@` |
-| OVO | "OVO QR Payment Receipt" | Semua dari `noreply@ovo.id`, itu promosi |
+| Mandiri | "Top-up Berhasil", "Transfer Berhasil", "Pembayaran Berhasil" (with and without an exclamation mark) | Every "... Tidak Berhasil", card blocking, monthly statements from `consolidatedstatement@` |
+| OVO | "OVO QR Payment Receipt" | All messages from `noreply@ovo.id`, which are promotional |
 
-### Label dan format yang ditemukan
+### Labels and formats found
 
-| Penyedia | Jumlah | Tujuan | Waktu | Referensi |
+| Provider | Amount | Destination | Time | Reference |
 |---|---|---|---|---|
-| SeaBank | "Jumlah", "Biaya" | "Nama Merchant" | "Waktu Transaksi": `01 Jan 2026 09:00`, tanpa zona | "No. Referensi" |
-| Jago | "Amount", "Tip Amount" | "To" | "Transaction Date": `01 January 2026, 09:00 WIB`, kadang tanpa koma | Tidak ada |
-| BNI | "Nominal", "Biaya transaksi", "Total" | Di bawah judul bagian "Tujuan" atau "Penerima", bukan pasangan label dan nilai | "Tanggal" dan "Waktu" di dua baris terpisah. Dua format tanggal: `01-November-2026` dan `02 Desember 2026` | "Ref ID" atau "Nomor Jurnal" |
-| Mandiri | "Nominal Top-up", "Biaya Transaksi", "Total Transaksi" | Di bawah judul "Penyedia Jasa" | "Tanggal" `01 Nov 2026` dan "Jam" `09:00:00 WIB` terpisah | "No. Referensi" |
-| OVO | "Pembayaran", "Tip", "Total" | "Nama Toko" | Di judul email, bukan di tabel | "No. Referensi" |
+| SeaBank | "Jumlah", "Biaya" | "Nama Merchant" | "Waktu Transaksi": `01 Jan 2026 09:00`, no time zone | "No. Referensi" |
+| Jago | "Amount", "Tip Amount" | "To" | "Transaction Date": `01 January 2026, 09:00 WIB`, sometimes without the comma | None |
+| BNI | "Nominal", "Biaya transaksi", "Total" | Under the section heading "Tujuan" or "Penerima", not a label and value pair | "Tanggal" and "Waktu" on two separate lines. Two date formats: `01-November-2026` and `02 Desember 2026` | "Ref ID" or "Nomor Jurnal" |
+| Mandiri | "Nominal Top-up", "Biaya Transaksi", "Total Transaksi" | Under the heading "Penyedia Jasa" | "Tanggal" `01 Nov 2026` and "Jam" `09:00:00 WIB` separate | "No. Referensi" |
+| OVO | "Pembayaran", "Tip", "Total" | "Nama Toko" | In the email title, not in the table | "No. Referensi" |
 
-Format rupiah yang muncul: `Rp 12.300`, `Rp50.000`, `Rp 45.000,00`. Ketiganya sudah tercakup aturan di bagian 4.
+Rupiah formats that appear: `Rp 12.300`, `Rp50.000`, `Rp 45.000,00`. All three are already covered by the rule in section 4.
 
-### Apa artinya untuk algoritma
+### What this means for the algorithm
 
-Dugaan "kebanyakan berbentuk tabel" terbukti untuk kelima penyedia yang emailnya bisa dibaca. Algoritma B tetap menjadi inti. Tetapi mesinnya perlu empat kemampuan yang tidak ada di rancangan awal:
+The guess that "most are tables" holds for all five providers whose emails can be read. Algorithm B stays the core. But the engine needs four abilities that were not in the original design:
 
-1. **Daftar subjek yang diizinkan, bukan daftar yang diabaikan.** Mandiri mengirim "Top-up Tidak Berhasil" dengan tabel yang sama persis seperti yang berhasil. Kalau hanya menyaring kata "promo" dan "OTP", transaksi gagal akan tercatat sebagai pengeluaran. Jadi tiap penyedia mendaftar subjek yang sah, dan sisanya diabaikan.
-2. **Tanggal dan jam di baris terpisah.** BNI dan Mandiri memisahkannya. Mesin menggabungkan kolom `tanggal` dan `jam` sebelum mengubahnya jadi waktu.
-3. **Nilai di bawah judul bagian.** Tujuan pada BNI dan Mandiri bukan pasangan label dan nilai, melainkan baris setelah judul "Tujuan" atau "Penyedia Jasa". Ini ditangani dengan pola regex di konfigurasi penyedia (algoritma A sebagai pelengkap, seperti yang direncanakan).
-4. **Label ganda dan urutan pilihan.** BNI menulis "Total" dua kali. Untuk jumlah, urutannya: total, lalu nominal. Total dipilih karena sudah termasuk biaya admin, yang memang uang keluar.
+1. **A list of allowed subjects, not a list of ignored ones.** Mandiri sends "Top-up Tidak Berhasil" with exactly the same table as a successful one. If we only filtered the words "promo" and "OTP", failed transactions would be logged as expenses. So each provider lists its valid subjects, and the rest is ignored.
+2. **Date and time on separate lines.** BNI and Mandiri split them. The engine joins the `tanggal` and `jam` fields before turning them into a time.
+3. **Values under a section heading.** The destination in BNI and Mandiri is not a label and value pair, but the line after the heading "Tujuan" or "Penyedia Jasa". This is handled with a regex pattern in the provider configuration (algorithm A as a complement, as planned).
+4. **Duplicate labels and a preference order.** BNI writes "Total" twice. For the amount, the order is: total, then nominal. Total is chosen because it already includes the admin fee, which is real money going out.
 
-Dua pengecualian dari tabel: email kartu debit Jago berbentuk satu kalimat tanpa merchant dan tanpa waktu (waktu diambil dari tanggal email, merchant dikosongkan untuk kamu isi saat meninjau), dan ShopeePay yang butuh pembacaan PDF.
+Two exceptions to the tables: Jago debit card emails are a single sentence with no merchant and no time (the time is taken from the email date, and the merchant is left empty for you to fill in during review), and ShopeePay, which needs PDF reading.
 
-### Di luar daftar: struk dari merchant
+### Outside the list: merchant receipts
 
-Kotak masukmu juga berisi struk dari Grab, Apple, Google Play, MyPertamina, dan Midtrans. Ini bukan sumber dana, jadi menurut aturan di bagian 5 tidak dicatat sebagai transaksi. Catatan: kalau pembayarannya memakai GoPay, DANA, atau kartu yang tidak mengirim email, struk inilah satu-satunya jejaknya. Ini bahan pertimbangan untuk fase 4, bukan sekarang.
+Your inbox also holds receipts from Grab, Apple, Google Play, MyPertamina, and Midtrans. These are not sources of funds, so under the rule in section 5 they are not logged as transactions. Note: if the payment used GoPay, DANA, or a card that does not send email, this receipt is its only trace. This is something to consider for phase 4, not now.
 
-## 2. Alur per email
+## 2. Flow per email
 
 ```
-email mentah
-  1. normalisasi     HTML jadi teks, sel tabel tetap terpisah
-  2. kenali penyedia dari domain pengirim
-  3. saring jenis    transaksi, atau promo/OTP/login (diabaikan)
-  4. ekstrak         pasangan label dan nilai, lalu petakan ke kolom
-  5. validasi        jumlah, waktu, arah harus ada
-  6. simpan          lengkap: perlu_ditinjau. Kurang: gagal, tampil di Tinjau
+raw email
+  1. normalize       HTML to text, table cells stay separate
+  2. identify the provider from the sender domain
+  3. filter type     transaction, or promo/OTP/login (ignored)
+  4. extract         label and value pairs, then map them to fields
+  5. validate        amount, time, direction must be present
+  6. store           complete: perlu_ditinjau. Incomplete: gagal, shown in Review
 ```
 
-Langkah 1, 5, dan 6 sama untuk semua penyedia. Langkah 2, 3, dan 4 dibaca dari konfigurasi penyedia.
+Steps 1, 5, and 6 are the same for every provider. Steps 2, 3, and 4 are read from the provider configuration.
 
-## 3. Mengenali penyedia
+## 3. Identifying the provider
 
-Pakai domain pengirim, bukan isi email. Alasannya: domain pengirim pasti dan pengecekannya satu pencarian di tabel, sedangkan isi email berubah tiap bank merombak templat.
+Use the sender domain, not the email content. The reason: the sender domain is certain and checking it is one table lookup, while email content changes every time a bank redesigns its template.
 
 ```
 bankmandiri.co.id -> mandiri
 jago.com          -> jago
 ```
 
-Tiga catatan:
+Three notes:
 
-- Auto-forward Gmail mempertahankan header `From` asli, jadi domain bank tetap terbaca setelah diteruskan.
-- Cocokkan domain, bukan alamat lengkap. Satu bank sering punya beberapa alamat (`noreply@`, `info@`, `notifikasi@`).
-- Domain pengirim bisa dipalsukan. Pengaman utamanya tetap alamat ingest yang rahasia dan syarat "diteruskan dari Gmail-ku". Semua transaksi juga lewat tinjauanmu dulu.
+- Gmail auto-forward keeps the original `From` header, so the bank's domain is still readable after forwarding.
+- Match the domain, not the full address. One bank often has several addresses (`noreply@`, `info@`, `notifikasi@`).
+- The sender domain can be faked. The main safeguard is still the secret ingest address and the "forwarded from my Gmail" condition. Every transaction also goes through your review first.
 
-Email dari domain yang tidak dikenal disimpan dengan status `diabaikan`, tidak dibuang. Kalau ternyata itu bank baru, tinggal tambah konfigurasi dan parse ulang.
+Email from an unknown domain is stored with status `diabaikan`, not thrown away. If it turns out to be a new bank, just add a configuration and parse again.
 
-## 4. Mengekstrak: lima algoritma
+## 4. Extracting: five algorithms
 
-| | Algoritma | Cara kerja | Kuat | Lemah |
+| | Algorithm | How it works | Strong | Weak |
 |---|---|---|---|---|
-| A | Regex ke seluruh teks | Satu pola per kolom per bank, contoh `Nominal\s*:?\s*Rp\s?([\d.,]+)` | Paling mudah ditulis dan dipahami | Patah saat bank mengubah urutan atau susunan kalimat. Tiap bank butuh pola sendiri untuk tiap kolom |
-| B | Pasangan label dan nilai | Email diubah jadi daftar `{label: nilai}`, lalu label dipetakan ke kolom lewat kamus sinonim | Satu mesin untuk semua bank. Tahan terhadap perubahan urutan dan tampilan | Tidak jalan untuk email berbentuk kalimat |
-| C | Heuristik umum | Cari semua angka berawalan `Rp`, beri skor: dekat kata "total" naik, dekat "saldo" atau "biaya admin" turun | Jalan untuk bank yang belum dikenal | Sering salah pilih angka. Tidak bisa menebak merchant |
-| D | LLM | Kirim isi email ke model, minta JSON | Tahan terhadap format apa pun | Berbayar per email, data keuangan keluar ke pihak ketiga, hasil tidak selalu sama, sulit dites |
-| E | Pembelajaran templat atau NER | Sistem mempelajari templat dari contoh | Tidak perlu aturan tangan | Butuh banyak data berlabel. Berlebihan untuk satu orang |
+| A | Regex over the whole text | One pattern per field per bank, for example `Nominal\s*:?\s*Rp\s?([\d.,]+)` | Easiest to write and understand | Breaks when the bank changes the order or the sentence structure. Each bank needs its own pattern for each field |
+| B | Label and value pairs | The email is turned into a list of `{label: value}`, then labels are mapped to fields through a synonym dictionary | One engine for all banks. Holds up against changes in order and appearance | Does not work for emails that are sentences |
+| C | General heuristic | Find every number starting with `Rp` and score it: near the word "total" goes up, near "saldo" or "biaya admin" goes down | Works for banks that are not known yet | Often picks the wrong number. Cannot guess the merchant |
+| D | LLM | Send the email content to a model, ask for JSON | Holds up against any format | Paid per email, financial data goes to a third party, results are not always the same, hard to test |
+| E | Template learning or NER | The system learns templates from examples | No hand-written rules needed | Needs a lot of labeled data. Overkill for one person |
 
-### Yang dipakai: B sebagai inti, A sebagai pelengkap, C sebagai jaring pengaman
+### What we use: B as the core, A as a complement, C as a safety net
 
-Email bukti transaksi di Indonesia umumnya berbentuk tabel rincian: baris "Nominal", "Penerima", "Tanggal", "No. Referensi". Algoritma B memanfaatkan bentuk itu. Pengecekan kotak masuk (bagian 1) membenarkannya untuk SeaBank, Jago, BNI, Mandiri, dan OVO.
+Transaction emails in Indonesia are usually a details table: rows like "Nominal", "Penerima", "Tanggal", "No. Referensi". Algorithm B takes advantage of that shape. The inbox check (section 1) confirms it for SeaBank, Jago, BNI, Mandiri, and OVO.
 
-Susunannya:
+The arrangement:
 
-1. **B dulu.** Kalau jumlah, waktu, dan arah dapat, selesai.
-2. **A untuk kolom yang tidak dapat dari B.** Misalnya email berbentuk kalimat: "Kamu telah membayar Rp25.000 ke Warung X". Pola regex ditulis di konfigurasi penyedia itu saja.
-3. **C kalau penyedia tidak dikenal atau B dan A gagal.** Hasilnya selalu ditandai "tebakan" di layar Tinjau, tidak pernah dikonfirmasi otomatis.
-4. **D tidak dibuat sekarang.** Kalau nanti dipakai, gunanya membantumu menyusun draf konfigurasi untuk bank baru dari satu contoh email, bukan memproses tiap email yang masuk.
+1. **B first.** If amount, time, and direction are found, done.
+2. **A for fields B did not find.** For example an email that is a sentence: "Kamu telah membayar Rp25.000 ke Warung X". The regex pattern is written only in that provider's configuration.
+3. **C if the provider is unknown or B and A failed.** Its result is always marked as a "guess" on the Review screen and is never confirmed automatically.
+4. **D is not built now.** If it is used later, its purpose is to help you draft a configuration for a new bank from one sample email, not to process every incoming email.
 
-### Cara kerja algoritma B
+### How algorithm B works
 
-**Langkah 1, ambil pasangan.** Dari HTML: tiap baris tabel yang punya dua sel menjadi satu pasangan. Dari teks: tiap baris berbentuk `Label : nilai` menjadi satu pasangan.
+**Step 1, take the pairs.** From HTML: each table row with two cells becomes one pair. From text: each line shaped like `Label : value` becomes one pair.
 
 ```
 Nominal          Rp 150.000,00      -> {"nominal": "Rp 150.000,00"}
@@ -125,9 +125,9 @@ Penerima         WARUNG X           -> {"penerima": "WARUNG X"}
 Tanggal          06 Des 2026 14:03  -> {"tanggal": "06 Des 2026 14:03"}
 ```
 
-**Langkah 2, petakan label.** Satu kamus sinonim bersama, yang bisa ditimpa per penyedia.
+**Step 2, map the labels.** One shared synonym dictionary, which can be overridden per provider.
 
-| Kolom | Label yang dikenali (awal, akan bertambah) |
+| Field | Recognized labels (initial, will grow) |
 |---|---|
 | jumlah | nominal, jumlah, total, total pembayaran, total transaksi, amount |
 | merchant | penerima, nama penerima, merchant, tujuan, dibayar ke, beneficiary |
@@ -135,122 +135,122 @@ Tanggal          06 Des 2026 14:03  -> {"tanggal": "06 Des 2026 14:03"}
 | akun | rekening sumber, sumber dana, dari rekening, source |
 | referensi | no. referensi, nomor referensi, id transaksi, reference |
 
-**Langkah 3, ubah nilai jadi tipe.** Dua fungsi kecil yang dites paling ketat, karena dipakai semua penyedia.
+**Step 3, turn values into types.** Two small functions that get the strictest tests, because every provider uses them.
 
-*Rupiah.* Format yang harus ditangani: `Rp 1.250.000,00`, `Rp1.250.000`, `IDR 1,250,000.00`. Aturannya: buang simbol mata uang. Kalau pemisah terakhir diikuti tepat dua digit, itu desimal dan dibuang. Semua pemisah lain adalah pemisah ribuan. Hasilnya integer.
+*Rupiah.* Formats to handle: `Rp 1.250.000,00`, `Rp1.250.000`, `IDR 1,250,000.00`. The rule: drop the currency symbol. If the last separator is followed by exactly two digits, it is a decimal and is dropped. Every other separator is a thousands separator. The result is an integer.
 
-*Waktu.* Format yang harus ditangani: `06 Des 2026 14:03:22 WIB`, `6 Desember 2026`, `06/12/2026 14:03`. Nama bulan Indonesia dan Inggris. WIB, WITA, WIT diubah ke UTC. Kalau email tidak menyebut zona, anggap WIB. Kalau tidak ada waktu sama sekali, pakai waktu email diterima dan tandai.
+*Time.* Formats to handle: `06 Des 2026 14:03:22 WIB`, `6 Desember 2026`, `06/12/2026 14:03`. Indonesian and English month names. WIB, WITA, and WIT are converted to UTC. If the email does not state a time zone, assume WIB. If there is no time at all, use the time the email was received and mark it.
 
-### Bentuk konfigurasi satu penyedia
+### Shape of one provider's configuration
 
-Satu berkas per penyedia, isinya sebagian besar data:
+One file per provider, mostly data:
 
 ```ts
 export const jago: Provider = {
   id: 'jago',
   domains: ['jago.com'],
-  subjects: [                         // hanya subjek ini yang diproses
+  subjects: [                         // only these subjects are processed
     { match: /^You have made a payment to/i, direction: 'keluar' },
     { match: /^You have made a transfer/i, direction: 'keluar' },
     { match: /using your debit card/i, direction: 'keluar' },
     { match: /received some money/i, direction: 'masuk' },
     { match: /^Money has been reversed/i, direction: 'masuk' },
   ],
-  labels: {                           // tambahan di luar kamus bersama
+  labels: {                           // additions beyond the shared dictionary
     amount: ['amount'],
     merchant: ['to'],
     time: ['transaction date'],
   },
-  patterns: {                         // untuk email kartu debit yang berbentuk kalimat
+  patterns: {                         // for debit card emails that are a sentence
     amount: /transaction of (Rp\s?[\d.,]+)/i,
   },
 }
 ```
 
-Ini masih sesuai aturan "satu bank satu berkas". Bedanya: menambah bank kebanyakan berarti mengisi data, bukan menulis logika baru. Itulah prinsip open-closed dalam bentuk paling sederhana.
+This still follows the "one bank, one file" rule. The difference: adding a bank mostly means filling in data, not writing new logic. That is the open-closed principle in its simplest form.
 
-## 5. Tiga jebakan khas Indonesia
+## 5. Three traps specific to Indonesia
 
-**Satu belanja, tiga email.** Beli di Shopee dan bayar dengan SeaBank bisa menghasilkan email pesanan Shopee, email ShopeePay, dan email SeaBank. Kalau ketiganya dicatat, pengeluaran terhitung tiga kali.
+**One purchase, three emails.** Buying on Shopee and paying with SeaBank can produce a Shopee order email, a ShopeePay email, and a SeaBank email. If all three are logged, the expense is counted three times.
 
-Aturannya: yang dicatat sebagai pengeluaran hanya email dari sumber dana (bank atau e-wallet yang saldonya berkurang). Email pesanan marketplace tidak menjadi transaksi. Nanti boleh dipakai untuk melengkapi nama barang, di fase 4.
+The rule: only email from a source of funds (the bank or e-wallet whose balance goes down) is logged as an expense. Marketplace order emails do not become transactions. Later they may be used to fill in item names, in phase 4.
 
-**Top up bukan pengeluaran.** Isi saldo GoPay dari Mandiri menghasilkan "keluar" di Mandiri dan "masuk" di GoPay. Uangmu tidak berkurang, hanya pindah.
+**A top-up is not an expense.** Topping up GoPay from Mandiri produces "keluar" at Mandiri and "masuk" at GoPay. Your money does not go down, it only moves.
 
-Aturannya: kolom `arah` punya nilai ketiga, `pindah`. Di awal kamu yang menandainya saat meninjau. Setelah polanya terlihat dari data asli, baru dibuat aturan otomatis (misal: keluar dari bank dengan tujuan mengandung "GOPAY" atau "TOPUP").
+The rule: the `arah` column gets a third value, `pindah`. At first you mark it during review. Once the pattern is visible in real data, an automatic rule is made (for example: going out of a bank to a destination that contains "GOPAY" or "TOPUP").
 
-**Email yang sama, dua kali.** Sudah ditangani `message_id`. Tambahan: `kunci_dedup` dibentuk dari penyedia + nomor referensi kalau ada, supaya email pengingat dengan nomor referensi yang sama tidak menjadi transaksi kedua.
+**The same email, twice.** Already handled by `message_id`. In addition: `kunci_dedup` is built from the provider + the reference number when there is one, so a reminder email with the same reference number does not become a second transaction.
 
-## 6. Yang berubah di rancangan
+## 6. What changes in the design
 
-- `transaksi.arah` menjadi `keluar | masuk | pindah`.
-- `transaksi` mendapat kolom `penyedia`, `referensi`, dan `tebakan` (benar kalau hasil algoritma C).
-- `src/parsers/` berisi: `engine.ts` (algoritma B), `rupiah.ts`, `waktu.ts`, `fallback.ts` (algoritma C), dan `providers/` satu berkas per penyedia.
+- `transaksi.arah` becomes `keluar | masuk | pindah`.
+- `transaksi` gets the columns `penyedia`, `referensi`, and `tebakan` (true if it is the result of algorithm C).
+- `src/parsers/` contains: `engine.ts` (algorithm B), `rupiah.ts`, `waktu.ts`, `fallback.ts` (algorithm C), and `providers/`, one file per provider.
 
-## 7. Urutan mengerjakan
+## 7. Order of work
 
-1. Unduh contoh `.eml` untuk SeaBank, Jago, BNI, dan Mandiri, minimal satu per subjek di tabel bagian 1. Samarkan sebelum disimpan.
-2. Tulis `rupiah.ts` dan `waktu.ts` beserta tesnya. Format yang harus lulus sudah terdaftar di bagian 1.
-3. Tulis mesin B dengan SeaBank: volumenya terbesar dan tabelnya paling rapi.
-4. Tambah Jago, lalu BNI, lalu Mandiri. Tiap penyedia: fixture dulu, tes, lalu konfigurasi.
-5. OVO, BCA, dan BRI menyusul kalau ada kebutuhan dan contoh email.
-6. ShopeePay, GoPay, dan DANA tidak dikerjakan lewat email. Putuskan jalurnya setelah empat parser pertama dipakai sebulan dan terlihat berapa banyak yang terlewat.
+1. Download sample `.eml` files for SeaBank, Jago, BNI, and Mandiri, at least one per subject in the section 1 table. Anonymize them before saving.
+2. Write `rupiah.ts` and `waktu.ts` with their tests. The formats that must pass are already listed in section 1.
+3. Write engine B with SeaBank: it has the largest volume and the neatest table.
+4. Add Jago, then BNI, then Mandiri. For each provider: fixture first, tests, then configuration.
+5. OVO, BCA, and BRI follow if there is a need and sample emails.
+6. ShopeePay, GoPay, and DANA are not done through email. Decide their path after the first four parsers have been used for a month and you can see how much is missed.
 
-## 8. Pembaruan 6 Desember: pengirim tambahan dan usulan lapis ekstraksi
+## 8. Update, 6 December: extra senders and a proposal for extraction layers
 
-Status: usulan, belum disetujui. Tidak ada kode yang berubah.
+Status: proposal, not approved. No code has changed.
 
-### Laporan dari sesi Claude lain
+### Report from another Claude session
 
-Pemilik mencoba pencatatan lewat sesi Claude lain dan membawa daftar pengirim. Yang cocok dengan bagian 1 tidak diulang di sini.
+The owner tried logging through another Claude session and brought back a list of senders. The ones that match section 1 are not repeated here.
 
-| Pengirim | Isi menurut laporan | Status |
+| Sender | Content according to the report | Status |
 |---|---|---|
-| `consolidatedstatement@bankmandiri.co.id` | Mutasi bulanan, PDF berpassword | Belum saya cek. Dilewati: bukan transaksi satuan |
-| `no-reply@flip.id` | Transfer lewat Flip | Belum saya cek |
-| `no-reply@customers.go-pay.co.id` | Kebanyakan promo | Sejalan dengan bagian 1 |
-| `info@mail.shopee.co.id` | Pesanan Shopee | Belum saya cek. Bukan sumber dana, rawan catat ganda dengan ShopeePay |
-| `no-reply@grab.com` | Struk Grab | Belum saya cek |
-| `noreply@pertamina.com` | Struk MyPertamina | Belum saya cek |
-| `noreply@midtrans.com` | QRIS banyak merchant, nama merchant di nama pengirim | Belum saya cek |
-| `payments-noreply@google.com`, `no_reply@email.apple.com`, alamat `billing+...@stripe.com`, `no-reply@blibli.com` | Tagihan dan langganan | Belum saya cek |
+| `consolidatedstatement@bankmandiri.co.id` | Monthly statement, password-protected PDF | Not checked by me yet. Skipped: not a single transaction |
+| `no-reply@flip.id` | Transfers through Flip | Not checked by me yet |
+| `no-reply@customers.go-pay.co.id` | Mostly promotions | Consistent with section 1 |
+| `info@mail.shopee.co.id` | Shopee orders | Not checked by me yet. Not a source of funds, risk of double logging with ShopeePay |
+| `no-reply@grab.com` | Grab receipts | Not checked by me yet |
+| `noreply@pertamina.com` | MyPertamina receipts | Not checked by me yet |
+| `noreply@midtrans.com` | QRIS for many merchants, merchant name in the sender name | Not checked by me yet |
+| `payments-noreply@google.com`, `no_reply@email.apple.com`, `billing+...@stripe.com` addresses, `no-reply@blibli.com` | Bills and subscriptions | Not checked by me yet |
 
-Dua hal di laporan itu tidak cocok dengan kotak masuk:
+Two things in that report do not match the inbox:
 
-- **SeaBank ada emailnya.** Laporan menyebut SeaBank tanpa email. Pencarian `from:seabank.co.id` hari ini menemukan banyak email dari `alerts@seabank.co.id`. SeaBank tetap parser pertama.
-- **OVO punya dua domain.** `noreply@ovo.id` berisi promo, struk datang dari `noreply@ovo.co.id`. Pencocokan domain harus menyebut `ovo.co.id`, bukan `ovo.id`.
+- **SeaBank does send email.** The report says SeaBank has no email. A search for `from:seabank.co.id` today found many emails from `alerts@seabank.co.id`. SeaBank stays the first parser.
+- **OVO has two domains.** `noreply@ovo.id` holds promotions, receipts come from `noreply@ovo.co.id`. Domain matching must name `ovo.co.id`, not `ovo.id`.
 
-Yang diambil dari laporan: cocokkan pengirim berdasarkan domain (sudah begitu di bagian 3), dan subjek "Money has been reversed" dari Jago masuk daftar yang dikecualikan bersama "Tidak Berhasil" dari Mandiri. Allowlist subjek sudah menolak keduanya tanpa aturan tambahan.
+What we took from the report: match senders by domain (already the case in section 3), and the subject "Money has been reversed" from Jago goes into the excluded list together with "Tidak Berhasil" from Mandiri. The subject allowlist already rejects both without an extra rule.
 
-### Usulan: empat lapis, dari yang paling murah
+### Proposal: four layers, cheapest first
 
-Pemilik ingin input manual tersedia, dan terbuka pada AI atau machine learning supaya lebih akurat.
+The owner wants manual entry to be available, and is open to AI or machine learning for better accuracy.
 
-| Lapis | Untuk apa | Biaya | Hasilnya |
+| Layer | What for | Cost | Result |
 |---|---|---|---|
-| 1. Input manual | Tunai, DANA, GoPay, apa pun yang tidak punya email | Nol | Langsung sah |
-| 2. Aturan (mesin B di bagian 4) | Bank dengan format tetap: SeaBank, Jago, BNI, Mandiri | Nol | Sah kalau semua kolom wajib terisi |
-| 3. LLM sebagai cadangan | Email yang lolos pengirim tetapi gagal di lapis 2, dan pengirim berekor panjang (Midtrans, Grab, Pertamina, Stripe, Apple, Google) | Per email, hanya untuk yang gagal | Selalu ditandai tebakan, masuk Tinjau |
-| 4. Claude lewat MCP | Mengisi riwayat lama sekali jalan, dan bertanya tentang data | Kuota langganan | Dikerjakan manusia bersama Claude |
+| 1. Manual entry | Cash, DANA, GoPay, anything without email | Zero | Valid right away |
+| 2. Rules (engine B in section 4) | Banks with a fixed format: SeaBank, Jago, BNI, Mandiri | Zero | Valid if every required field is filled |
+| 3. LLM as a fallback | Email that passes the sender check but fails layer 2, and long-tail senders (Midtrans, Grab, Pertamina, Stripe, Apple, Google) | Per email, only for failures | Always marked as a guess, goes to Review |
+| 4. Claude through MCP | Filling in old history in one run, and asking about the data | Subscription quota | Done by a person together with Claude |
 
-Alasan urutannya:
+Why this order:
 
-- **Aturan lebih tepat daripada LLM untuk format tetap.** Email bank berbentuk tabel yang sama tiap kali. Aturan membaca angka persis seperti tertulis dan bisa diuji dengan fixture. LLM bisa salah baca digit, dan salahnya tidak terlihat.
-- **LLM unggul di ekor panjang.** Sepuluh merchant dengan sepuluh format tidak sepadan ditulis sepuluh parser. Satu panggilan dengan keluaran terstruktur menggantikan semuanya, asal hasilnya ditinjau.
-- **Model machine learning sendiri ditolak.** Ia butuh ratusan email berlabel dan dilatih ulang tiap format berubah. LLM mengerjakan hal yang sama tanpa dilatih.
-- **MCP bukan jalur harian.** Ia butuh sesi Claude yang terbuka. Untuk riwayat lama justru cocok, karena dikerjakan sekali dan diawasi.
+- **Rules are more accurate than an LLM for fixed formats.** Bank emails have the same table every time. Rules read numbers exactly as written and can be tested with fixtures. An LLM can misread a digit, and the mistake is not visible.
+- **An LLM wins on the long tail.** Ten merchants with ten formats are not worth ten parsers. One call with structured output replaces all of them, as long as the result is reviewed.
+- **Our own machine learning model is rejected.** It needs hundreds of labeled emails and retraining every time a format changes. An LLM does the same job without training.
+- **MCP is not the daily path.** It needs an open Claude session. For old history it actually fits, because it is done once and supervised.
 
-Lapis 3 mengubah keputusan lama "tanpa LLM per email" menjadi "LLM hanya untuk email yang gagal diurai aturan". Parser tetap fungsi murni: panggilan LLM terjadi di luar parser, setelah parser mengembalikan `null`.
+Layer 3 changes the old decision "no LLM per email" into "an LLM only for emails the rules failed to parse". Parsers stay pure functions: the LLM call happens outside the parser, after the parser returns `null`.
 
-### Yang harus diputuskan pemilik sebelum lapis 3 dibuat
+### What the owner must decide before layer 3 is built
 
-- **Isi email bank dikirim ke penyedia model.** Workers AI: data tetap di Cloudflare, tanpa kunci tambahan, modelnya lebih kecil. Claude API: lebih teliti, butuh kunci API dan biaya per pemakaian, isi email dikirim ke Anthropic.
-- **Biaya belum dihitung.** Volumenya kecil karena hanya email yang gagal, tetapi angkanya dicek dari halaman harga saat merencanakan, bukan dikira-kira.
+- **Bank email content is sent to a model provider.** Workers AI: the data stays at Cloudflare, no extra key, smaller models. Claude API: more accurate, needs an API key and pay-per-use, email content is sent to Anthropic.
+- **The cost has not been calculated.** The volume is small because it is only failed emails, but the figure should be checked on the pricing page when planning, not estimated.
 
-### Catatan 18 Desember 2026
+### Note, 18 December 2026
 
-Pemilik memilih membuat lapis 3 lebih dulu, sebelum parser aturan, karena parser aturan menunggu contoh email darinya. Penyedia model bisa dipilih lewat `.env`, dengan Ollama di komputer sendiri sebagai pilihan yang tidak mengirim data ke luar. Rinciannya di [dokumen 15](15-spesifikasi-tinjau-ai.md).
+The owner chose to build layer 3 first, before the rule parsers, because the rule parsers are waiting for sample emails from him. The model provider can be chosen through `.env`, with Ollama on your own computer as the option that sends no data out. Details are in [document 15](15-spesifikasi-tinjau-ai.md).
 
-### Akibat ke tahapan
+### Effect on the phases
 
-Rencana semula, sebelum catatan 18 Desember di atas: input manual butuh tabel transaksi, jadi ia masuk fase 2 bersama parser pertama. Lapis 3 dikerjakan setelah empat parser bank jalan, supaya terlihat dulu berapa email yang benar-benar gagal. Urutan lapis 3 sudah diganti, urutan input manual sudah terjadi.
+The original plan, before the 18 December note above: manual entry needs the transaction table, so it goes into phase 2 together with the first parser. Layer 3 is done after the four bank parsers are running, so you can first see how many emails really fail. The order for layer 3 has since been replaced, and manual entry already happened in that order.

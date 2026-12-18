@@ -1,37 +1,37 @@
-# Rencana fase 1: jalur ingest
+# Phase 1 plan: the ingest path
 
-Status: disetujui 6 Desember 2026. Langkah 2 sampai 6 selesai dan diuji di laptop. Langkah 8 dikerjakan sebagian (database, Worker tanpa alamat, secret). Setelah itu pemilik memilih versi lokal, jadi langkah 8 sampai 13 diganti oleh `07-rencana-lokal.md`.
+Status: approved 6 December 2026. Steps 2 to 6 are done and tested on the laptop. Step 8 was partly done (database, Worker without an address, secret). After that the owner chose the local version, so steps 8 to 13 were replaced by `07-rencana-lokal.md`.
 
-## Tujuan
+## Goal
 
-Satu email bank yang diteruskan dari Gmail muncul di halaman web milikmu, tanpa kamu sentuh. Tidak ada parser, tidak ada transaksi. Fase ini hanya membuktikan pipanya tersambung dari ujung ke ujung.
+One bank email forwarded from Gmail shows up on your web page, without you touching it. No parser, no transactions. This phase only proves the pipe is connected end to end.
 
-## Selesai kalau
+## Done when
 
-1. Email dari SeaBank yang masuk ke Gmail muncul di halaman daftar dalam waktu kurang dari satu menit.
-2. Email yang sama dikirim dua kali tetap menjadi satu baris.
-3. Halaman tidak bisa dibuka tanpa login, dicoba dari jendela incognito.
-4. `POST /webhooks/email` tanpa secret dijawab 401, dengan secret dijawab 200.
-5. Waktu CPU per email terlihat di log Cloudflare, dan kita tahu apakah paket gratis cukup.
-6. Kamu bisa menjelaskan alurnya dalam tiga kalimat tanpa membuka kode.
+1. An email from SeaBank that arrives in Gmail shows up on the list page in less than a minute.
+2. The same email sent twice still becomes one row.
+3. The page cannot be opened without logging in, tested from an incognito window.
+4. `POST /webhooks/email` without the secret gets 401, with the secret gets 200.
+5. CPU time per email is visible in the Cloudflare log, and we know whether the free plan is enough.
+6. You can explain the flow in three sentences without opening the code.
 
-## Yang dibuat
+## What gets built
 
 ```
 src/
-  index.ts        handler email() dan fetch(), rute Hono
-  ingest.ts       satu fungsi: terima email yang sudah diurai, simpan
-  db.ts           tiga query: simpan, daftar, ambil satu
-  web.tsx         dua halaman: daftar dan detail
+  index.ts        email() and fetch() handlers, Hono routes
+  ingest.ts       one function: take an already parsed email, store it
+  db.ts           three queries: store, list, get one
+  web.tsx         two pages: list and detail
 migrations/
   0001_email_mentah.sql
 wrangler.jsonc
 package.json
 ```
 
-Tujuh berkas. Dependensi: `hono` dan `postal-mime`. Alat pengembangan: `wrangler` dan `typescript`.
+Seven files. Dependencies: `hono` and `postal-mime`. Development tools: `wrangler` and `typescript`.
 
-### Dua pintu, satu fungsi
+### Two doors, one function
 
 ```
 email() handler ──┐
@@ -39,19 +39,19 @@ email() handler ──┐
 POST /webhooks/email ─┘
 ```
 
-Handler `email()` mengurai MIME dengan `postal-mime`, lalu memanggil `ingest`. Endpoint webhook menerima JSON dengan bentuk yang sama, memeriksa secret di header, lalu memanggil `ingest` yang sama. Inilah pola adapter dari glosarium.
+The `email()` handler parses the MIME with `postal-mime`, then calls `ingest`. The webhook endpoint receives JSON in the same shape, checks the secret in a header, then calls the same `ingest`. This is the adapter pattern from the glossary.
 
-Pintu webhook dibuat sekarang walau belum ada yang memakainya, karena dua alasan: ia cara termudah mencoba ingest dari laptop dengan `curl`, dan dengan membuatnya kamu melihat sendiri apa itu webhook.
+The webhook door is built now even though nothing uses it yet, for two reasons: it is the easiest way to try ingest from the laptop with `curl`, and by building it you see for yourself what a webhook is.
 
-### Tabel
+### Table
 
 ```sql
 CREATE TABLE email_mentah (
   id            INTEGER PRIMARY KEY,
   message_id    TEXT NOT NULL UNIQUE,
   diterima_pada TEXT NOT NULL,      -- UTC, ISO 8601
-  pengirim      TEXT NOT NULL,      -- dari header From
-  pengirim_amplop TEXT,             -- pengirim di tingkat SMTP
+  pengirim      TEXT NOT NULL,      -- from the From header
+  pengirim_amplop TEXT,             -- sender at the SMTP level
   subjek        TEXT,
   isi_teks      TEXT,
   isi_html      TEXT,
@@ -61,60 +61,60 @@ CREATE TABLE email_mentah (
 );
 ```
 
-Idempotensi dikerjakan database: `INSERT ... ON CONFLICT(message_id) DO NOTHING`. Tidak ada kode pengecekan "sudah ada atau belum".
+Idempotency is handled by the database: `INSERT ... ON CONFLICT(message_id) DO NOTHING`. There is no code that checks "does it already exist or not".
 
-### Halaman
+### Pages
 
-| Rute | Isi |
+| Route | Content |
 |---|---|
-| `/` | Daftar email, terbaru di atas: waktu (WIB), pengirim, subjek. |
-| `/email/:id` | Satu email: header penting dan isi teks. HTML ditampilkan sebagai teks sumber, tidak dirender. |
+| `/` | List of emails, newest on top: time (WIB), sender, subject. |
+| `/email/:id` | One email: the important headers and the text body. HTML is shown as source text, not rendered. |
 
-HTML email tidak dirender karena email adalah masukan dari luar. Merender HTML orang lain di halamanmu membuka celah keamanan, dan untuk fase ini kamu memang perlu melihat sumbernya.
+Email HTML is not rendered because email is input from outside. Rendering someone else's HTML on your page opens a security hole, and for this phase you actually need to see the source.
 
-`DESIGN.md` belum ada, jadi kedua halaman berstatus draf tanpa arah dan diberi label begitu di halamannya, dengan dial ENERGY 1 / RHYTHM 1 / MOTION 1. Aturan yang tetap berlaku penuh: tiga keadaan (kosong, memuat, gagal), kontras, keyboard, dan tampilan HP.
+`DESIGN.md` does not exist yet, so both pages have draft status without a direction and are labeled that way on the page, with dial ENERGY 1 / RHYTHM 1 / MOTION 1. Rules that still apply in full: the three states (empty, loading, failed), contrast, keyboard, and the phone layout.
 
-Keadaan kosong di halaman daftar menjelaskan langkah berikutnya: "Belum ada email. Teruskan satu email dari Gmail ke alamat ingest untuk mencobanya."
+The empty state on the list page explains the next step: "No emails yet. Forward one email from Gmail to the ingest address to try it."
 
-## Empat keputusan kecil
+## Four small decisions
 
-| Keputusan | Alasan | Ditolak |
+| Decision | Reason | Rejected |
 |---|---|---|
-| Simpan teks, HTML, dan header. Lampiran dibuang | Cukup untuk parse ulang. Baris D1 punya batas ukuran, dan lampiran PDF ShopeePay sekitar 200 KB | Menyimpan MIME mentah di R2 |
-| Email di atas 1 MB hanya disimpan metadatanya | Email bank berukuran belasan KB. Yang besar hampir pasti bukan transaksi | |
-| Belum ada tes otomatis di fase ini | Yang bisa salah di sini adalah konfigurasi, bukan logika. Tes mulai di fase 2 bersama parser | Memasang kerangka tes Workers sekarang |
-| Domain `workers.dev` dimatikan, hanya domainmu yang aktif | Cloudflare Access hanya menjaga domain yang didaftarkan. Alamat `workers.dev` akan jadi pintu belakang | |
+| Store text, HTML, and headers. Attachments are dropped | Enough to parse again. D1 rows have a size limit, and the ShopeePay PDF attachment is about 200 KB | Storing the raw MIME in R2 |
+| Emails over 1 MB only have their metadata stored | Bank emails are a dozen or so KB. Large ones are almost certainly not transactions | |
+| No automated tests in this phase yet | What can go wrong here is configuration, not logic. Tests start in phase 2 together with the parser | Setting up a Workers test framework now |
+| The `workers.dev` domain is turned off, only your domain is active | Cloudflare Access only guards registered domains. The `workers.dev` address would become a back door | |
 
-## Yang belum pasti, dicek saat mengerjakan
+## Open questions to check while working
 
-- **Cara mengenali "diteruskan dari Gmail-ku".** Saat Gmail meneruskan, pengirim amplop berubah dan header `From` tetap. Bentuk pastinya belum saya lihat. Karena itu kolom `pengirim_amplop` disimpan, dan aturan penolakannya baru ditulis setelah ada beberapa email asli di tabel. Sampai saat itu pengamannya adalah alamat ingest yang acak.
-- **Rute webhook dan Cloudflare Access.** Webhook harus bisa dipanggil tanpa login (ia dijaga secret), sedangkan halaman harus dijaga Access. Pengaturan pengecualian per rute dicek di dokumentasi Access.
-- **Cara mengirim email uji ke `wrangler dev`.** Wrangler punya jalur untuk memicu handler email secara lokal. Perintah persisnya dicek di dokumentasi saat itu.
-- **Waktu CPU `postal-mime`.** Diukur dari log Cloudflare setelah deploy. Tidak bisa diukur dari dalam kode, karena jam di Workers tidak maju selama kode berjalan.
+- **How to recognize "forwarded from my Gmail".** When Gmail forwards, the envelope sender changes and the `From` header stays. I have not seen the exact shape yet. That is why the `pengirim_amplop` column is stored, and the rejection rule will only be written after there are a few real emails in the table. Until then the safeguard is the random ingest address.
+- **The webhook route and Cloudflare Access.** The webhook must be callable without login (it is guarded by the secret), while the pages must be guarded by Access. Per-route exceptions are checked in the Access documentation.
+- **How to send a test email to `wrangler dev`.** Wrangler has a way to trigger the email handler locally. The exact command is checked in the documentation at the time.
+- **CPU time of `postal-mime`.** Measured from the Cloudflare log after deploy. It cannot be measured from inside the code, because the clock on Workers does not move while code is running.
 
-## Urutan kerja
+## Order of work
 
-| # | Langkah | Siapa | Yang dipelajari |
+| # | Step | Who | What you learn |
 |---|---|---|---|
-| 1 | Pindahkan dokumen ke folder proyek, `git init`, commit pertama | Kamu | |
-| 2 | Kerangka Worker dengan satu rute yang menjawab "hidup", jalan di `wrangler dev` | Claude | Worker, Hono, wrangler |
-| 3 | Migrasi tabel dan `db.ts`, dicoba di D1 lokal | Claude | Migration, D1 |
-| 4 | `ingest.ts` dan pintu webhook. Dicoba dengan `curl` dari laptop, termasuk kirim ganda dan tanpa secret | Claude, kamu yang menjalankan `curl` | Webhook, secret, idempotensi |
-| 5 | Halaman daftar dan detail, dengan tiga keadaan | Claude | HTML server-side, antislop |
-| 6 | Handler `email()` dengan `postal-mime`, dicoba lokal | Claude | MIME, Email Worker |
-| 7 | Baca diff seluruhnya, tanya yang tidak jelas | Kamu | |
-| 8 | Buat database D1, simpan secret, deploy ke domainmu, matikan `workers.dev` | Kamu, Claude memandu | Deploy, secret |
-| 9 | Aktifkan Email Routing, buat alamat ingest acak yang mengarah ke Worker | Kamu | MX record, routing |
-| 10 | Pasang Cloudflare Access, uji dari incognito | Kamu | Access |
-| 11 | Tambah alamat forward di Gmail. Kode konfirmasinya muncul di halaman daftar | Kamu | Ini uji ujung ke ujung yang pertama |
-| 12 | Buat satu filter Gmail untuk `alerts@seabank.co.id`, tunggu transaksi berikutnya | Kamu | Filter Gmail |
-| 13 | Lihat waktu CPU di `wrangler tail` dan `pengirim_amplop` dari email asli, tulis aturan penolakan pengirim | Claude | |
-| 14 | Isi jurnal | Kamu dan Claude | |
+| 1 | Move the documents into the project folder, `git init`, first commit | You | |
+| 2 | Worker skeleton with one route that answers "alive", running in `wrangler dev` | Claude | Worker, Hono, wrangler |
+| 3 | Table migration and `db.ts`, tried on local D1 | Claude | Migration, D1 |
+| 4 | `ingest.ts` and the webhook door. Tried with `curl` from the laptop, including a double send and no secret | Claude, you run `curl` | Webhooks, secrets, idempotency |
+| 5 | List and detail pages, with the three states | Claude | Server-side HTML, antislop |
+| 6 | `email()` handler with `postal-mime`, tried locally | Claude | MIME, Email Worker |
+| 7 | Read the whole diff, ask about what is unclear | You | |
+| 8 | Create the D1 database, store the secret, deploy to your domain, turn off `workers.dev` | You, Claude guides | Deploy, secrets |
+| 9 | Turn on Email Routing, create a random ingest address that points to the Worker | You | MX record, routing |
+| 10 | Set up Cloudflare Access, test from incognito | You | Access |
+| 11 | Add the forwarding address in Gmail. Its confirmation code shows up on the list page | You | This is the first end-to-end test |
+| 12 | Create one Gmail filter for `alerts@seabank.co.id`, wait for the next transaction | You | Gmail filters |
+| 13 | Look at CPU time in `wrangler tail` and `pengirim_amplop` from a real email, write the sender rejection rule | Claude | |
+| 14 | Fill in the journal | You and Claude | |
 
-Langkah 2 sampai 6 semuanya di laptop, tanpa menyentuh akun Cloudflare. Kalau kamu berhenti di langkah 7, tidak ada yang perlu dibersihkan.
+Steps 2 to 6 all happen on the laptop, without touching the Cloudflare account. If you stop at step 7, there is nothing to clean up.
 
-Langkah 8 sampai 12 menyentuh akun, DNS, dan Gmail-mu, jadi kamu yang mengerjakan. Langkah 9 mengubah MX record: kalau domain itu sudah dipakai untuk email, pakai subdomain.
+Steps 8 to 12 touch your account, DNS, and Gmail, so you do them. Step 9 changes the MX record: if that domain is already used for email, use a subdomain.
 
-## Di luar fase ini
+## Outside this phase
 
-Parser, tabel transaksi, kategori, layar Tinjau, dan filter Gmail untuk bank selain SeaBank. Semuanya fase 2 dan seterusnya.
+Parsers, the transaction table, categories, the Review screen, and Gmail filters for banks other than SeaBank. All of that is phase 2 and later.

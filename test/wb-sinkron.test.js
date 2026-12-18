@@ -70,7 +70,7 @@ function page(store, sync) {
   return { get, post }
 }
 
-test('WB-170 penarikan menyimpan email baru dengan waktu dari kotak surat, dan hanya meminta penyedia yang aktif', async () => {
+test('WB-170 a pull saves new emails with the mailbox time, and asks only for active providers', async () => {
   const { store, sync, log } = await setup([
     message(),
     message({ uid: 2, id: '<m2@mail.bank.test>', address: 'info@mail.bank.test', subject: '[UJI] Subdomain', receivedAt: '2026-01-29T01:00:00.000Z' }),
@@ -80,11 +80,11 @@ test('WB-170 penarikan menyimpan email baru dengan waktu dari kotak surat, dan h
   ])
   const result = await sync()
   assert.deepEqual(result, { ok: true, at: NOW.toISOString(), added: 2, known: 0, headerOnly: 0, more: false })
-  assert.deepEqual(log.fetched, [1, 2], 'email dari domain yang hanya mirip tidak diunduh')
+  assert.deepEqual(log.fetched, [1, 2], 'emails from look-alike domains are not downloaded')
 
-  assert.deepEqual(log.listed[0].domains, ['bank.test'], 'penyedia yang mati tidak diminta')
+  assert.deepEqual(log.listed[0].domains, ['bank.test'], 'off providers are not requested')
   assert.equal(log.listed[0].since.getTime(), NOW.getTime() - 30 * DAY_MS)
-  assert.equal(log.closed, 1, 'sesi ditutup')
+  assert.equal(log.closed, 1, 'the session is closed')
 
   const emails = await store.listEmails()
   assert.deepEqual(emails.map((e) => [e.messageId, e.receivedAt, e.status, e.text.trim()]), [
@@ -94,16 +94,16 @@ test('WB-170 penarikan menyimpan email baru dengan waktu dari kotak surat, dan h
   assert.deepEqual(await readLastSync(store), result)
 })
 
-test('WB-171 penarikan kedua tidak mengunduh ulang dan tidak menggandakan', async () => {
+test('WB-171 a second pull does not download again and does not duplicate', async () => {
   const { store, sync, log } = await setup()
   await sync()
   const second = await sync()
   assert.deepEqual([second.added, second.known], [0, 1])
-  assert.deepEqual(log.fetched, [1], 'isi hanya diunduh sekali')
+  assert.deepEqual(log.fetched, [1], 'the body is downloaded only once')
   assert.equal((await store.listEmails()).length, 1)
 })
 
-test('WB-172 tanpa penyedia yang aktif tidak ada sambungan yang dibuka', async () => {
+test('WB-172 without an active provider no connection is opened', async () => {
   const { store, sync, log } = await setup()
   for (const p of await store.listProviders()) await store.updateProvider(p.id, { ...p, active: false })
   const result = await sync()
@@ -111,14 +111,14 @@ test('WB-172 tanpa penyedia yang aktif tidak ada sambungan yang dibuka', async (
   assert.equal(log.opened, 0)
 })
 
-test('WB-173 email di atas 5 MB tidak diunduh, hanya pengirim dan subjeknya yang disimpan', async () => {
+test('WB-173 emails over 5 MB are not downloaded, only their sender and subject are saved', async () => {
   const { store, sync, log } = await setup([message({ size: 5_000_001 })])
   const result = await sync()
   assert.deepEqual([result.added, result.headerOnly], [0, 1])
   assert.deepEqual(log.fetched, [])
   const [email] = await store.listEmails()
   assert.deepEqual([email.sender, email.subject, email.text, email.html], ['info@bank.test', '[UJI] Transaksi', null, null])
-  assert.deepEqual([(await sync()).headerOnly, (await store.listEmails()).length], [0, 1], 'tidak tercatat dua kali')
+  assert.deepEqual([(await sync()).headerOnly, (await store.listEmails()).length], [0, 1], 'not recorded twice')
 
   // Tanpa Message-ID dan terlalu besar: pengenalnya pengirim dan waktu terima, dan tetap tidak tergandakan.
   const noId = await setup([message({ id: null, size: 5_000_001 })])
@@ -127,7 +127,7 @@ test('WB-173 email di atas 5 MB tidak diunduh, hanya pengirim dan subjeknya yang
   assert.deepEqual((await noId.store.listEmails()).map((e) => e.messageId), ['tanpa-id:info@bank.test:2026-01-30T01:00:00.000Z'])
 })
 
-test('WB-174 satu penarikan dibatasi, yang terbaru dulu, sisanya ditarik berikutnya', async () => {
+test('WB-174 one pull is capped, newest first, and the rest are pulled next time', async () => {
   const many = Array.from({ length: MAX_PER_PULL + 3 }, (_, i) =>
     message({ uid: i + 1, id: `<m${i + 1}@bank.test>`, receivedAt: new Date(NOW.getTime() - (i + 1) * 3_600_000).toISOString() }),
   )
@@ -135,8 +135,8 @@ test('WB-174 satu penarikan dibatasi, yang terbaru dulu, sisanya ditarik berikut
   const { store, sync, log } = await setup([...many].reverse())
   const first = await sync()
   assert.deepEqual([first.added, first.more], [MAX_PER_PULL, true])
-  assert.deepEqual(log.fetched.slice(0, 3), [1, 2, 3], 'yang terbaru diunduh lebih dulu')
-  assert.equal(log.fetched.includes(MAX_PER_PULL + 1), false, 'tiga yang paling lama belum diunduh')
+  assert.deepEqual(log.fetched.slice(0, 3), [1, 2, 3], 'the newest are downloaded first')
+  assert.equal(log.fetched.includes(MAX_PER_PULL + 1), false, 'the three oldest are not downloaded yet')
 
   const second = await sync()
   assert.deepEqual([second.added, second.known, second.more], [3, MAX_PER_PULL, false])
@@ -148,19 +148,19 @@ test('WB-174 satu penarikan dibatasi, yang terbaru dulu, sisanya ditarik berikut
   assert.deepEqual([capped.headerOnly, capped.more], [MAX_PER_PULL, true])
 })
 
-test('WB-175 kegagalan dicatat dengan jenisnya, masuk log, dan tampil di halaman tanpa pesan aslinya', async (t) => {
+test('WB-175 failures are recorded by type, logged, and shown on the page without the original message', async (t) => {
   const logged = t.mock.method(console, 'error', () => {})
   const login = await setup([message()], { open: new SyncError('login', 'rincian-dari-server') })
   const result = await login.sync()
   assert.deepEqual(result, { ok: false, at: NOW.toISOString(), reason: 'login' })
-  assert.match(String(logged.mock.calls[0].arguments[0]), /Penarikan email gagal \(login\)/)
-  assert.equal(logged.mock.calls[0].arguments[1], 'rincian-dari-server', 'penyebab asli masuk log')
+  assert.match(String(logged.mock.calls[0].arguments[0]), /Email pull failed \(login\)/)
+  assert.equal(logged.mock.calls[0].arguments[1], 'rincian-dari-server', 'the original cause goes to the log')
 
   const html = await (await page(login.store, login.sync).get('/')).text()
   assert.match(html, /<div class="kabar tarik gagal" role="status">/)
-  assert.match(html, /gagal\. Gmail menolak login\. Periksa GMAIL_USER dan GMAIL_APP_PASSWORD/)
+  assert.match(html, /failed\. Gmail rejected the login\. Check GMAIL_USER and GMAIL_APP_PASSWORD/)
   assert.doesNotMatch(html, /undefined/)
-  assert.match(html, /Coba tarik lagi/)
+  assert.match(html, /Try pulling again/)
   assert.doesNotMatch(html, /rincian-dari-server/)
   assert.doesNotMatch(await login.store.getSetting('sinkron_terakhir'), /rincian-dari-server/)
 
@@ -168,20 +168,20 @@ test('WB-175 kegagalan dicatat dengan jenisnya, masuk log, dan tampil di halaman
   const broken = await setup([message()], { fetch: new Error('putus') })
   assert.equal((await broken.sync()).reason, 'lain')
   assert.equal(broken.log.closed, 1)
-  assert.match(await (await page(broken.store, broken.sync).get('/')).text(), /tercatat di log aplikasi\. Periksa log itu, lalu tarik lagi\./)
+  assert.match(await (await page(broken.store, broken.sync).get('/')).text(), /written in the app log\. Check that log, then pull again\./)
   assert.equal((await setup([message()], { open: new SyncError('koneksi', 'x') }).then((s) => s.sync())).reason, 'koneksi')
 })
 
-test('WB-176 dua panggilan bersamaan hanya membuka satu sambungan', async () => {
+test('WB-176 two calls at once open only one connection', async () => {
   const { sync, log } = await setup()
   const [a, b] = await Promise.all([sync(), sync()])
   assert.equal(log.opened, 1)
   assert.deepEqual(a, b)
   await sync()
-  assert.equal(log.opened, 2, 'setelah selesai, penarikan berikutnya jalan lagi')
+  assert.equal(log.opened, 2, 'once finished, the next pull runs again')
 })
 
-test('WB-177 email tanpa Message-ID diberi sidik jari dari isinya dan tetap tidak tergandakan', async () => {
+test('WB-177 an email without a Message-ID gets a fingerprint from its content and is still not duplicated', async () => {
   const { store, sync } = await setup([message({ id: null })])
   await sync()
   const second = await sync()
@@ -191,52 +191,52 @@ test('WB-177 email tanpa Message-ID diberi sidik jari dari isinya dan tetap tida
   assert.deepEqual([second.added, second.known], [0, 1])
 })
 
-test('WB-178 tanpa penarik tidak ada tombol dan alamat /sinkron tidak ada', async () => {
+test('WB-178 without a puller there is no button and no /sync route', async () => {
   const { store } = await setup()
   const { get, post } = page(store, undefined)
   const html = await (await get('/')).text()
-  assert.doesNotMatch(html, /action="\/sinkron"/)
-  assert.match(html, /Penarik Gmail belum diatur\. Isi GMAIL_USER dan GMAIL_APP_PASSWORD di berkas \.env/)
-  assert.equal((await post('/sinkron')).status, 404)
+  assert.doesNotMatch(html, /action="\/sync"/)
+  assert.match(html, /The Gmail puller is not set up\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
+  assert.equal((await post('/sync')).status, 404)
 })
 
-test('WB-179 tombol tarik menjalankan penarikan, kembali ke daftar, dan hasilnya tertulis di sana', async () => {
+test('WB-179 the pull button runs a pull, returns to the list, and the result is written there', async () => {
   const { store, sync } = await setup()
   const { get, post } = page(store, sync)
 
   const before = await (await get('/')).text()
-  assert.match(before, /Email dari Gmail belum pernah ditarik\./)
-  assert.match(before, /<form method="post" action="\/sinkron"><button class="tombol" type="submit">Tarik email sekarang<\/button><\/form>/)
-  assert.equal(before.match(/class="tombol"/g).length, 1, 'saat daftar kosong, menarik email adalah satu-satunya tombol utama')
+  assert.match(before, /No emails have been pulled from Gmail yet\./)
+  assert.match(before, /<form method="post" action="\/sync"><button class="tombol" type="submit">Pull emails now<\/button><\/form>/)
+  assert.equal(before.match(/class="tombol"/g).length, 1, 'while the list is empty, pulling email is the only primary button')
 
-  assert.equal((await post('/sinkron', {})).status, 403, 'tanpa Origin ditolak, sama dengan formulir lain')
+  assert.equal((await post('/sync', {})).status, 403, 'without Origin it is rejected, like other forms')
   assert.equal((await store.listEmails()).length, 0)
 
-  const res = await post('/sinkron')
+  const res = await post('/sync')
   assert.deepEqual([res.status, res.headers.get('location')], [303, '/'])
   const after = await (await get('/')).text()
-  assert.match(after, /Terakhir ditarik Sabtu, 31 Jan 2026 pukul 10\.00 WIB: 1 email baru, 0 sudah ada\./)
+  assert.match(after, /Last pulled on Saturday, 31 Jan 2026 at 10:00 WIB: 1 new email, 0 emails already saved\./)
   assert.match(after, /\[UJI\] Transaksi/)
-  assert.match(after, /<button class="tombol kedua" type="submit">Tarik email sekarang<\/button>/, 'setelah ada isi, tombolnya mundur')
+  assert.match(after, /<button class="tombol kedua" type="submit">Pull emails now<\/button>/, 'once there is content, the button steps back')
 })
 
-test('WB-180 catatan penarikan yang rusak dianggap belum pernah menarik', async () => {
+test('WB-180 a broken pull record counts as never pulled', async () => {
   const { store, sync } = await setup()
   // JSON yang rusak, lalu JSON yang sah tetapi bentuknya salah.
   for (const broken of ['{rusak', '{"at":"2026-01-31T03:00:00.000Z"}', '{"ok":false,"at":"2026-01-31T03:00:00.000Z","reason":"<b>x</b>"}', '{"ok":true,"at":"kapan","added":1,"known":0,"headerOnly":0,"more":false}']) {
     await store.setSetting('sinkron_terakhir', broken)
     assert.equal(await readLastSync(store), null, broken)
   }
-  assert.match(await (await page(store, sync).get('/')).text(), /belum pernah ditarik/)
+  assert.match(await (await page(store, sync).get('/')).text(), /have been pulled from Gmail yet/)
 })
 
-test('WB-181 gagal menutup sambungan tidak menggantikan hasil penarikan', async (t) => {
+test('WB-181 failing to close the connection does not replace the pull result', async (t) => {
   const logged = t.mock.method(console, 'error', () => {})
   const { store, sync } = await setup([message()], { close: new Error('putus saat pamit') })
   const result = await sync()
   assert.deepEqual([result.ok, result.added], [true, 1])
   assert.equal((await store.listEmails()).length, 1)
-  assert.match(String(logged.mock.calls[0].arguments[0]), /tidak tertutup rapi/)
+  assert.match(String(logged.mock.calls[0].arguments[0]), /did not close cleanly/)
 })
 
 // Klien IMAP tiruan dengan bentuk yang dipakai src/imap.ts. Mencatat tiap panggilan.
@@ -283,7 +283,7 @@ function imapClient(over = {}) {
 }
 const IMAP = { host: 'surat.test', port: 993, user: 'uji@contoh.test', password: 'kunci-uji' }
 
-test('WB-182 sesi IMAP membuka kotak surat baca saja, di folder Semua Email kalau ada', async () => {
+test('WB-182 the IMAP session opens the mailbox read-only, in the All Mail folder if it exists', async () => {
   const { client, calls } = imapClient()
   let options
   const session = await openImap(IMAP, (o) => {
@@ -311,7 +311,7 @@ test('WB-182 sesi IMAP membuka kotak surat baca saja, di folder Semua Email kala
   assert.deepEqual(plain.calls[0], ['lock', 'INBOX', { readOnly: true }])
 })
 
-test('WB-183 sesi IMAP membedakan login ditolak, sambungan gagal, pencarian ditolak, dan sambungan putus', async () => {
+test('WB-183 the IMAP session tells apart a rejected login, a failed connection, a rejected search, and a dropped connection', async () => {
   const reasonOf = (work) => work.then(() => 'berhasil', (err) => (err instanceof SyncError ? err.reason : `lain: ${err.message}`))
   const denied = Object.assign(new Error('Invalid credentials'), { authenticationFailed: true })
   assert.equal(await reasonOf(openImap(IMAP, () => imapClient({ connect: denied }).client)), 'login')
@@ -319,7 +319,7 @@ test('WB-183 sesi IMAP membedakan login ditolak, sambungan gagal, pencarian dito
 
   // Pencarian yang ditolak server bukan kotak surat kosong.
   const refused = await openImap(IMAP, () => imapClient({ search: false }).client)
-  assert.equal(await reasonOf(refused.list(['bank.test'], new Date())), 'lain: Server surat menolak pencarian email')
+  assert.equal(await reasonOf(refused.list(['bank.test'], new Date())), 'lain: The mail server rejected the email search')
   const empty = await openImap(IMAP, () => imapClient({ search: [] }).client)
   assert.deepEqual(await empty.list(['bank.test'], new Date()), [])
 

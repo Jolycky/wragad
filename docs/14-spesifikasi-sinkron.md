@@ -1,73 +1,73 @@
-# Spesifikasi menarik email dari Gmail
+# Specification for pulling email from Gmail
 
-Ditulis 18 Desember 2026. Tiap syarat menunjuk ke uji atau pemeriksaan yang membuktikannya.
+Written 18 December 2026. Each requirement points to the test or check that proves it.
 
-## Lingkup
+## Scope
 
-Menarik email dari kotak surat Gmail lewat IMAP dengan app password, secara otomatis tiap beberapa menit dan lewat tombol di halaman Email masuk. Satu dependensi baru, `imapflow`.
+Pulling email from a Gmail mailbox through IMAP with an app password, automatically every few minutes and through a button on the Inbox page. One new dependency, `imapflow`.
 
-Di luar lingkup: membaca isi email menjadi transaksi (parser), layar Tinjau, masuk dengan akun Google, dan membaca Gmail lewat OAuth. Keempatnya fase sendiri. Jalur Cloudflare tidak punya penarik, karena di sana email datang lewat Email Routing.
+Out of scope: reading email contents into transactions (the parser), the Review screen, signing in with a Google account, and reading Gmail through OAuth. Each of the four is its own phase. The Cloudflare path has no puller, because email arrives there through Email Routing.
 
-## Kenapa IMAP lebih dulu
+## Why IMAP first
 
-Pemilik memilih dua jalan, OAuth dan IMAP (lihat [dokumen 13](13-cerita-pengguna.md)). IMAP dikerjakan lebih dulu karena tidak butuh proyek Google Cloud: cukup satu app password di `.env`. Harganya, app password membuka seluruh kotak surat, bukan hanya email bank. Karena itu penarik dibatasi tiga hal: hanya membaca, hanya meminta email dari penyedia yang aktif, dan tidak pernah menyimpan kata sandinya di database.
+The owner chose two paths, OAuth and IMAP (see [document 13](13-cerita-pengguna.md)). IMAP is done first because it does not need a Google Cloud project: one app password in `.env` is enough. The cost is that an app password opens the whole mailbox, not only bank emails. That is why the puller is limited in three ways: it only reads, it only requests email from active providers, and it never stores the password in the database.
 
-## Syarat
+## Requirements
 
-### Hanya membaca
+### Read only
 
-| No | Syarat | Dibuktikan oleh |
+| No. | Requirement | Proven by |
 |---|---|---|
-| SK-01 | Kotak surat dibuka dalam mode baca saja (perintah `EXAMINE`), jadi server menolak perubahan apa pun | WB-182 memeriksa `readOnly`. Perintah `EXAMINE` terlihat di server IMAP tiruan, lihat "Yang dicoba dengan tangan" |
-| SK-02 | Isi email diambil tanpa menandainya sudah dibaca (`BODY.PEEK[]`) | WB-182 memeriksa bahwa yang diminta adalah `source`. Perintah `BODY.PEEK[]` terlihat di server IMAP tiruan |
-| SK-03 | Penarik tidak punya perintah menghapus, memindah, atau menandai email | Dibaca dari `src/imap.ts`: selain menyambung, mengunci kotak surat, dan pamit, yang dipanggil hanya operasi baca, yaitu `list`, `search`, `fetch`, dan `fetchOne` |
+| SK-01 | The mailbox is opened in read-only mode (the `EXAMINE` command), so the server rejects any change | WB-182 checks `readOnly`. The `EXAMINE` command is visible on the fake IMAP server, see "Tried by hand" |
+| SK-02 | Email contents are fetched without marking them read (`BODY.PEEK[]`) | WB-182 checks that what is requested is `source`. The `BODY.PEEK[]` command is visible on the fake IMAP server |
+| SK-03 | The puller has no command to delete, move, or flag email | Read from `src/imap.ts`: apart from connecting, locking the mailbox, and logging out, it only calls read operations, namely `list`, `search`, `fetch`, and `fetchOne` |
 
-### Apa yang ditarik
+### What is pulled
 
-| No | Syarat | Dibuktikan oleh |
+| No. | Requirement | Proven by |
 |---|---|---|
-| SK-10 | Yang diminta ke server hanya email dari domain penyedia yang aktif di halaman Sumber. Pencarian di server mencocokkan potongan teks, jadi hasilnya disaring lagi: hanya alamat dengan domain itu atau subdomainnya yang diunduh | WB-170, WB-182 |
-| SK-11 | Tanpa penyedia yang aktif, sambungan tidak dibuka sama sekali | WB-172 |
-| SK-12 | Email dicari paling jauh `SYNC_SINCE_DAYS` hari ke belakang, bawaan 30 | WB-170 |
-| SK-13 | Email yang sudah tersimpan tidak diunduh lagi. Pengenalnya `Message-ID`. Email tanpa `Message-ID` diunduh lagi tiap penarikan, karena baru bisa dikenali setelah isinya dibaca | WB-171 |
-| SK-14 | Email tanpa `Message-ID` diberi sidik jari dari isinya, jadi tetap tidak tergandakan. Pengecualian: yang juga di atas 5 MB tidak diunduh, jadi pengenalnya pengirim dan waktu terima. Dua email besar tanpa `Message-ID` dari pengirim yang sama pada detik yang sama akan dianggap satu | WB-177, WB-173 |
-| SK-15 | Email di atas 5 MB tidak diunduh. Yang disimpan hanya pengirim dan subjeknya | WB-173 |
-| SK-16 | Satu penarikan memproses paling banyak 100 email baru, yang terbaru dulu, termasuk yang terlalu besar. Sisanya ditarik berikutnya | WB-174 |
-| SK-17 | Waktu masuk yang disimpan adalah waktu Gmail menerima email itu, bukan waktu ditarik | WB-170 |
-| SK-18 | Email yang ditarik melewati aturan penyedia yang sama dengan pintu lain | WB-170 |
-| SK-19 | Di Gmail yang dibuka adalah folder Semua Email, supaya email yang sudah diarsipkan atau diberi label ikut terbaca. Server tanpa folder itu memakai INBOX | Dicoba dengan server IMAP tiruan |
+| SK-10 | Only email from the domains of providers that are active on the Sources page is requested from the server. The server search matches text fragments, so the results are filtered again: only addresses with that domain or its subdomains are downloaded | WB-170, WB-182 |
+| SK-11 | With no active provider, no connection is opened at all | WB-172 |
+| SK-12 | Email is searched at most `SYNC_SINCE_DAYS` days back, default 30 | WB-170 |
+| SK-13 | Email that is already saved is not downloaded again. The identifier is the `Message-ID`. Email without a `Message-ID` is downloaded again on every sync, because it can only be recognized after its contents are read | WB-171 |
+| SK-14 | Email without a `Message-ID` gets a fingerprint of its contents, so it is still not duplicated. Exception: ones that are also over 5 MB are not downloaded, so the identifier is the sender and time received. Two large emails without a `Message-ID` from the same sender in the same second will be treated as one | WB-177, WB-173 |
+| SK-15 | Email over 5 MB is not downloaded. Only its sender and subject are saved | WB-173 |
+| SK-16 | One sync processes at most 100 new emails, newest first, including ones that are too large. The rest are pulled next time | WB-174 |
+| SK-17 | The arrival time that is saved is when Gmail received the email, not when it was pulled | WB-170 |
+| SK-18 | Pulled email goes through the same provider rules as the other entry points | WB-170 |
+| SK-19 | In Gmail the All Mail folder is opened, so archived or labeled email is read too. Servers without that folder use INBOX | Tried with the fake IMAP server |
 
-### Kapan ditarik
+### When it pulls
 
-| No | Syarat | Dibuktikan oleh |
+| No. | Requirement | Proven by |
 |---|---|---|
-| SK-20 | Penarik hanya jalan kalau `GMAIL_USER` dan `GMAIL_APP_PASSWORD` diisi | WB-178, BB-28 |
-| SK-21 | Otomatis sekali saat aplikasi mulai, lalu tiap `SYNC_INTERVAL_MINUTES` menit, bawaan 15, paling lama 1440. Nilai 0 berarti hanya lewat tombol. Nilai yang bukan angka diganti bawaannya | Dibaca dari `src/node.ts`, dan dicoba dengan tangan memakai nilai `abc`. Belum diuji otomatis |
-| SK-22 | Tombol "Tarik email sekarang" di halaman Email masuk menjalankan satu penarikan lalu kembali ke daftar | WB-179 |
-| SK-23 | Hanya satu penarikan dalam satu waktu. Penarikan otomatis dan tombol tidak saling menabrak | WB-176 |
-| SK-24 | Tombol dijaga pemeriksaan asal yang sama dengan formulir lain | WB-179 |
+| SK-20 | The puller only runs if `GMAIL_USER` and `GMAIL_APP_PASSWORD` are set | WB-178, BB-28 |
+| SK-21 | Automatically once when the app starts, then every `SYNC_INTERVAL_MINUTES` minutes, default 15, at most 1440. A value of 0 means only through the button. A value that is not a number is replaced with the default | Read from `src/node.ts`, and tried by hand with the value `abc`. No automated test yet |
+| SK-22 | The "Pull emails now" button on the Inbox page runs one sync, then returns to the list | WB-179 |
+| SK-23 | Only one sync at a time. The automatic sync and the button do not collide | WB-176 |
+| SK-24 | The button is guarded by the same origin check as the other forms | WB-179 |
 
-### Yang terlihat pemakai
+### What the user sees
 
-| No | Syarat | Dibuktikan oleh |
+| No. | Requirement | Proven by |
 |---|---|---|
-| SK-30 | Halaman Email masuk menulis kapan terakhir ditarik dan hasilnya: berapa baru, berapa sudah ada | WB-179 |
-| SK-31 | Penarikan yang gagal tampil dengan warna aksen, menyebut jenis penyebabnya dan apa yang harus dilakukan. Login ditolak, sambungan gagal atau putus, dan pencarian ditolak server dibedakan dari kotak surat yang kosong | WB-175, WB-183, dilihat di browser |
-| SK-32 | Pesan asli dari server hanya masuk log aplikasi. Tidak disimpan di database dan tidak tampil di halaman | WB-175 |
-| SK-33 | Tanpa penarik tidak ada tombol, dan keadaan kosong menyebut apa yang perlu diisi | WB-31, WB-178 |
-| SK-34 | Saat daftar masih kosong, menarik email adalah satu-satunya tombol utama. Setelah ada isi, tombolnya menjadi tombol kedua | WB-179 |
-| SK-35 | Catatan penarikan yang rusak atau bentuknya salah tidak merusak halaman | WB-180 |
-| SK-36 | Gagal menutup sambungan tidak menggantikan hasil penarikan yang sudah tersimpan | WB-181 |
+| SK-30 | The Inbox page says when the last sync was and its result: how many new, how many already there | WB-179 |
+| SK-31 | A failed sync is shown in the accent color, names the kind of cause and what to do. Login rejected, connection failed or dropped, and search rejected by the server are told apart from an empty mailbox | WB-175, WB-183, seen in the browser |
+| SK-32 | The original message from the server only goes into the app log. It is not saved in the database and not shown on the page | WB-175 |
+| SK-33 | Without a puller there is no button, and the empty state says what needs to be set | WB-31, WB-178 |
+| SK-34 | While the list is still empty, pulling email is the only primary button. Once there is content, it becomes a secondary button | WB-179 |
+| SK-35 | A sync record that is broken or has the wrong shape does not break the page | WB-180 |
+| SK-36 | Failing to close the connection does not replace the sync result that was already saved | WB-181 |
 
-### Rahasia
+### Secrets
 
-| No | Syarat | Dibuktikan oleh |
+| No. | Requirement | Proven by |
 |---|---|---|
-| SK-40 | App password hanya dibaca dari environment. Tidak ditulis ke database, log, atau halaman | Dibaca dari `src/node.ts` dan `src/imap.ts`. WB-175 memeriksa bahwa yang disimpan hanya jenis kegagalan |
+| SK-40 | The app password is only read from the environment. It is not written to the database, log, or pages | Read from `src/node.ts` and `src/imap.ts`. WB-175 checks that only the kind of failure is saved |
 
-## Yang dicoba dengan tangan
+## Tried by hand
 
-Uji otomatis untuk `src/imap.ts` memakai klien tiruan (WB-182, WB-183), jadi yang terbukti di sana adalah panggilan ke pustaka, bukan percakapan dengan server. Untuk itu ia dicoba terhadap server IMAP tiruan di komputer ini, dengan sertifikat buatan sendiri. Perintah yang diterima server itu dari penarik:
+The automated tests for `src/imap.ts` use a fake client (WB-182, WB-183), so what they prove is the calls to the library, not the conversation with the server. For that, it was tried against a fake IMAP server on this computer, with a self-made certificate. The commands that server received from the puller:
 
 ```
 LOGIN
@@ -79,11 +79,11 @@ UID FETCH 11 (BODY.PEEK[] UID)
 LOGOUT
 ```
 
-Lewat aplikasi yang jalan, tombol ditekan di browser, satu email berlabel `[UJI]` masuk ke daftar, dan kabarnya tertulis. Setelah server tiruan dimatikan, tombol yang sama menampilkan kegagalan sambungan. Login yang ditolak juga dicoba dan terbaca sebagai kegagalan login.
+Through the running app, the button was pressed in the browser, one email labeled `[UJI]` came into the list, and the notice was written. After the fake server was stopped, the same button showed a connection failure. A rejected login was also tried and was read as a login failure.
 
-## Yang belum dibuktikan
+## Not proven yet
 
-- **Gmail yang sungguhan.** Server tiruan menjawab sesuai yang saya tulis sendiri, jadi ia membuktikan perintah yang dikirim, bukan jawaban Gmail. Yang belum dilihat: nama folder Semua Email di akun pemilik, pencarian `FROM` dengan banyak domain di Gmail, dan apakah email tetap belum dibaca setelah ditarik.
-- **Penarikan otomatis tiap beberapa menit** belum dibiarkan jalan lama.
-- **Kotak surat yang besar.** Batas 100 email per penarikan dipilih dengan perkiraan, belum diukur.
-- **Docker.** Image dengan dependensi baru belum dibangun.
+- **Real Gmail.** The fake server answers the way I wrote it, so it proves the commands sent, not Gmail's answers. Not seen yet: the name of the All Mail folder in the owner's account, a `FROM` search with many domains on Gmail, and whether email stays unread after it is pulled.
+- **The automatic sync every few minutes** has not been left running for a long time.
+- **Large mailboxes.** The limit of 100 emails per sync was picked by estimate, not measured.
+- **Docker.** The image with the new dependency has not been built.

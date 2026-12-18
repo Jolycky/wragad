@@ -22,16 +22,16 @@ export function createMetrics(now: () => number = Date.now): Metrics {
     // Format teks Prometheus: satu baris per angka, dengan label di dalam kurung kurawal.
     render() {
       const lines = [
-        '# HELP wragad_http_requests_total Permintaan HTTP yang dijawab, per kode status.',
+        '# HELP wragad_http_requests_total HTTP requests answered, by status code.',
         '# TYPE wragad_http_requests_total counter',
         ...[...requests].sort(([a], [b]) => a - b).map(
           ([status, n]) => `wragad_http_requests_total{status="${status}"} ${n}`,
         ),
-        '# HELP wragad_emails_total Email yang diterima pintu webhook, per hasil.',
+        '# HELP wragad_emails_total Emails received by the webhook, by result.',
         '# TYPE wragad_emails_total counter',
         `wragad_emails_total{result="baru"} ${emails.baru}`,
         `wragad_emails_total{result="ganda"} ${emails.ganda}`,
-        '# HELP wragad_start_time_seconds Saat aplikasi mulai jalan, dalam detik Unix.',
+        '# HELP wragad_start_time_seconds When the app started, in Unix seconds.',
         '# TYPE wragad_start_time_seconds gauge',
         `wragad_start_time_seconds ${Math.floor(startedAt / 1000)}`,
       ]

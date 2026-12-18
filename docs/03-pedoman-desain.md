@@ -1,131 +1,131 @@
-# Pedoman desain
+# Design guidelines
 
-Dua bagian: desain sistem (kode) dan desain antarmuka. Tiap prinsip ditulis sebagai aturan yang bisa dicek di proyek ini, bukan teori.
+Two parts: system design (code) and interface design. Each principle is written as a rule you can check in this project, not as theory.
 
-## A. Desain sistem
+## A. System design
 
-### SOLID, diterapkan di sini
+### SOLID, applied here
 
-| Prinsip | Artinya di tracker | Tanda dilanggar |
+| Principle | What it means in the tracker | Sign it is broken |
 |---|---|---|
-| **S**ingle responsibility | Empat modul, satu tugas masing-masing: `ingest` (terima dan simpan mentah), `parsers` (ekstrak), `db` (query), `web` (tampilkan). | Parser menulis ke database. Halaman web mem-parse email. |
-| **O**pen-closed | Menambah bank = menambah satu file parser dan satu baris di daftar. Alur ingest tidak disentuh. | Ada `if (bank === 'bca')` di luar folder `parsers`. |
-| **L**iskov substitution | Semua parser punya bentuk yang sama: terima email, kembalikan transaksi atau `null`. Tidak ada parser yang melempar error khusus atau butuh perlakuan istimewa. | Pemanggil harus tahu parser mana yang sedang jalan. |
-| **I**nterface segregation | Parser hanya menerima yang ia butuhkan (`pengirim`, `subjek`, `isi`), bukan seluruh objek request. | Tes parser butuh database atau request palsu. |
-| **D**ependency inversion | `ingest` bergantung pada "sesuatu yang bisa mem-parse" dan "sesuatu yang bisa menyimpan", yang dioper sebagai argumen. | Tes ingest tidak bisa jalan tanpa D1 sungguhan. |
+| **S**ingle responsibility | Four modules, one job each: `ingest` (receive and store raw), `parsers` (extract), `db` (queries), `web` (display). | A parser writes to the database. A web page parses email. |
+| **O**pen-closed | Adding a bank = adding one parser file and one line in the list. The ingest flow is not touched. | There is an `if (bank === 'bca')` outside the `parsers` folder. |
+| **L**iskov substitution | Every parser has the same shape: take an email, return a transaction or `null`. No parser throws a special error or needs special handling. | The caller has to know which parser is running. |
+| **I**nterface segregation | A parser only receives what it needs (`pengirim`, `subjek`, `isi`), not the whole request object. | A parser test needs a database or a fake request. |
+| **D**ependency inversion | `ingest` depends on "something that can parse" and "something that can store", passed in as arguments. | The ingest test cannot run without a real D1. |
 
-### Batas SOLID, supaya tidak overengineering
+### Limits on SOLID, to avoid overengineering
 
-SOLID diterapkan di tempat yang memang akan berubah. Di proyek ini hanya satu: parser. Di luar itu:
+SOLID is applied where things will actually change. In this project there is only one such place: the parsers. Outside of that:
 
-- Tidak ada dependency injection container. Oper lewat argumen fungsi.
-- Tidak ada interface untuk hal yang implementasinya cuma satu.
-- Tidak ada lapisan "repository" per tabel. Satu berkas `db.ts` berisi fungsi query.
-- Tiga baris yang mirip lebih baik daripada abstraksi yang ditebak. Buat abstraksi saat pola yang sama muncul untuk ketiga kalinya.
+- No dependency injection container. Pass things as function arguments.
+- No interface for something that has only one implementation.
+- No "repository" layer per table. One `db.ts` file holds the query functions.
+- Three similar lines are better than a guessed abstraction. Create an abstraction when the same pattern shows up for the third time.
 
-### Pedoman lain di luar SOLID
+### Other guidelines beyond SOLID
 
-1. **Simpan mentah sebelum mengolah.** Email asli adalah sumber kebenaran. Semua yang lain bisa dibangun ulang darinya.
-2. **Idempoten di pintu masuk.** Email yang sama masuk dua kali, hasilnya tetap satu baris.
-3. **Gagal dengan terlihat.** Email yang tidak bisa di-parse muncul di layar Tinjau dengan alasannya. Tidak ada `catch` kosong.
-4. **Uang integer, waktu UTC.** Lihat rancangan bagian model data.
-5. **Hak akses sekecil mungkin.** Aplikasi tidak pernah memegang password atau token Gmail. Ia hanya menerima email yang kamu teruskan.
-6. **Konfigurasi di luar kode.** Secret lewat `wrangler secret`, tidak di git.
-7. **Tes di tempat yang rapuh.** Tiap parser punya tes dengan fixture email asli. Halaman web cukup dicoba dengan tangan di awal.
-8. **Satu keputusan, satu catatan.** Tiap keputusan arsitektur ditulis di `jurnal.md` dengan alasannya.
-9. **Bisa dijelaskan tanpa membuka kode.** Kalau kamu tidak bisa menjelaskan alur sebuah fitur dalam tiga kalimat, fiturnya terlalu rumit.
+1. **Store raw before processing.** The original email is the source of truth. Everything else can be rebuilt from it.
+2. **Idempotent at the entrance.** The same email coming in twice still results in one row.
+3. **Fail visibly.** An email that cannot be parsed shows up on the Review screen with its reason. No empty `catch`.
+4. **Money as integers, time in UTC.** See the data model section of the design doc.
+5. **Least possible access.** The app never holds a Gmail password or token. It only receives the email you forward.
+6. **Configuration outside the code.** Secrets go through `wrangler secret`, not git.
+7. **Test where it is fragile.** Every parser has tests with real email fixtures. At first, trying the web pages by hand is enough.
+8. **One decision, one note.** Every architecture decision is written in `jurnal.md` with its reason.
+9. **Explainable without opening the code.** If you cannot explain the flow of a feature in three sentences, the feature is too complicated.
 
-### Struktur folder yang diusulkan
+### Proposed folder structure
 
 ```
 src/
-  index.ts          pintu masuk: handler fetch dan email
-  ingest.ts         simpan mentah, panggil parser, simpan transaksi
+  index.ts          entry point: fetch and email handlers
+  ingest.ts         store raw, call the parser, store the transaction
   parsers/
-    index.ts        daftar parser
-    bca.ts          satu file per bank
-  db.ts             semua query
-  web/              halaman
-migrations/         skema SQL bernomor
+    index.ts        list of parsers
+    bca.ts          one file per bank
+  db.ts             all queries
+  web/              pages
+migrations/         numbered SQL schema
 test/
-  fixtures/         contoh email yang sudah disamarkan
-docs/               dokumen ini
+  fixtures/         sample emails that have been anonymized
+docs/               these documents
 ```
 
-## B. Desain antarmuka
+## B. Interface design
 
-### Arah desain
+### Design direction
 
-Catatan 18 Desember 2026: arahnya sekarang ditulis di `DESIGN.md`, berstatus draf sampai pemilik menyetujuinya. Usulan dan pertanyaan di bawah ini dibiarkan sebagai catatan asal-usulnya.
+Note, 18 December 2026: the direction is now written in `DESIGN.md`, with draft status until the owner approves it. The proposal and questions below are kept as a record of where it came from.
 
-Aturan antislop R-37 melarang membangun UI tanpa arah. Sampai `DESIGN.md` disetujui, semua UI yang dibuat berstatus draf.
+Antislop rule R-37 forbids building UI without a direction. Until `DESIGN.md` is approved, all UI that gets built has draft status.
 
-Usulan saya sebagai titik awal, boleh kamu tolak:
+My proposal as a starting point, you can reject it:
 
-> Dibaca sebagai: aplikasi pribadi untuk satu orang yang membukanya sebentar tiap hari di HP, bergaya tenang dan padat informasi, dial ENERGY 1 / RHYTHM 2 / MOTION 1.
+> Read as: a personal app for one person who opens it briefly every day on the phone, calm and information-dense in style, dial ENERGY 1 / RHYTHM 2 / MOTION 1.
 
-Pertanyaan yang waktu itu harus dijawab. Semuanya sekarang sudah dijawab di `DESIGN.md`:
+Questions that had to be answered at the time. All of them are now answered in `DESIGN.md`:
 
-- Tiga kata sifat untuk rasa aplikasinya (contoh: tenang, jujur, cepat).
-- Satu warna aksen dan alasannya. Warna ini hanya dipakai untuk satu hal: yang butuh tindakanmu.
-- Typeface dan alasannya. Font sistem sah kalau alasannya "angka harus terbaca cepat dan aplikasi harus ringan".
-- Terang, gelap, atau dua-duanya dengan toggle.
-- Logo: belum ada. Sampai ada, pakai nama proyek sebagai teks (R-23).
+- Three adjectives for how the app feels (example: calm, honest, fast).
+- One accent color and the reason for it. This color is only used for one thing: what needs your action.
+- A typeface and the reason for it. A system font is valid if the reason is "numbers must read quickly and the app must be light".
+- Light, dark, or both with a toggle.
+- Logo: none yet. Until there is one, use the project name as text (R-23).
 
-### Prinsip Gestalt, diterapkan di sini
+### Gestalt principles, applied here
 
-| Prinsip | Penerapan |
+| Principle | How it is applied |
 |---|---|
-| Proximity (kedekatan) | Transaksi di hari yang sama rapat, antar hari diberi jarak lebih lebar. Jarak yang mengelompokkan, bukan garis. |
-| Similarity (kesamaan) | Semua jumlah uang punya gaya yang sama: rata kanan, angka tabular. Uang keluar dan masuk dibedakan dengan tanda dan label, bukan warna saja. |
-| Common region (wilayah bersama) | Kotak atau latar hanya untuk hal yang benar-benar satu kelompok, misalnya satu transaksi yang sedang diedit. Bukan kartu di mana-mana. |
-| Figure-ground | Satu hal menonjol per layar. Di layar Tinjau: transaksi yang sedang ditinjau. |
-| Continuity (kesinambungan) | Jumlah uang sejajar dalam satu kolom lurus supaya mata bisa turun membandingkan. |
-| Closure dan Prägnanz | Bentuk paling sederhana yang cukup. Daftar tidak butuh garis di keempat sisi. |
-| Hierarchy (bukan Gestalt klasik, tapi pasangannya) | Urutan baca: jumlah, merchant, baru metadata. |
+| Proximity | Transactions on the same day sit close together, with wider space between days. Space does the grouping, not lines. |
+| Similarity | All money amounts have the same style: right-aligned, tabular figures. Expenses and income are told apart by sign and label, not by color alone. |
+| Common region | A box or background only for things that really are one group, for example one transaction being edited. Not cards everywhere. |
+| Figure-ground | One thing stands out per screen. On the Review screen: the transaction being reviewed. |
+| Continuity | Money amounts line up in one straight column so the eye can move down and compare. |
+| Closure and Prägnanz | The simplest shape that is enough. A list does not need lines on all four sides. |
+| Hierarchy (not classic Gestalt, but its companion) | Reading order: amount, merchant, then metadata. |
 
-### Human Interface Guidelines, yang relevan untuk web
+### Human Interface Guidelines, the parts relevant to the web
 
-HIG ditulis untuk platform Apple, tapi beberapa prinsipnya berlaku umum. Ini dipakai sebagai acuan perilaku, bukan untuk meniru tampilan iOS (R-30 melarang mengkloning produk lain).
+The HIG is written for Apple platforms, but some of its principles apply generally. It is used as a reference for behavior, not to imitate the iOS look (R-30 forbids cloning other products).
 
-- **Clarity.** Teks terbaca di semua ukuran, ikon punya label, fungsi lebih penting daripada hiasan.
-- **Deference.** Antarmuka mengalah pada isi. Isinya adalah angka dan nama merchant.
-- **Feedback.** Tiap aksi dijawab. Konfirmasi transaksi langsung terlihat berubah, simpan gagal bilang gagal.
-- **Target sentuh minimal 44 x 44.** Sama dengan R-03.
-- **Aksi destruktif bisa dibatalkan.** Hapus transaksi memberi kesempatan urungkan.
-- **Konsisten.** Kontrol yang sama terlihat dan berperilaku sama di semua layar.
-- **Hormati pengaturan pengguna.** Ukuran teks, mode gelap, dan reduce motion mengikuti sistem.
+- **Clarity.** Text is readable at every size, icons have labels, function matters more than decoration.
+- **Deference.** The interface gives way to the content. The content is numbers and merchant names.
+- **Feedback.** Every action gets a response. Confirming a transaction visibly changes it right away, a failed save says it failed.
+- **Touch targets at least 44 x 44.** Same as R-03.
+- **Destructive actions can be undone.** Deleting a transaction gives you a chance to undo.
+- **Consistent.** The same control looks and behaves the same on every screen.
+- **Respect the user's settings.** Text size, dark mode, and reduce motion follow the system.
 
-### Aturan antislop yang paling sering kena di aplikasi seperti ini
+### Antislop rules most often hit in an app like this
 
-| Aturan | Artinya di sini |
+| Rule | What it means here |
 |---|---|
-| R-17, R-38 | Tidak ada angka contoh yang tampak asli. Layar kosong menampilkan state kosong, bukan "Rp 4.250.000" karangan. |
-| R-27 | Tiap layar punya state kosong, memuat, gagal, dengan sebab dan langkah berikutnya. |
-| R-25 | Semua pasangan warna teks dicek dengan contrast checker dari `antislop-human`, bukan dikira-kira. |
-| R-32, R-39 | Seluruh alur tinjau bisa dikerjakan dengan keyboard. Aksi pakai `<button>`, navigasi pakai `<a href>`. |
-| R-03 | Dirancang untuk HP dulu. Tidak ada scroll horizontal. |
-| R-26, R-24 | Tidak ada tombol atau menu ke fitur yang belum ada. |
-| R-02, R-16, R-15 | Teks antarmuka tanpa em dash, tanpa kata promosi, tombol menyebut aksinya ("Konfirmasi", "Parse ulang"). |
-| "Default dashboard shell" | Bukan sidebar + empat kartu statistik + grafik + tabel. Layar dibangun dari keputusan pengguna (lihat rancangan bagian 5). |
-| R-35 | Sebelum dinyatakan selesai, aplikasi dijalankan dan tiap kontrol diklik. Hasilnya dicatat. |
+| R-17, R-38 | No sample numbers that look real. An empty screen shows an empty state, not a made-up "Rp 4.250.000". |
+| R-27 | Every screen has empty, loading, and failed states, with the cause and the next step. |
+| R-25 | Every text color pair is checked with the contrast checker from `antislop-human`, not estimated. |
+| R-32, R-39 | The whole review flow can be done with the keyboard. Actions use `<button>`, navigation uses `<a href>`. |
+| R-03 | Designed for the phone first. No horizontal scrolling. |
+| R-26, R-24 | No buttons or menus for features that do not exist yet. |
+| R-02, R-16, R-15 | Interface text without em dashes, without promotional words, buttons name their action ("Confirm", "Re-parse"). |
+| "Default dashboard shell" | Not sidebar + four stat cards + chart + table. Screens are built from the user's decisions (see section 5 of the design doc). |
+| R-35 | Before it is declared done, the app is run and every control is clicked. The results are written down. |
 
-### Gaya teks antarmuka
+### Interface text style
 
-- Bahasa Indonesia sehari-hari, kalimat pendek, subjek jelas: "Email dari BCA gagal dibaca" bukan "Terjadi kesalahan".
-- Pesan error menyebut apa yang gagal dan apa yang bisa dilakukan.
-- Huruf kapital hanya di awal kalimat dan nama diri.
-- Tanpa emoji di antarmuka.
+- Plain English (Indonesian until 18 December 2026), short sentences, a clear subject: "Couldn't read the email from BCA", not "An error occurred".
+- Error messages say what failed and what can be done.
+- Capital letters only at the start of a sentence and for proper names.
+- No emoji in the interface.
 
-### Skill mana dipakai kapan
+### Which skill to use when
 
-| Saat | Skill |
+| When | Skill |
 |---|---|
-| Selalu, untuk pekerjaan UI apa pun | `antislop:antislop` |
-| Membuat atau mengubah tampilan | `antislop:antislop-ui` |
-| Tata letak HP ke desktop | `antislop:antislop-layoutmobile` |
-| Kontras, keyboard, fokus, state | `antislop:antislop-human` |
-| Menulis teks antarmuka, README, pesan error | `antislop:antislop-copywriting` |
-| Merapikan komentar kode | `antislop:antislop-code` |
+| Always, for any UI work | `antislop:antislop` |
+| Creating or changing the look | `antislop:antislop-ui` |
+| Layout from phone to desktop | `antislop:antislop-layoutmobile` |
+| Contrast, keyboard, focus, states | `antislop:antislop-human` |
+| Writing interface text, README, error messages | `antislop:antislop-copywriting` |
+| Tidying code comments | `antislop:antislop-code` |
 
-`CLAUDE.md` di akar proyek sudah memuat aturan ini, jadi Claude memuatnya sendiri di tiap sesi.
+`CLAUDE.md` at the project root already contains these rules, so Claude loads them by itself in every session.

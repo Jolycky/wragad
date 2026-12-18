@@ -1,44 +1,44 @@
 # Wragad
 
-Pencatat pengeluaran pribadi yang mengisi dirinya dari email transaksi bank. Bank mengirim email tiap transaksi, aplikasi ini membacanya dan mencatat pengeluarannya, kamu tinggal meninjau. Jalan di komputermu sendiri, datanya tidak keluar dari sana, kecuali kamu sendiri menyalakan pintu MCP untuk klien AI (lihat bagian Server MCP).
+A personal expense tracker that fills itself from bank transaction emails. The bank sends an email for each transaction, this app reads it and records the expense, and you only review. It runs on your own computer, and the data does not leave it, unless you turn on the MCP door for AI clients yourself (see the MCP server section). Turning on the AI reader with a cloud provider (OpenAI, Gemini, or Claude) also sends the contents of bank emails outside your computer. The local Ollama option does not (see the AI reader section).
 
-"Wragad" adalah kata Jawa halus untuk biaya. Nama ini masih nama kerja.
+"Wragad" is a polite Javanese word for cost. The name is still a working name.
 
 ## Status
 
-Tahap awal. Transaksi sudah bisa dicatat dengan tangan, email dari bank sudah bisa ditarik dari Gmail, dan email itu bisa dibaca menjadi transaksi oleh model AI pilihanmu. Hasil bacanya menunggu di layar Tinjau sampai kamu memeriksanya. Parser aturan per bank belum ada.
+Early stage. Transactions can already be recorded by hand, bank emails can already be pulled from Gmail, and those emails can be read into transactions by an AI model you choose. The results wait on the Review screen until you check them. Rule-based parsers per bank do not exist yet.
 
-- Yang sudah jalan: menyimpan email mentah, pintu webhook, mencatat transaksi lewat formulir, layar Transaksi dan ringkasan per bulan, aturan pengirim yang bisa diubah di layar Sumber, kategori dan nama di layar Pengaturan, server MCP untuk klien AI, menarik email dari Gmail lewat IMAP (baca saja), pembaca AI yang bisa dipilih (mati secara bawaan), layar Tinjau, mencatat dengan tangan dari halaman email, jalan lewat Docker.
-- Yang belum ada: parser aturan per bank, yang membaca email tanpa AI.
-- Yang direncanakan: parser aturan, masuk dengan akun Google, dan catat dari foto struk.
+- What works: storing raw emails, the webhook door, recording transactions through a form, the Transactions screen and the monthly overview, sender rules you can change on the Sources screen, categories and names on the Settings screen, an MCP server for AI clients, pulling email from Gmail over IMAP (read only), a choosable AI reader (off by default), the Review screen, recording by hand from an email page, running with Docker.
+- What does not exist yet: rule-based parsers per bank, which read emails without AI.
+- What is planned: rule-based parsers, signing in with a Google account, and recording from a photo of a receipt.
 
-Rencana lengkapnya ada di [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
+The full plan is in [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md).
 
-## Menjalankan
+## Running
 
-Butuh Docker.
+You need Docker.
 
 ```bash
 docker compose up --build
 ```
 
-Buka `http://localhost:8787`. Halaman hanya bisa dibuka dari komputer ini, karena aplikasinya tidak punya login.
+Open `http://localhost:8787`. The page can only be opened from this computer, because the app has no login.
 
-Data disimpan di volume Docker bernama `wragad-data` dan bertahan walau container dihapus. `docker compose down -v` menghapus volume itu beserta datanya.
+Data is stored in a Docker volume named `wragad-data` and stays even if the container is removed. `docker compose down -v` deletes that volume along with its data.
 
-### Pengaturan
+### Settings
 
-Rahasia dan cara aplikasi dijalankan diatur lewat berkas `.env`. Berkas itu boleh tidak ada.
+Secrets and how the app runs are set through a `.env` file. The file is optional.
 
 ```bash
 cp .env.example .env
 ```
 
-Isi `WEBHOOK_SECRET` kalau ingin mencoba pintu webhook. Tanpa nilai itu webhook menolak semua permintaan.
+Fill in `WEBHOOK_SECRET` if you want to try the webhook door. Without that value the webhook rejects every request.
 
-### Mengirim email uji
+### Sending a test email
 
-Setelah `WEBHOOK_SECRET` diisi dan aplikasi jalan, satu email uji bisa dikirim dengan `curl`. Perintah pertama membaca secret dari `.env` ke dalam variabel, supaya nilainya tidak tertulis di riwayat terminal. Contoh ini memakai port Docker, 8787. Kalau aplikasinya dijalankan dengan `npm run dev`, ganti menjadi 8788.
+After `WEBHOOK_SECRET` is filled in and the app is running, you can send one test email with `curl`. The first command reads the secret from `.env` into a variable, so the value is not written to your terminal history. This example uses the Docker port, 8787. If you run the app with `npm run dev`, change it to 8788.
 
 ```bash
 RAHASIA=$(grep '^WEBHOOK_SECRET=' .env | cut -d= -f2)
@@ -48,135 +48,135 @@ RAHASIA=$(grep '^WEBHOOK_SECRET=' .env | cut -d= -f2)
 curl -X POST http://localhost:8787/webhooks/email -H "Authorization: Bearer $RAHASIA" -H "Content-Type: application/json" -d '{"messageId":"uji-1","from":"pengirim@contoh.test","subject":"[UJI] Email pertama","text":"Isi uji"}'
 ```
 
-Jawaban `{"status":"baru"}` berarti email tersimpan dan muncul di halaman daftar. Mengirim perintah yang sama sekali lagi dijawab `{"status":"ganda"}`.
+The response `{"status":"baru"}` means the email was stored and shows up on the list page. Sending the same command again gets the response `{"status":"ganda"}`.
 
-Aplikasi hanya menjawab kalau dibuka lewat `localhost` atau `127.0.0.1`. Kalau kamu membukanya dengan nama lain, daftarkan nama itu di `ALLOWED_HOSTS`.
+The app only responds when opened through `localhost` or `127.0.0.1`. If you open it with another name, add that name to `ALLOWED_HOSTS`.
 
-### Dua mode
+### Two modes
 
 | | Development | Production |
 |---|---|---|
-| Dijalankan dengan | `npm run dev` | `docker compose up` |
-| Alamat | `http://localhost:8788` | `http://localhost:8787` |
-| Database | `./data/wragad.db` | Volume Docker `wragad-data` |
-| Halaman error | Menampilkan pesan aslinya | Pesan umum, rinciannya hanya di log |
+| Run with | `npm run dev` | `docker compose up` |
+| Address | `http://localhost:8788` | `http://localhost:8787` |
+| Database | `./data/wragad.db` | Docker volume `wragad-data` |
+| Error page | Shows the original message | A general message, details only in the log |
 
-Modenya ditentukan `NODE_ENV`. Kalau kosong, aplikasi menganggap dirinya production. Docker selalu production: `compose.yaml` menetapkan `NODE_ENV`, `HOST`, `PORT`, dan `DB_PATH` sendiri, jadi isi `.env` untuk keempat nilai itu hanya berlaku di `npm run dev`. Keduanya bisa jalan bersamaan karena port dan databasenya berbeda.
+The mode is set by `NODE_ENV`. If it is empty, the app treats itself as production. Docker is always production: `compose.yaml` sets `NODE_ENV`, `HOST`, `PORT`, and `DB_PATH` itself, so the `.env` values for those four only apply to `npm run dev`. Both can run at the same time because their ports and databases are different.
 
-### Menjalankan uji
+### Running tests
 
 ```bash
 npm test
 ```
 
-Daftar kasus dan cara membacanya ada di [docs/08-kasus-uji.md](docs/08-kasus-uji.md).
+The list of cases and how to read them is in [docs/08-kasus-uji.md](docs/08-kasus-uji.md).
 
-### Memeriksa kode
+### Checking the code
 
 ```bash
 npm run lint
 ```
 
-Lint memakai Biome dengan aturan bawaannya. Pengaturannya ada di `biome.json`.
+Lint uses Biome with its default rules. Its settings are in `biome.json`.
 
-### Pemantauan (opsional)
+### Monitoring (optional)
 
-Prometheus, Loki, Alloy, dan Grafana bisa dijalankan di samping aplikasi lewat berkas compose kedua. Isi dulu `GRAFANA_ADMIN_PASSWORD` di `.env`, tanpa itu compose menolak jalan. Cara menjalankan, angka yang tersedia, dan harga keamanannya ada di [docs/09-pemantauan.md](docs/09-pemantauan.md).
+Prometheus, Loki, Alloy, and Grafana can run next to the app through a second compose file. First fill in `GRAFANA_ADMIN_PASSWORD` in `.env`; without it compose refuses to run. How to run it, the available metrics, and its security cost are in [docs/09-pemantauan.md](docs/09-pemantauan.md).
 
 ```bash
 docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 ```
 
-### Menarik email dari Gmail
+### Pulling email from Gmail
 
-Bagian ini berlaku untuk jalur Docker dan Node. Di Cloudflare tidak ada penarik, karena email datang lewat Email Routing.
+This section applies to the Docker and Node paths. Cloudflare has no puller, because email arrives through Email Routing.
 
-Wragad membaca kotak suratmu lewat IMAP dalam mode baca saja. Ia tidak menghapus, tidak memindah, dan tidak menandai email sudah dibaca. Yang diminta ke Gmail hanya email dari penyedia yang aktif di halaman Sumber.
+Wragad reads your mailbox over IMAP in read-only mode. It does not delete, move, or mark emails as read. It only asks Gmail for emails from providers that are active on the Sources page.
 
-1. Nyalakan verifikasi dua langkah di akun Google-mu, kalau belum.
-2. Buat app password di `https://myaccount.google.com/apppasswords`. Beri nama yang mudah dikenali, misalnya Wragad.
-3. Isi dua baris ini di `.env`, lalu jalankan ulang aplikasi:
+1. Turn on 2-Step Verification in your Google account, if you have not already.
+2. Create an app password at `https://myaccount.google.com/apppasswords`. Give it a name that is easy to recognize, for example Wragad.
+3. Fill in these two lines in `.env`, then restart the app:
 
 ```
-GMAIL_USER=alamat-gmail-mu
-GMAIL_APP_PASSWORD=enam belas huruf dari langkah 2
+GMAIL_USER=your-gmail-address
+GMAIL_APP_PASSWORD=sixteen letters from step 2
 ```
 
-Setelah itu email ditarik saat aplikasi mulai, lalu berulang dengan jeda `SYNC_INTERVAL_MINUTES` menit (bawaan 15, paling lama 1440). Kalau nilainya 0, tidak ada penarikan otomatis sama sekali, termasuk saat mulai: email hanya ditarik lewat tombol. Seberapa jauh ke belakang email dicari diatur lewat `SYNC_SINCE_DAYS` (bawaan 30). Di halaman Email masuk ada tombol "Tarik email sekarang" dan kabar penarikan terakhir.
+After that, emails are pulled when the app starts, then again every `SYNC_INTERVAL_MINUTES` minutes (default 15, at most 1440). If the value is 0, there is no automatic pulling at all, including at start: emails are only pulled with the button. How far back emails are searched is set with `SYNC_SINCE_DAYS` (default 30). The Inbox page has a "Pull emails now" button and a notice about the last pull.
 
-Tiga hal yang perlu kamu tahu:
+Three things you should know:
 
-- App password membuka seluruh kotak surat, bukan hanya email bank. Ia tersimpan sebagai teks di `.env`. Jangan menaruhnya di tempat lain, dan cabut dari akun Google kalau komputermu berpindah tangan.
-- Penarik ini baru dicoba terhadap server IMAP tiruan, belum terhadap Gmail yang sungguhan. Setelah penarikan pertama, periksa di Gmail bahwa emailmu masih berstatus belum dibaca.
-- Email yang ditarik baru disimpan dan diberi status. Isinya belum dibaca menjadi transaksi.
+- The app password opens the whole mailbox, not only bank emails. It is stored as text in `.env`. Do not put it anywhere else, and revoke it from your Google account if your computer changes hands.
+- This puller has only been tried against a fake IMAP server, not against real Gmail. After the first pull, check in Gmail that your emails are still unread.
+- Pulled emails are stored and given a status. They become transactions only if you turn on the AI reader (see "AI reader (optional)") or record them by hand from the email page.
 
-### Melatih pengenal email transaksi (opsional)
+### Training the transaction email recognizer (optional)
 
-Aturan di halaman Sumber memilah email menurut pengirim dan subjek. Untuk memilah menurut isinya, ada notebook yang melatih model kecil dari emailmu sendiri.
+The rules on the Sources page sort emails by sender and subject. To sort them by content, there is a notebook that trains a small model from your own emails.
 
 ```bash
 npm run ekspor-latih
 ```
 
-Perintah itu membaca database di `./data/wragad.db` (atau `DB_PATH`) dan menulis `privat/latih/email.csv`, satu baris per email. Kolom `tebakan` berisi dugaan aplikasi dari status email. Itu petunjuk, bukan jawaban: periksa tiap baris, lalu tulis `transaksi` atau `bukan` di kolom `label`. Ekspor ulang menghitung ulang `tebakan` dan tidak menyentuh `label`. Setelah itu buka `notebooks/pengenal-transaksi.ipynb`. Pustaka Python-nya ada di `notebooks/requirements.txt`.
+That command reads the database at `./data/wragad.db` (or `DB_PATH`) and writes `privat/latih/email.csv`, one row per email. The `tebakan` column holds the app's guess based on the email status. It is a hint, not the answer: check each row, then write `transaksi` or `bukan` in the `label` column. Exporting again recalculates `tebakan` and does not touch `label`. After that, open `notebooks/pengenal-transaksi.ipynb`. Its Python libraries are listed in `notebooks/requirements.txt`.
 
-Kalau aplikasinya jalan lewat Docker, databasenya ada di dalam volume, bukan di folder ini. Salin dulu keluar, dengan aplikasi dihentikan sebentar supaya salinannya utuh:
+If the app runs with Docker, the database is inside the volume, not in this folder. Copy it out first, with the app stopped for a moment so the copy is complete:
 
 ```bash
 docker compose stop && mkdir -p data && docker compose cp wragad:/data/wragad.db data/wragad.db && docker compose start
 ```
 
-Notebook itu menjelaskan tiap langkah: pembanding dari aturan yang ada, TF-IDF dan regresi logistik, validasi silang, memilih ambang, dan membaca kesalahan. Butuh paling sedikit 20 email per label.
+The notebook explains each step: a baseline from the existing rules, TF-IDF and logistic regression, cross-validation, choosing a threshold, and reading the mistakes. It needs at least 20 emails per label.
 
-- Data latih dan model tinggal di `privat/`, yang tidak masuk git. Isinya email bankmu, dan berkasnya dibuat hanya terbaca oleh akunmu di komputer ini.
-- Notebook masuk git tanpa keluaran. Sebelum commit, jalankan `jupyter nbconvert --clear-output --inplace notebooks/pengenal-transaksi.ipynb`. Uji menolak notebook yang masih menyimpan keluaran.
-- Aplikasi belum memakai model ini. Status awal email masih ditentukan aturan di halaman Sumber, lalu berubah menjadi terbaca saat emailnya dicatat sebagai transaksi.
+- Training data and models live in `privat/`, which is not in git. It contains your bank emails, and the files are created readable only by your account on this computer.
+- The notebook goes into git without output. Before committing, run `jupyter nbconvert --clear-output --inplace notebooks/pengenal-transaksi.ipynb`. The tests reject a notebook that still holds output.
+- The app does not use this model yet. An email's initial status is still set by the rules on the Sources page, and changes to read when the email is recorded as a transaction.
 
-### Pembaca AI (opsional)
+### AI reader (optional)
 
-Pembaca AI meminta model bahasa membaca email berstatus Belum diproses menjadi transaksi. Mati secara bawaan. Nyalakan dengan mengisi `AI_BASE_URL` dan `AI_MODEL` di `.env`, ditambah `AI_API_KEY` untuk penyedia awan (contohnya ada di `.env.example`), lalu jalankan ulang aplikasi. Bentuk permintaannya chat completions ala OpenAI, yang juga diterima Ollama, Gemini, dan Claude, jadi berganti penyedia cukup dengan mengganti tiga variabel itu.
+The AI reader asks a language model to read emails with the status Not processed into transactions. It is off by default. Turn it on by filling in `AI_BASE_URL` and `AI_MODEL` in `.env`, plus `AI_API_KEY` for a cloud provider (examples are in `.env.example`), then restart the app. The request format is OpenAI-style chat completions, which Ollama, Gemini, and Claude also accept, so switching providers only takes changing those three variables.
 
-Yang paling aman untuk email bank adalah model di komputer sendiri lewat [Ollama](https://ollama.com): pasang Ollama, jalankan `ollama pull gemma2:2b`, lalu isi `AI_BASE_URL=http://localhost:11434/v1` dan `AI_MODEL=gemma2:2b`. Kalau Wragad jalan di Docker, alamatnya `http://host.docker.internal:11434/v1`. `compose.yaml` sudah memetakan nama itu, jadi jalan juga di Docker Engine Linux. Di Linux, Ollama bawaannya hanya mendengar di `127.0.0.1`, yang tidak bisa dicapai container. Arahkan ke alamat jembatan Docker, biasanya `OLLAMA_HOST=172.17.0.1`. Jangan pakai `0.0.0.0`: itu membuka Ollama ke seluruh jaringan. Jalur Linux ini belum dicoba.
+The safest option for bank emails is a model on your own computer through [Ollama](https://ollama.com): install Ollama, run `ollama pull gemma2:2b`, then set `AI_BASE_URL=http://localhost:11434/v1` and `AI_MODEL=gemma2:2b`. If Wragad runs in Docker, the address is `http://host.docker.internal:11434/v1`. `compose.yaml` already maps that name, so it also works on Docker Engine for Linux. On Linux, Ollama listens only on `127.0.0.1` by default, which the container cannot reach. Point it at the Docker bridge address, usually `OLLAMA_HOST=172.17.0.1`. Do not use `0.0.0.0`: that opens Ollama to the whole network. This Linux path has not been tried.
 
-Email dibaca saat kamu menekan "Baca email yang menunggu" di layar Tinjau, sesudah tiap penarikan otomatis dari Gmail, atau satu per satu lewat "Baca dengan AI" di halaman email. Sekali baca paling banyak 10 email.
+Emails are read when you press "Read waiting emails" on the Review screen, after each automatic pull from Gmail, or one at a time with "Read with AI" on the email page. One read handles at most 10 emails.
 
-Yang perlu kamu tahu sebelum menyalakannya:
+What you should know before turning it on:
 
-- Penyedia awan (OpenAI, Gemini, Claude) menerima isi email bankmu: pengirim, subjek, dan isinya. Header dan Message-ID tidak dikirim. Dokumentasi Claude menyebut jalur ini terutama untuk mencoba dan membandingkan, belum untuk pemakaian jangka panjang.
-- Model bisa salah baca. Saat dicoba, model kecil membaca pembayaran QRIS sebagai uang masuk sebelum perintahnya diperjelas. Karena itu hasilnya tidak dihitung sampai kamu tekan Benar di layar Tinjau.
-- Isi email ditulis orang lain dan bisa memerintah model. Saat dicoba, `gemma2:2b` menurut pada email karangan yang menyuruhnya mencatat uang masuk Rp99.999.999. Yang menahan adalah dua hal: hanya email dari penyedia yang aktif di layar Sumber yang dibaca, dan semua hasil menunggu di Tinjau.
+- Cloud providers (OpenAI, Gemini, Claude) receive the content of your bank emails: sender, subject, and body. Headers and the Message-ID are not sent. Claude's documentation says this path is mainly for trying out and comparing, not yet for long-term use.
+- The model can misread. In testing, a small model read a QRIS payment as income before the prompt was made clearer. That is why the results are not counted until you press Confirm on the Review screen.
+- Email content is written by other people and can give the model orders. In testing, `gemma2:2b` obeyed a made-up email that told it to record income of Rp99.999.999. Two things hold this back: only emails from providers that are active on the Sources screen are read, and every result waits on Review.
 
-Rinciannya ada di [docs/15-spesifikasi-tinjau-ai.md](docs/15-spesifikasi-tinjau-ai.md). Pembaca AI hanya ada di jalur Docker dan Node.
+The details are in [docs/15-spesifikasi-tinjau-ai.md](docs/15-spesifikasi-tinjau-ai.md). The AI reader only exists in the Docker and Node paths.
 
-### Server MCP (opsional)
+### MCP server (optional)
 
-MCP adalah cara klien AI seperti Claude memanggil fungsi di program lain. Lewat pintu ini klien bisa membaca transaksi, membaca email yang masuk, dan mencatat transaksi. Model AI-nya milik klien itu. Wragad sendiri tidak memanggil model apa pun.
+MCP is a way for AI clients such as Claude to call functions in another program. Through this door a client can read transactions, read incoming emails, and record transactions. The AI model belongs to that client. Wragad itself does not call any model.
 
-Pintunya tidak ada sampai kamu mengisi `MCP_TOKEN` di `.env` (buat dengan `openssl rand -hex 32`, paling pendek 32 huruf), lalu menjalankan ulang aplikasi. Alamatnya `http://localhost:8787/mcp`, dan tiap permintaan harus membawa header `Authorization: Bearer` berisi token itu.
+The door does not exist until you fill in `MCP_TOKEN` in `.env` (create it with `openssl rand -hex 32`, at least 32 characters), then restart the app. The address is `http://localhost:8787/mcp`, and every request must carry an `Authorization: Bearer` header with that token.
 
-Alatnya lima: `list_transactions`, `month_summary`, `list_emails`, `get_email`, dan `add_transaction`.
+There are five tools: `list_transactions`, `month_summary`, `list_emails`, `get_email`, and `add_transaction`.
 
-Dua hal yang perlu kamu tahu sebelum menyalakannya:
+Two things you should know before turning it on:
 
-- Apa pun yang dibaca klien lewat pintu ini ikut dikirim ke penyedia model yang dipakai klien itu. Itu termasuk isi email bankmu kalau klien memanggil `get_email`.
-- Isi email ditulis orang lain. Email bisa memuat kalimat yang mencoba memerintah AI. Transaksi yang dicatat lewat MCP langsung dihitung, tidak lewat layar Tinjau, jadi periksa lagi di layar Transaksi. Layar itu belum menampilkan sumbernya. Di database, kolom `sumber` berisi `mcp`.
+- Whatever the client reads through this door is also sent to the model provider that client uses. That includes the content of your bank emails if the client calls `get_email`.
+- Email content is written by other people. An email can contain sentences that try to give the AI orders. Transactions recorded through MCP are counted right away, without going through the Review screen, so check them again on the Transactions screen. That screen does not show the source yet. In the database, the `sumber` column holds `mcp`.
 
-Pintu MCP hanya ada di jalur Docker dan Node, tidak di Cloudflare Workers.
+The MCP door only exists in the Docker and Node paths, not on Cloudflare Workers.
 
-### Tanpa Docker
+### Without Docker
 
-Butuh Node 26.
+You need Node 26.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Database dibuat di `./data/wragad.db`.
+The database is created at `./data/wragad.db`.
 
-### Di Cloudflare Workers
+### On Cloudflare Workers
 
-Kode yang sama jalan di Cloudflare Workers dengan D1 sebagai database. Jalur ini dirawat pemilik untuk pemakaian pribadi dan tidak diuji CI. Untuk mencobanya di laptop:
+The same code runs on Cloudflare Workers with D1 as the database. The owner maintains this path for personal use, and CI does not test it. To try it on your laptop:
 
 ```bash
 cp .dev.vars.example .dev.vars
@@ -184,51 +184,51 @@ npm run migrate:cf-local
 npm run dev:cf
 ```
 
-Panduan memasangnya di akun Cloudflare belum ditulis.
+A guide to setting it up in a Cloudflare account has not been written yet.
 
-## Susunan kode
+## Code layout
 
-| Berkas | Tugas |
+| File | Job |
 |---|---|
-| `src/app.ts` | Rute. Tidak tahu ia jalan di Docker atau Cloudflare |
-| `src/ingest.ts` | Menerima email yang sudah dibuka dan menyimpannya |
-| `src/sync.ts`, `src/imap.ts` | Menarik email dari kotak surat. Yang pertama mengatur, yang kedua berbicara IMAP |
-| `src/ai.ts` | Pembaca AI: perintah ke model, pemeriksaan jawabannya, dan mencatat hasilnya |
-| `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Rute dan halaman layar Tinjau |
-| `src/store.ts` | Bentuk penyimpanan dan semua SQL |
-| `src/store-sqlite.ts`, `src/store-d1.ts` | Dua implementasi penyimpanan |
-| `src/web.tsx` | Halaman |
-| `src/node.ts`, `src/worker.ts` | Pintu masuk untuk Docker dan untuk Cloudflare |
-| `scripts/ekspor-latih.mjs` | Mengekspor email tersimpan menjadi data latih di `privat/` |
-| `notebooks/` | Notebook Python untuk melatih pengenal email transaksi |
-| `migrations/` | Perubahan skema, satu berkas per langkah |
+| `src/app.ts` | Routes. Does not know whether it runs on Docker or Cloudflare |
+| `src/ingest.ts` | Receives an already opened email and stores it |
+| `src/sync.ts`, `src/imap.ts` | Pull emails from the mailbox. The first coordinates, the second speaks IMAP |
+| `src/ai.ts` | AI reader: the prompt to the model, checking its answer, and recording the result |
+| `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Routes and page for the Review screen |
+| `src/store.ts` | The storage interface and all SQL |
+| `src/store-sqlite.ts`, `src/store-d1.ts` | Two storage implementations |
+| `src/web.tsx` | Pages |
+| `src/node.ts`, `src/worker.ts` | Entry points for Docker and for Cloudflare |
+| `scripts/ekspor-latih.mjs` | Exports stored emails as training data in `privat/` |
+| `notebooks/` | Python notebook for training the transaction email recognizer |
+| `migrations/` | Schema changes, one file per step |
 
-## Dokumen
+## Documents
 
-| Berkas | Isi |
+| File | Contents |
 |---|---|
-| [docs/01-rancangan.md](docs/01-rancangan.md) | Masalah, aplikasi sejenis, MCP atau webhook, arsitektur awal, fase |
-| [docs/02-glosarium.md](docs/02-glosarium.md) | Istilah teknis dengan contoh dari proyek ini |
-| [docs/03-pedoman-desain.md](docs/03-pedoman-desain.md) | SOLID, Gestalt, HIG, dan antislop yang diterapkan di sini |
-| [docs/05-strategi-parser.md](docs/05-strategi-parser.md) | Algoritma ekstraksi, penyedia yang didukung, lapis ekstraksi |
-| [docs/06-rencana-fase-1.md](docs/06-rencana-fase-1.md) | Rencana jalur ingest versi Cloudflare. Langkah 8 ke atas sudah diganti |
-| [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md) | Arah saat ini: versi Docker, fitur per fase, pengaturan, alasan tiap pilihan teknologi |
-| [docs/08-kasus-uji.md](docs/08-kasus-uji.md) | Daftar uji white box dan black box, hasil terakhir, dan yang belum diuji |
-| [docs/09-pemantauan.md](docs/09-pemantauan.md) | Prometheus, Loki, Alloy, Grafana: cara jalan, kueri contoh, dan harga keamanannya |
-| [docs/10-spesifikasi-tampilan.md](docs/10-spesifikasi-tampilan.md) | Syarat bernomor untuk tampilan dasar dan cara memeriksa tiap syarat |
-| [docs/11-desain-teknis.md](docs/11-desain-teknis.md) | Dokumen desain teknis: susunan, data, antarmuka, keamanan, keputusan dan harganya |
-| [docs/12-spesifikasi-transaksi.md](docs/12-spesifikasi-transaksi.md) | Syarat bernomor untuk transaksi, formulir, dan dua layarnya |
-| [docs/13-cerita-pengguna.md](docs/13-cerita-pengguna.md) | Cerita pengguna, statusnya, dan aplikasi rujukan alur |
-| [docs/14-spesifikasi-sinkron.md](docs/14-spesifikasi-sinkron.md) | Syarat bernomor untuk menarik email dari Gmail |
-| [docs/15-spesifikasi-tinjau-ai.md](docs/15-spesifikasi-tinjau-ai.md) | Syarat bernomor untuk layar Tinjau dan pembaca AI, dan hasil mencobanya dengan Ollama |
-| [DESIGN.md](DESIGN.md) | Arah visual: warna dengan rasio kontrasnya, huruf, bentuk, tata letak. Masih draf |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Konvensi kode, cabang, commit, pull request, aturan fixture |
-| [CLAUDE.md](CLAUDE.md) | Aturan yang dibaca Claude di tiap sesi |
+| [docs/01-rancangan.md](docs/01-rancangan.md) | The problem, similar apps, MCP or webhook, initial architecture, phases |
+| [docs/02-glosarium.md](docs/02-glosarium.md) | Technical terms with examples from this project |
+| [docs/03-pedoman-desain.md](docs/03-pedoman-desain.md) | SOLID, Gestalt, HIG, and antislop as applied here |
+| [docs/05-strategi-parser.md](docs/05-strategi-parser.md) | Extraction algorithm, supported providers, extraction layers |
+| [docs/06-rencana-fase-1.md](docs/06-rencana-fase-1.md) | Plan for the Cloudflare version of the ingest path. Step 8 onward has been replaced |
+| [docs/07-rencana-lokal.md](docs/07-rencana-lokal.md) | Current direction: the Docker version, features per phase, settings, the reason for each technology choice |
+| [docs/08-kasus-uji.md](docs/08-kasus-uji.md) | List of white box and black box tests, latest results, and what is not tested yet |
+| [docs/09-pemantauan.md](docs/09-pemantauan.md) | Prometheus, Loki, Alloy, Grafana: how to run them, example queries, and their security cost |
+| [docs/10-spesifikasi-tampilan.md](docs/10-spesifikasi-tampilan.md) | Numbered requirements for the basic interface and how to check each one |
+| [docs/11-desain-teknis.md](docs/11-desain-teknis.md) | Technical design document: structure, data, interfaces, security, decisions and their cost |
+| [docs/12-spesifikasi-transaksi.md](docs/12-spesifikasi-transaksi.md) | Numbered requirements for transactions, the form, and its two screens |
+| [docs/13-cerita-pengguna.md](docs/13-cerita-pengguna.md) | User stories, their status, and reference apps for the flow |
+| [docs/14-spesifikasi-sinkron.md](docs/14-spesifikasi-sinkron.md) | Numbered requirements for pulling email from Gmail |
+| [docs/15-spesifikasi-tinjau-ai.md](docs/15-spesifikasi-tinjau-ai.md) | Numbered requirements for the Review screen and the AI reader, and the results of trying it with Ollama |
+| [DESIGN.md](DESIGN.md) | Visual direction: colours with their contrast ratios, type, shapes, layout. Still a draft |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Conventions for code, branches, commits, pull requests, fixture rules |
+| [CLAUDE.md](CLAUDE.md) | Rules Claude reads in every session |
 
-## Berkontribusi
+## Contributing
 
-Baca [CONTRIBUTING.md](CONTRIBUTING.md) dulu, terutama bagian data pribadi. Jangan pernah menempel email bank asli di issue atau pull request.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first, especially the personal data section. Never paste a real bank email into an issue or pull request.
 
-## Lisensi
+## License
 
-AGPL-3.0, lihat [LICENSE](LICENSE). Kamu bebas memakai dan mengubahnya. Kalau versi ubahanmu kamu bagikan atau kamu jalankan sebagai layanan untuk orang lain, kodenya harus ikut dibuka.
+AGPL-3.0, see [LICENSE](LICENSE). You are free to use and change it. If you share your changed version or run it as a service for other people, its code must be opened too.

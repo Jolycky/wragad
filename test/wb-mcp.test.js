@@ -49,7 +49,7 @@ const saveEmail = (store, id = 'm1') =>
     subject: '[UJI] subjek', text: '[UJI] isi email', html: null, headersJson: '{}', size: 10,
   })
 
-test('WB-160 pintu MCP tidak ada kalau token kosong, dan menolak token yang salah atau tidak dikirim', async () => {
+test('WB-160 the MCP endpoint does not exist if the token is empty, and rejects a wrong or missing token', async () => {
   assert.equal((await setup('').send('tools/list', {})).status, 404)
   const { send } = setup()
   assert.equal((await send('tools/list', {}, 'salah')).status, 401)
@@ -57,7 +57,7 @@ test('WB-160 pintu MCP tidak ada kalau token kosong, dan menolak token yang sala
   assert.equal((await send('tools/list', {})).status, 200)
 })
 
-test('WB-161 perkenalan menyebut nama server, dan daftar alatnya lima', async () => {
+test('WB-161 initialization names the server, and the tool list has five tools', async () => {
   const { send } = setup()
   const init = await (
     await send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'uji', version: '0' } })
@@ -69,7 +69,7 @@ test('WB-161 perkenalan menyebut nama server, dan daftar alatnya lima', async ()
   assert.deepEqual(readOnly, ['get_email', 'list_emails', 'list_transactions', 'month_summary'])
 })
 
-test('WB-162 mencatat lewat MCP: tersimpan dengan sumber mcp, lalu terbaca di daftar dan ringkasan', async () => {
+test('WB-162 recording through MCP: saved with source mcp, then readable in the list and summary', async () => {
   const { call, store } = setup()
   await store.addCategory('[UJI] Kategori A')
   const added = await call('add_transaction', trx({ category: '[uji] kategori a', account: 'Tunai', note: 'catatan' }))
@@ -88,7 +88,7 @@ test('WB-162 mencatat lewat MCP: tersimpan dengan sumber mcp, lalu terbaca di da
   assert.equal((await call('list_transactions', { month: '2026-02' })).data.transactions.length, 0)
 })
 
-test('WB-163 isian yang salah ditolak dengan pesan dan tidak tersimpan', async () => {
+test('WB-163 wrong input is rejected with a message and not saved', async () => {
   const { call, store } = setup()
   for (const bad of [{ date: '2026-02-31' }, { time: '25:00' }, { merchant: ' ' }, { category: 'tidak ada' }, { emailId: 99 }]) {
     const res = await call('add_transaction', trx(bad))
@@ -101,17 +101,17 @@ test('WB-163 isian yang salah ditolak dengan pesan dan tidak tersimpan', async (
   }
   assert.equal((await call('list_transactions', { month: '2026-13' })).isError, true)
   assert.equal((await call('month_summary', { month: 'abc' })).isError, true)
-  assert.equal((await call('list_transactions', { month: '' })).isError, false, 'bulan kosong berarti bulan ini')
+  assert.equal((await call('list_transactions', { month: '' })).isError, false, 'an empty month means the current month')
   const { from, to } = monthRange('2026-01')
   assert.equal((await store.listTransactions(from, to)).length, 0)
 })
 
-test('WB-164 membaca email lalu mencatatnya: email ditandai terbaca dan tidak bisa dicatat dua kali', async () => {
+test('WB-164 reading an email then recording it: the email is marked read and cannot be recorded twice', async () => {
   const { call, store } = setup()
   await saveEmail(store)
   const emails = await call('list_emails', { status: 'baru' })
   assert.deepEqual(emails.data.map((e) => [e.id, e.subject, e.status]), [[1, '[UJI] subjek', 'baru']])
-  assert.equal('text' in emails.data[0], false, 'daftar tidak membawa isi email')
+  assert.equal('text' in emails.data[0], false, 'the list carries no email body')
   const email = await call('get_email', { id: 1 })
   assert.equal(email.data.text, '[UJI] isi email')
   assert.equal(email.data.truncated, false)
@@ -120,7 +120,7 @@ test('WB-164 membaca email lalu mencatatnya: email ditandai terbaca dan tidak bi
   assert.equal((await store.getEmail(1)).status, 'terparse')
   const twice = await call('add_transaction', trx({ emailId: 1 }))
   assert.equal(twice.isError, true)
-  assert.match(twice.data, /sudah pernah dicatat/)
+  assert.match(twice.data, /has already been recorded/)
   assert.equal((await call('list_emails', { status: 'baru' })).data.length, 0)
   assert.equal((await call('get_email', { id: 99 })).isError, true)
   // Email yang hanya punya versi HTML tetap bisa dibaca.
@@ -134,7 +134,7 @@ test('WB-164 membaca email lalu mencatatnya: email ditandai terbaca dan tidak bi
   assert.equal(email.data.format, 'text')
 })
 
-test('WB-166 daftar email menyaring di penyimpanan, jadi email lama yang cocok tidak hilang di balik yang baru', async () => {
+test('WB-166 the email list filters in storage, so a matching older email is not hidden behind newer ones', async () => {
   const { call, store } = setup()
   await saveEmail(store, 'lama')
   await store.setEmailStatus(1, 'gagal')
@@ -143,7 +143,7 @@ test('WB-166 daftar email menyaring di penyimpanan, jadi email lama yang cocok t
   assert.equal((await call('list_emails', { limit: 2 })).data.length, 2)
 })
 
-test('WB-167 badan permintaan MCP yang terlalu besar dijawab JSON 413, bukan halaman HTML', async () => {
+test('WB-167 an oversized MCP request body gets a JSON 413, not an HTML page', async () => {
   const { app } = setup()
   const res = await app.request('http://localhost/mcp', {
     method: 'POST',
@@ -151,10 +151,10 @@ test('WB-167 badan permintaan MCP yang terlalu besar dijawab JSON 413, bukan hal
     body: JSON.stringify({ isi: 'x'.repeat(1_100_000) }),
   })
   assert.equal(res.status, 413)
-  assert.deepEqual(await res.json(), { error: 'badan permintaan lebih dari 1 MB' })
+  assert.deepEqual(await res.json(), { error: 'request body is larger than 1 MB' })
 })
 
-test('WB-165 isi email yang sangat panjang dipotong dan ditandai terpotong', async () => {
+test('WB-165 a very long email body is cut and marked as truncated', async () => {
   const { call, store } = setup()
   await store.saveEmail({
     messageId: 'besar', receivedAt: '2026-01-02T01:00:00.000Z', sender: 'a@bank.test', envelopeSender: null,

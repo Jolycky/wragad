@@ -74,16 +74,16 @@ const app = createApp(() => ({
 }))
 
 const server = serve({ fetch: app.fetch, port, hostname }, () => {
-  console.log(`Wragad (${mode}) jalan di http://${hostname}:${port}, database di ${dbPath}`)
-  if (!webhookSecret) console.log('WEBHOOK_SECRET kosong: pintu webhook menolak semua permintaan')
-  if (!mcpTokenGiven) console.log('MCP_TOKEN kosong: pintu MCP tidak dibuka')
-  else if (!mcpToken) console.log(`MCP_TOKEN lebih pendek dari ${MIN_MCP_TOKEN} huruf: pintu MCP tidak dibuka`)
-  if (!sync) console.log('GMAIL_USER atau GMAIL_APP_PASSWORD kosong: email tidak ditarik dari Gmail')
-  else if (syncIntervalMinutes > 0) console.log(`Email ditarik dari ${imapHost} tiap ${syncIntervalMinutes} menit`)
-  else console.log('SYNC_INTERVAL_MINUTES 0: email hanya ditarik lewat tombol di halaman Email masuk')
+  console.log(`Wragad (${mode}) running at http://${hostname}:${port}, database at ${dbPath}`)
+  if (!webhookSecret) console.log('WEBHOOK_SECRET is empty: the webhook rejects every request')
+  if (!mcpTokenGiven) console.log('MCP_TOKEN is empty: the MCP endpoint is closed')
+  else if (!mcpToken) console.log(`MCP_TOKEN is shorter than ${MIN_MCP_TOKEN} characters: the MCP endpoint is closed`)
+  if (!sync) console.log('GMAIL_USER or GMAIL_APP_PASSWORD is empty: emails are not pulled from Gmail')
+  else if (syncIntervalMinutes > 0) console.log(`Pulling emails from ${imapHost} every ${syncIntervalMinutes} minutes`)
+  else console.log('SYNC_INTERVAL_MINUTES is 0: emails are pulled only with the button on the Inbox page')
   // Alamatnya ditampilkan supaya jelas ke mana isi email dikirim. Kuncinya tidak pernah ditampilkan.
-  if (ai) console.log(`Pembaca AI menyala: model ${aiModel} di ${aiBaseUrl}`)
-  else console.log('AI_BASE_URL atau AI_MODEL kosong: pembaca AI mati')
+  if (ai) console.log(`AI reader on: model ${aiModel} at ${aiBaseUrl}`)
+  else console.log('AI_BASE_URL or AI_MODEL is empty: the AI reader is off')
 })
 
 // Penarikan otomatis: sekali saat mulai, lalu tiap jeda. Kegagalannya dicatat penarik dan tampil di halaman.
@@ -95,7 +95,7 @@ if (sync && syncIntervalMinutes > 0) {
   const pull = () =>
     sync()
       .then(() => (ai ? readPending(store, ai) : undefined))
-      .catch((err) => console.error('Penarikan atau pembacaan otomatis gagal:', err))
+      .catch((err) => console.error('Automatic pull or read failed:', err))
   void pull()
   setInterval(pull, syncIntervalMinutes * 60_000).unref()
 }

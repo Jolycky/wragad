@@ -9,8 +9,8 @@ import { providerFormPage, type SettingsErrors, settingsPage, sourcesPage } from
 
 const MAX_NAME = 60
 const NOTICES: Record<string, string> = {
-  tersimpan: 'Tersimpan.',
-  bawaan: 'Penyedia bawaan yang hilang dipasang lagi.',
+  saved: 'Saved.',
+  defaults: 'The missing default providers were added back.',
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
@@ -24,7 +24,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   const noticeOf = (c: Context) => Object.keys(NOTICES).find((key) => c.req.query(key) !== undefined)
   const notFound = (c: Context, what: string) =>
     c.html(
-      messagePage(`${what} tidak ditemukan`, `Tidak ada ${what.toLowerCase()} dengan nomor "${c.req.param('id')}".`, 'Mungkin tautannya salah ketik.'),
+      messagePage(`${what} not found`, `There is no ${what.toLowerCase()} with ID "${c.req.param('id')}".`, 'The link may have a typo.'),
       404,
     )
   const valuesOf = (p: Provider) => ({
@@ -34,11 +34,11 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     kata_tolak: p.rejectWords,
     aktif: p.active ? 'ya' : '',
   })
-  const DOMAIN_TAKEN = 'Domain ini sudah dipakai penyedia lain.'
+  const DOMAIN_TAKEN = 'Another provider already uses this domain.'
 
-  for (const path of ['/sumber', '/sumber/*', '/pengaturan/*']) app.use(path, bodyLimit({ maxSize: MAX_FORM_BYTES }))
+  for (const path of ['/sources', '/sources/*', '/settings/*']) app.use(path, bodyLimit({ maxSize: MAX_FORM_BYTES }))
 
-  app.get('/sumber', async (c) => {
+  app.get('/sources', async (c) => {
     const { store } = deps(c.env)
     const notice = noticeOf(c)
     return c.html(
@@ -50,41 +50,41 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     )
   })
 
-  app.get('/sumber/baru', (c) =>
+  app.get('/sources/new', (c) =>
     c.html(providerFormPage({ values: { nama: '', domain: '', kata_terima: '', kata_tolak: '', aktif: 'ya' }, errors: {} })),
   )
 
-  app.post('/sumber', async (c) => {
+  app.post('/sources', async (c) => {
     const form = readProviderForm(await c.req.parseBody())
     if (!form.fields) return c.html(providerFormPage({ values: form.values, errors: form.errors }), 400)
     if (!(await deps(c.env).store.addProvider(form.fields))) {
       return c.html(providerFormPage({ values: form.values, errors: { domain: DOMAIN_TAKEN } }), 400)
     }
-    return c.redirect('/sumber?tersimpan', 303)
+    return c.redirect('/sources?saved', 303)
   })
 
-  app.post('/sumber/bawaan', async (c) => {
+  app.post('/sources/defaults', async (c) => {
     const added = await addMissingDefaults(deps(c.env).store)
-    return c.redirect(added > 0 ? '/sumber?bawaan' : '/sumber', 303)
+    return c.redirect(added > 0 ? '/sources?defaults' : '/sources', 303)
   })
 
-  app.get('/sumber/:id', async (c) => {
+  app.get('/sources/:id', async (c) => {
     const id = idOf(c)
     const provider = id ? await deps(c.env).store.getProvider(id) : null
-    if (!id || !provider) return notFound(c, 'Penyedia')
+    if (!id || !provider) return notFound(c, 'Provider')
     return c.html(providerFormPage({ id, values: valuesOf(provider), errors: {} }))
   })
 
-  app.post('/sumber/:id', async (c) => {
+  app.post('/sources/:id', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
-    if (!id || !(await store.getProvider(id))) return notFound(c, 'Penyedia')
+    if (!id || !(await store.getProvider(id))) return notFound(c, 'Provider')
     const form = readProviderForm(await c.req.parseBody())
     if (!form.fields) return c.html(providerFormPage({ id, values: form.values, errors: form.errors }), 400)
     if (!(await store.updateProvider(id, form.fields))) {
       return c.html(providerFormPage({ id, values: form.values, errors: { domain: DOMAIN_TAKEN } }), 400)
     }
-    return c.redirect('/sumber?tersimpan', 303)
+    return c.redirect('/sources?saved', 303)
   })
 
   const settings = async (c: Context, extra: { errors?: SettingsErrors; newCategory?: string; owner?: string } = {}) => {
@@ -99,40 +99,40 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     })
   }
   const nameError = (name: string) =>
-    !name ? 'Isi namanya.' : name.length > MAX_NAME ? `Paling banyak ${MAX_NAME} huruf.` : null
+    !name ? 'Fill in the name.' : name.length > MAX_NAME ? `Use at most ${MAX_NAME} characters.` : null
 
-  app.get('/pengaturan', async (c) => c.html(await settings(c)))
+  app.get('/settings', async (c) => c.html(await settings(c)))
 
-  app.post('/pengaturan/nama', async (c) => {
+  app.post('/settings/name', async (c) => {
     const name = text((await c.req.parseBody()).nama)
     if (name.length > MAX_NAME) {
-      return c.html(await settings(c, { owner: name, errors: { nama: `Paling banyak ${MAX_NAME} huruf.` } }), 400)
+      return c.html(await settings(c, { owner: name, errors: { nama: `Use at most ${MAX_NAME} characters.` } }), 400)
     }
     await deps(c.env).store.setSetting('nama', name)
-    return c.redirect('/pengaturan?tersimpan', 303)
+    return c.redirect('/settings?saved', 303)
   })
 
-  app.post('/pengaturan/kategori', async (c) => {
+  app.post('/settings/categories', async (c) => {
     const { store } = deps(c.env)
     const name = text((await c.req.parseBody()).nama)
-    const TAKEN = 'Kategori dengan nama itu sudah ada.'
+    const TAKEN = 'A category with that name already exists.'
     // Huruf besar dan kecil dianggap sama, supaya "Makan" dan "makan" tidak menjadi dua kategori.
     const twin = (await store.listCategories()).some((k) => k.name.toLowerCase() === name.toLowerCase())
     const error = nameError(name) ?? (twin ? TAKEN : (await store.addCategory(name)) ? null : TAKEN)
     if (error) return c.html(await settings(c, { newCategory: name, errors: { kategori: error } }), 400)
-    return c.redirect('/pengaturan?tersimpan', 303)
+    return c.redirect('/settings?saved', 303)
   })
 
-  app.post('/pengaturan/kategori/:id', async (c) => {
+  app.post('/settings/categories/:id', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
     const categories = await store.listCategories()
-    if (!id || !categories.some((k) => k.id === id)) return notFound(c, 'Kategori')
+    if (!id || !categories.some((k) => k.id === id)) return notFound(c, 'Category')
     const name = text((await c.req.parseBody()).nama)
-    const TAKEN = 'Nama itu sudah dipakai kategori lain.'
+    const TAKEN = 'Another category already uses that name.'
     const twin = categories.some((k) => k.id !== id && k.name.toLowerCase() === name.toLowerCase())
     const error = nameError(name) ?? (twin ? TAKEN : (await store.renameCategory(id, name)) ? null : TAKEN)
     if (error) return c.html(await settings(c, { errors: { ganti: { id, message: error, value: name } } }), 400)
-    return c.redirect('/pengaturan?tersimpan', 303)
+    return c.redirect('/settings?saved', 303)
   })
 }
