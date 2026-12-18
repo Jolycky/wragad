@@ -21,9 +21,9 @@ export function fakeStore() {
       providers.push({ id: providers.length + 1, ...p })
       return true
     },
-    async setEmailStatus(id, status) {
+    async setEmailStatus(id, status, note = null) {
       const row = rows.find((r) => r.id === id)
-      if (row) row.status = status
+      if (row) Object.assign(row, { status, readNote: note })
       return Boolean(row)
     },
     async getSetting(key) {
@@ -34,7 +34,7 @@ export function fakeStore() {
     },
     async saveEmail(e) {
       if (rows.some((r) => r.messageId === e.messageId)) return false
-      rows.push({ id: rows.length + 1, status: 'baru', ...e })
+      rows.push({ id: rows.length + 1, status: 'baru', readNote: null, ...e })
       return true
     },
     async listEmails(limit = 50, status) {

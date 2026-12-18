@@ -279,10 +279,10 @@ test('BB-23 transaksi bertahan setelah server dimatikan dan dinyalakan lagi, lal
   assert.match(await (await get('/transaksi?bulan=2026-01')).text(), /Toko kotak hitam/)
 })
 
-test('BB-24 menu membawa ke lima halaman yang semuanya ada', async () => {
+test('BB-24 menu membawa ke enam halaman yang semuanya ada', async () => {
   const home = await (await get('/')).text()
   const links = [...home.match(/<nav[^>]*>.*?<\/nav>/s)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])
-  assert.deepEqual(links, ['/', '/transaksi', '/bulan', '/sumber', '/pengaturan'])
+  assert.deepEqual(links, ['/tinjau', '/', '/transaksi', '/bulan', '/sumber', '/pengaturan'])
   for (const link of links) assert.equal((await get(link)).status, 200, link)
 })
 

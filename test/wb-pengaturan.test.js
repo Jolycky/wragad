@@ -130,7 +130,7 @@ test('WB-140 layar Sumber: menjelaskan aturannya, memuat penyedia bawaan, dan ju
   const html = await (await setup().get('/sumber')).text()
   assert.match(html, /<h1>Sumber email<\/h1>/)
   assert.match(html, /tetap\s+disimpan utuh, hanya ditandai Diabaikan\./)
-  assert.match(html, /<div class="kosong"><h3>Belum ada email yang masuk<\/h3><p>\s*Penarik email dari Gmail belum dibuat/)
+  assert.match(html, /<div class="kosong"><h3>Belum ada email yang masuk<\/h3><p>\s*Di Docker, email masuk lewat penarik Gmail atau pintu webhook/)
   assert.equal(html.match(/href="\/sumber\/\d+"/g).length, DEFAULT_PROVIDERS.length)
   assert.match(html, /<span class="subjek">Mandiri \(Livin\)<\/span><span class="pengirim">bankmandiri\.co\.id · menolak subjek berisi: Tidak Berhasil<\/span>/)
   assert.match(html, /<span class="subjek">GoPay<\/span>.*?<span class="lencana">Mati<\/span>/s)

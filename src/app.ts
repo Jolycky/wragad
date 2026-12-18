@@ -3,10 +3,12 @@ import { bodyLimit } from 'hono/body-limit'
 import { csrf } from 'hono/csrf'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
+import type { AiReader } from './ai.js'
 import { ingest, parseIncoming } from './ingest.js'
 import type { Metrics } from './metrics.js'
 import { loadProviders } from './providers.js'
 import { settingsRoutes } from './routes-pengaturan.js'
+import { reviewRoutes } from './routes-tinjau.js'
 import { transactionRoutes } from './routes-transaksi.js'
 import type { Store } from './store.js'
 import { readLastSync, type SyncResult } from './sync.js'
@@ -30,6 +32,9 @@ export type Deps = {
   // Menarik email dari Gmail. Hanya ada di jalur Node, dan hanya kalau akun Gmail diisi di .env.
   // Tanpa ini tombol tarik tidak tampil dan alamat /sinkron tidak ada.
   sync?: () => Promise<SyncResult>
+  // Pembaca AI. Hanya ada kalau AI_BASE_URL dan AI_MODEL diisi di .env. Tanpa ini layar Tinjau tetap jalan,
+  // tanpa tombol baca.
+  ai?: AiReader
   // Hitungan untuk Prometheus. Kalau tidak diisi, alamat /metrics tidak ada.
   // Di Cloudflare tidak diisi: hitungan di memori tidak bertahan di sana.
   metrics?: Metrics
@@ -122,10 +127,17 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
         404,
       )
     }
-    return c.html(emailPage(email))
+    const problem = c.req.query('ai')
+    return c.html(
+      emailPage(email, {
+        aiEnabled: deps(c.env).ai !== undefined,
+        aiProblem: problem === 'koneksi' || problem === 'ditolak' ? problem : undefined,
+      }),
+    )
   })
 
   transactionRoutes(app, deps)
+  reviewRoutes(app, deps)
   settingsRoutes(app, deps)
 
   // Pintu MCP. Tanpa token yang cocok tidak ada yang bisa membaca atau mencatat lewat sini.

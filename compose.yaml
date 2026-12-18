@@ -27,6 +27,10 @@ services:
       GRAFANA_ADMIN_PASSWORD: ""
     volumes:
       - wragad-data:/data
+    # Supaya pembaca AI bisa memakai Ollama yang jalan di komputer ini lewat http://host.docker.internal:11434/v1.
+    # Docker Desktop sudah punya nama ini. Docker Engine di Linux butuh baris di bawah.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # Tiga kunci di bawah membatasi apa yang bisa dilakukan kalau aplikasi dibobol.
     # Sistem berkas hanya bisa dibaca. Yang bisa ditulis hanya /data dan /tmp.
     read_only: true

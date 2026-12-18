@@ -5,7 +5,7 @@ import { formatMonth, shiftMonth, wibParts } from './waktu.js'
 import { EmptyState, formatDay, formatTime, Layout } from './web.js'
 
 // Arah uang dibawa oleh tanda dan teks. Warna tidak dipakai, supaya tetap terbaca tanpa warna.
-function Amount(props: { t: Pick<Transaction, 'amount' | 'direction'> }) {
+export function Amount(props: { t: Pick<Transaction, 'amount' | 'direction'> }) {
   const out = props.t.direction === 'keluar'
   return (
     <span class="jumlah">
@@ -158,28 +158,48 @@ export function Field(props: {
   )
 }
 
+// fromReview: dibuka dari layar Tinjau, jadi tombol kembali dan tujuan sesudah menyimpan ke sana.
+// fromEmail: transaksi baru yang dicatat dari satu email. Sesudah tersimpan, email itu menjadi Terbaca.
+// problem: kegagalan yang bukan milik satu isian.
 export function transactionFormPage(props: {
   id?: number
   values: FormValues
   errors: FormErrors
   categories: Category[]
+  fromReview?: boolean
+  fromEmail?: { id: number; subject: string | null }
+  problem?: string
 }) {
-  const { id, values, errors, categories } = props
+  const { id, values, errors, categories, fromReview, fromEmail } = props
   const editing = id !== undefined
   const title = editing ? 'Ubah transaksi' : 'Catat transaksi'
   const errorCount = Object.keys(errors).length
+  const back = fromReview
+    ? { href: '/tinjau', label: 'Kembali ke Tinjau' }
+    : fromEmail
+      ? { href: `/email/${fromEmail.id}`, label: 'Kembali ke email' }
+      : { href: '/transaksi', label: 'Kembali ke daftar transaksi' }
   return (
-    <Layout title={title} current="transaksi">
-      <a class="kembali" href="/transaksi">
-        Kembali ke daftar transaksi
+    <Layout title={title} current={fromReview ? 'tinjau' : fromEmail ? 'email' : 'transaksi'}>
+      <a class="kembali" href={back.href}>
+        {back.label}
       </a>
       <h1>{title}</h1>
+      {fromEmail && <p class="ringkas">Dari email: {fromEmail.subject || '(tanpa subjek)'}</p>}
+      {fromReview && <p class="ringkas">Menyimpan perubahan sekaligus menandai transaksi ini benar.</p>}
+      {props.problem && (
+        <p class="salah" role="alert">
+          {props.problem}
+        </p>
+      )}
       {errorCount > 0 && (
         <p class="salah" role="alert">
           Belum tersimpan. Ada {errorCount} isian yang perlu diperbaiki.
         </p>
       )}
       <form class="isian kartu" method="post" action={editing ? `/transaksi/${id}` : '/transaksi'}>
+        {fromReview && <input type="hidden" name="dari" value="tinjau" />}
+        {fromEmail && <input type="hidden" name="email" value={String(fromEmail.id)} />}
         <fieldset aria-describedby={errors.arah ? 'f-arah-salah' : undefined}>
           <legend>Arah uang</legend>
           {errors.arah && (
@@ -285,11 +305,13 @@ export function formValuesOf(t: Transaction): FormValues {
 
 // "Saya masih aman bulan ini?" Uang keluar sebagai angka utama, lalu rincian per kategori dan
 // beberapa transaksi terakhir. Batang kategori digambar dengan CSS, tanpa JavaScript.
+// waiting: transaksi hasil baca email yang belum dicek, jadi belum ikut dihitung.
 export function monthPage(props: {
   month: string
   summary: SummaryRow[]
   owner?: string | null
   recent?: Transaction[]
+  waiting?: number
 }) {
   const { month, summary } = props
   const sum = (direction: string) =>
@@ -302,6 +324,14 @@ export function monthPage(props: {
     <Layout title={heading} current="bulan">
       <h1>{heading}</h1>
       {props.owner && <p class="ringkas">Catatan keuangan {props.owner}.</p>}
+      {(props.waiting ?? 0) > 0 && (
+        <div class="kabar" role="status">
+          <p>
+            {props.waiting} transaksi hasil baca email belum dicek, jadi belum ikut dihitung di sini.{' '}
+            <a href="/tinjau">Buka Tinjau</a>
+          </p>
+        </div>
+      )}
       <dl class="total">
         <div class="angka utama">
           <dt>Uang keluar</dt>

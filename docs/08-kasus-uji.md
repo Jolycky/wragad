@@ -26,7 +26,7 @@ Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: W
 
 ## Hasil terakhir
 
-18 Desember 2026: 158 uji, 158 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, pintu MCP, dan penarik Gmail ditambahkan.
+18 Desember 2026: 166 uji, 166 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, pintu MCP, penarik Gmail, dan pembaca AI ditambahkan.
 
 Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
 
@@ -50,6 +50,7 @@ Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, 
 - **Docker**: image, `compose.yaml`, dan `compose.pantau.yaml` diuji dengan tangan, belum otomatis.
 - **Tampilan**: tidak ada uji otomatis di browser. Yang diperiksa uji hanya isi HTML. Lebar layar, tema, dan keyboard diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
 - **Pintu MCP**: diuji dengan JSON-RPC langsung dan sekali dengan klien dari SDK MCP. Belum dicoba dengan klien sungguhan seperti Claude Desktop. Penolakan token yang lebih pendek dari 32 huruf ada di `src/node.ts` dan hanya dicoba dengan tangan. Image Docker dengan dependensi baru belum dibangun.
+- **Pembaca AI dengan model sungguhan**: uji otomatis memakai model tiruan. Ollama dengan `gemma2:2b` dicoba dengan tangan pada email karangan, rinciannya di `15-spesifikasi-tinjau-ai.md`. Penyedia awan belum pernah dipanggil.
 - **Sesi IMAP** (`src/imap.ts`): uji otomatisnya memakai klien tiruan, jadi percakapan dengan server surat tidak ikut teruji. Itu dicoba dengan tangan terhadap server IMAP tiruan, belum terhadap Gmail. Rinciannya di `14-spesifikasi-sinkron.md`. Penarikan otomatis tiap beberapa menit di `src/node.ts` juga belum diuji.
 - **Notebook pengenal email**: isinya tidak dijalankan uji otomatis. Dijalankan dengan tangan sampai selesai memakai 160 baris karangan berlabel `[UJI]`, jadi yang terbukti hanya bahwa tiap sel jalan, bukan mutu modelnya.
 - **Beban**: tidak ada uji banyak permintaan sekaligus.
@@ -126,7 +127,7 @@ Berkas: `test/wb-app.test.js`
 | WB-72 | Permintaan dihitung per status, termasuk 403 dan 500, kecuali /metrics sendiri |
 | WB-73 | Email dihitung sebagai baru atau ganda, yang ditolak tidak dihitung |
 | WB-74 | /metrics ditolak untuk nama host asing |
-| WB-80 | Kerangka: nama Wragad, menu lima halaman, tautan lompat, landmark, catatan draf di kaki (TP-01..05) |
+| WB-80 | Kerangka: nama Wragad, menu enam halaman, tautan lompat, landmark, catatan draf di kaki (TP-01..05) |
 | WB-81 | Daftar dikelompokkan per hari menurut WIB (TP-10, TP-11) |
 | WB-82 | Baris memuat subjek, pengirim, jam, dan status untuk manusia, dengan ringkasan di atas (TP-12, TP-13, TP-16) |
 | WB-83 | Hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya (TP-14, TP-15) |
@@ -243,6 +244,21 @@ Berkas: `test/wb-latih.test.js`. Menguji `scripts/ekspor-latih.mjs` dan menjaga 
 | WB-193 | Ekspor menulis satu baris per email dengan tebakan label dari yang sudah diketahui aplikasi |
 | WB-194 | Ekspor ulang tidak menimpa label yang diisi tangan |
 
+### White box: layar Tinjau dan pembaca AI
+
+Berkas: `test/wb-tinjau.test.js`. Menguji `src/ai.ts` dengan model tiruan, layar Tinjau, dan mencatat dengan tangan dari halaman email. Syaratnya di `15-spesifikasi-tinjau-ai.md`.
+
+| No | Kasus |
+|---|---|
+| WB-200 | Pesan ke model memuat pengirim, subjek, waktu WIB, dan isi yang dipotong, tanpa header (TA-11, TA-12) |
+| WB-201 | Jawaban model diperiksa dengan aturan formulir, dan permintaannya tidak membawa kunci di badan (TA-03, TA-20, TA-26) |
+| WB-202 | Membaca email Belum diproses: transaksi masuk antrean, bukan transaksi diabaikan, gagal tercatat (TA-10, TA-21..TA-25) |
+| WB-203 | Model yang tidak bisa dihubungi menghentikan pembacaan, sisa email tetap Belum diproses (TA-24, TA-36) |
+| WB-204 | Layar Tinjau: menu pertama, antrean, email gagal, dan keadaan kosong dengan atau tanpa AI (TA-02, TA-30, TA-31, TA-34, TA-37) |
+| WB-205 | Aksi di Tinjau: Benar, Ubah, dan Bukan transaksi dengan Urungkan, semuanya kembali ke Tinjau (TA-32, TA-33) |
+| WB-206 | Transaksi Perlu dicek tidak ikut dihitung sampai ditandai benar (TA-35) |
+| WB-207 | Mencatat dengan tangan dan membaca dengan AI dari halaman email (TA-40..TA-43) |
+
 ### Black box: server sungguhan lewat HTTP
 
 Berkas: `test/bb-server.test.js`
@@ -272,7 +288,7 @@ Berkas: `test/bb-server.test.js`
 | BB-21 | Mencatat transaksi lewat formulir, melihatnya di daftar dan di ringkasan bulan |
 | BB-22 | Formulir dari situs lain ditolak dan tidak mengubah data |
 | BB-23 | Transaksi bertahan setelah server dimatikan dan dinyalakan lagi, lalu bisa dihapus dan diurungkan |
-| BB-24 | Menu membawa ke lima halaman yang semuanya ada |
+| BB-24 | Menu membawa ke enam halaman yang semuanya ada |
 | BB-25 | Email dari penyedia yang dikenali berstatus belum diproses, dari pengirim lain diabaikan |
 | BB-26 | Penyedia yang dimatikan lewat layar Sumber membuat emailnya diabaikan, dan aturan itu bertahan |
 | BB-27 | Kategori yang ditambah di Pengaturan muncul di formulir transaksi |

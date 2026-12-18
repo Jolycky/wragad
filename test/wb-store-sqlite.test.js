@@ -56,7 +56,7 @@ test('WB-23 baris yang dibaca punya nama kolom versi kode dan status bawaan', as
   const { store } = newStore()
   await store.saveEmail(email(1))
   const row = await store.getEmail(1)
-  assert.deepEqual(row, { id: 1, status: 'baru', ...email(1) })
+  assert.deepEqual(row, { id: 1, status: 'baru', readNote: null, ...email(1) })
   // Objek biasa, bukan objek tanpa prototype dari node:sqlite.
   assert.equal(Object.getPrototypeOf(row), Object.prototype)
 })

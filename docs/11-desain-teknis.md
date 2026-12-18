@@ -17,7 +17,7 @@ Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jal
 | Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
 | Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime`, lalu `@modelcontextprotocol/sdk` dan `zod` untuk pintu MCP, dan `imapflow` untuk penarik Gmail (ketiganya hanya dimuat di jalur Node) |
 | JavaScript di browser | Tidak ada |
-| Uji | 158, dengan pelari tes bawaan Node |
+| Uji | 166, dengan pelari tes bawaan Node |
 
 ## 2. Tujuan dan bukan tujuan
 
@@ -48,6 +48,7 @@ flowchart LR
         web[web.tsx: halaman]
         metrics[metrics.ts: hitungan]
         sync[sync.ts: menarik email]
+        ai[ai.ts: pembaca AI]
     end
     subgraph simpan[Penyimpanan]
         store[store.ts: bentuk dan SQL]
@@ -58,6 +59,9 @@ flowchart LR
     worker --> app
     worker --> ingest
     node --> sync
+    node --> ai
+    app --> ai
+    ai --> store
     sync --> ingest
     app --> ingest
     app --> web
@@ -86,6 +90,8 @@ Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu
 | `src/mcp.ts` | Server MCP dan lima alatnya. Satu-satunya berkas yang memuat SDK MCP | Memanggil model AI apa pun |
 | `src/sync.ts` | Mengatur satu penarikan: memilih email yang belum tersimpan, mengunduh, menyerahkan ke `ingest`, mencatat hasilnya | Tahu soal IMAP |
 | `src/imap.ts` | Sesi IMAP baca saja. Satu-satunya berkas yang memuat `imapflow` | Menulis apa pun ke kotak surat |
+| `src/ai.ts` | Perintah ke model, pemeriksaan jawabannya lewat aturan formulir, mencatat hasilnya sebagai transaksi Perlu dicek | Menandai email gagal karena model tidak bisa dihubungi |
+| `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Rute dan halaman layar Tinjau, tombol baca, tombol Benar | Menyentuh SQL |
 | `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Rute dan halaman Sumber serta Pengaturan | Menyimpan rahasia |
 | `src/transaksi-form.ts` | Memeriksa isi formulir. Fungsi murni | Menyentuh database |
 | `src/money.ts`, `src/waktu.ts` | Membaca dan menulis rupiah, mengubah WIB ke UTC, rentang bulan | Bergantung pada jam komputer |
@@ -93,7 +99,7 @@ Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu
 
 ## 4. Data
 
-Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `transaksi` dan `kategori` oleh `migrations/0002_transaksi.sql`, `penyedia` dan `pengaturan` oleh `migrations/0003_penyedia_pengaturan.sql`.
+Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `transaksi` dan `kategori` oleh `migrations/0002_transaksi.sql`, `penyedia` dan `pengaturan` oleh `migrations/0003_penyedia_pengaturan.sql`. Kolom `catatan_baca` ditambahkan oleh `migrations/0004_catatan_baca.sql`.
 
 **email_mentah**
 
@@ -109,6 +115,7 @@ Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `tran
 | `header_json` | teks, boleh kosong | Dikosongkan kalau di atas 100.000 karakter |
 | `ukuran` | integer | Jumlah karakter isi |
 | `status` | teks, bawaan `baru` | `baru` atau `diabaikan`, ditentukan aturan penyedia saat email masuk. `terparse` dan `gagal` dipakai mulai ada pembaca isi email |
+| `catatan_baca` | teks, boleh kosong | Kenapa statusnya begitu: alasan gagal dibaca, alasan AI menilainya bukan transaksi, atau siapa yang membacanya. Kosong untuk email yang belum pernah dibaca |
 
 **transaksi**
 
@@ -236,6 +243,8 @@ Di Cloudflare ada jalur kedua: handler `email` di `worker.ts` mengurai MIME deng
 | `SYNC_INTERVAL_MINUTES` | 15 | Jeda penarikan otomatis. 0 berarti hanya lewat tombol |
 | `SYNC_SINCE_DAYS` | 30 | Seberapa jauh ke belakang email dicari |
 | `MCP_TOKEN` | kosong | Token pintu MCP, paling pendek 32 huruf |
+| `AI_BASE_URL`, `AI_MODEL` | kosong | Alamat chat completions dan nama model. Salah satu kosong berarti pembaca AI mati |
+| `AI_API_KEY` | kosong | Kunci penyedia awan. Boleh kosong untuk Ollama |
 | `GRAFANA_ADMIN_PASSWORD` | kosong | Hanya untuk tumpukan pemantauan |
 
 Di Docker, `compose.yaml` menetapkan `NODE_ENV`, `HOST`, `PORT`, dan `DB_PATH` sendiri, jadi isi `.env` untuk keempatnya hanya berlaku di `npm run dev`.
@@ -256,6 +265,9 @@ Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keua
 | Penarik mengubah kotak surat | Kotak surat dibuka baca saja dan isi diambil tanpa menandai dibaca | `imap.ts` |
 | Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, paling pendek 32 huruf, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `node.ts` (panjang token), `app.ts` (pembandingan) |
 | Isi email memerintah klien AI (prompt injection) | Deskripsi alat `get_email` menyebut isi email sebagai data. Ini hanya anjuran bagi klien, bukan jaminan | `mcp.ts` |
+| Isi email memerintah pembaca AI (prompt injection) | Tidak ditangkal di model. Hasil yang dinilai transaksi selalu berstatus Perlu dicek dan tidak dihitung sampai ditandai benar. Hasil "bukan transaksi" langsung diabaikan, jadi email transaksi yang disamarkan bisa terlewat, tetapi tetap tersimpan dengan catatannya. Pembacaan massal hanya mengambil email Belum diproses, yaitu dari penyedia aktif. Tombol "Baca dengan AI" di halaman satu email sengaja bisa membaca email apa pun yang belum Terbaca, termasuk yang diabaikan, karena pemilik yang memilihnya | `ai.ts`, `store.ts` |
+| Isi email bocor ke penyedia awan | Pembaca AI mati secara bawaan. Ollama lokal didukung. Header dan Message-ID tidak dikirim. Alamat tujuan ditulis di log saat mulai | `node.ts`, `ai.ts` |
+| Kunci API bocor | Hanya dibaca dari environment, hanya dikirim di header, tidak pernah ke log, database, atau halaman | `node.ts`, `ai.ts` |
 | Formulir dikirim dari situs lain (CSRF) | Header Origin atau Sec-Fetch-Site harus dari aplikasi sendiri | `app.ts` |
 | Rincian error bocor | Halaman 500 di production hanya berisi pesan umum | `app.ts` |
 | Container dibobol | Pengguna bukan root, sistem berkas baca-saja, semua hak Linux dicabut | `Dockerfile`, `compose.yaml` |
@@ -274,7 +286,7 @@ Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak per
 
 | Jenis | Jumlah | Cara |
 |---|---|---|
-| White box | 130 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
+| White box | 138 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
 | Black box | 28 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
 
 CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
@@ -305,6 +317,8 @@ Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu i
 | Pelari tes bawaan Node | Nol dependensi, uji ditulis dalam JavaScript biasa | Uji mengimpor dari `dist/`, jadi harus build dulu |
 | Tanpa login | Satu pemakai di komputernya sendiri | Tidak boleh dibuka ke jaringan, dan pemeriksaan host menjadi wajib |
 | Hitungan metrik di memori | Sederhana | Kembali ke nol tiap mulai ulang, tidak berlaku di Workers |
+| Pembaca AI lewat `fetch` dengan bentuk chat completions, tanpa `response_format` dan `temperature` | Satu cara untuk empat penyedia, tanpa dependensi | Model tidak dipaksa menjawab JSON, jadi jawabannya dicari dan diperiksa sendiri. Jawaban bisa sedikit berbeda tiap kali |
+| Hasil baca AI tidak dihitung sampai ditandai benar | Model bisa salah dan bisa ditipu isi email | Satu langkah tambahan untuk tiap transaksi dari email |
 
 ## 13. Batas yang diketahui
 
@@ -315,6 +329,8 @@ Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu i
 - Jalur Cloudflare tidak diuji CI.
 - Penarik Gmail baru dicoba terhadap server IMAP tiruan, belum terhadap Gmail yang sungguhan.
 - Tombol tarik membuat halaman menunggu sampai penarikan selesai. Batas 100 email baru per penarikan dimaksudkan menjaganya tetap singkat, tetapi lamanya belum pernah diukur terhadap Gmail, dan daftar ringkasan yang dibaca lebih dulu tidak dibatasi.
+- Pembaca AI baru dicoba dengan Ollama dan model `gemma2:2b`. Model itu menurut pada perintah sisipan di email karangan.
+- Tombol baca membuat halaman menunggu sampai pembacaan selesai: paling banyak sepuluh email, dan tidak ada email baru yang diambil sesudah 90 detik. Satu permintaan dibatasi 60 detik, jadi paling lama sekitar dua setengah menit. Dengan model lokal kecil, sepuluh email sekitar sepuluh detik. Jawaban model di atas 1 MB tidak dibaca.
 - Notebook pengenal email (`notebooks/`) tidak dijalankan CI, karena butuh Python dan data pribadi. Yang dijaga CI hanya bahwa notebook tidak menyimpan keluaran.
 - Semua tampilan masih draf sampai `DESIGN.md` disetujui.
 
@@ -324,4 +340,4 @@ Urutannya di `07-rencana-lokal.md`. Yang paling dekat:
 
 1. Mencoba penarik terhadap Gmail yang sungguhan, setelah pemilik mengisi app password.
 2. Parser pertama sebagai fungsi murni dengan fixture yang sudah disamarkan (rencana, fase 2).
-3. Layar Tinjau, setelah parser menghasilkan transaksi berstatus `perlu_ditinjau` (rencana, fase 3).
+3. Mencoba pembaca AI pada email bank asli, dengan model lokal yang lebih besar dan dengan satu penyedia awan kalau pemilik memilihnya.
