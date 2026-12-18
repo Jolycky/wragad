@@ -26,9 +26,9 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 181 tests, 181 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, the AI reader, category icons, Accounts, Budgets, and Notifications were added.
+18 December 2026: 207 tests, 207 passed. Coverage: 99.0% of lines, 96.5% of branches, 98.5% of functions, for the files the tests load. The method and the branches left on purpose are in `20-spec-pengujian.md`.
 
-To make sure the tests really guard the code, the code was broken on purpose ten times, one at a time. All of them were caught:
+To make sure the tests really guard the code, the code was broken on purpose, one change at a time. The first ten breakages (6 December) were all caught:
 
 | Breakage introduced | Tests that failed |
 |---|---|
@@ -43,10 +43,12 @@ To make sure the tests really guard the code, the code was broken on purpose ten
 | Requests to `/metrics` counted too | WB-72, BB-19 |
 | Emails not counted | WB-73, BB-20 |
 
+On 18 December the same was done for Accounts, Budgets, and Notifications: twelve more breakages, all caught after the tests in WB-260 to WB-268 were added. The table is in `20-spec-pengujian.md`, section 1.3.
+
 ## Not tested yet
 
 - **Cloudflare path**: `src/worker.ts` and `src/store-d1.ts`. Both need the Workers runtime. The email handler, including the branch for emails over 5 MB and emails without a Message-ID, has no automated tests yet.
-- **Startup lines of `src/node.ts`** are only tested through black box tests, so they are not counted in the coverage number.
+- **Startup lines of `src/node.ts`** are only tested through black box tests, so they are not counted in the coverage number (32% of its branches).
 - **Docker**: the image, `compose.yaml`, and `compose.pantau.yaml` are tested by hand, not automatically.
 - **UI**: there are no automated browser tests. The tests only check the HTML. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`.
 - **MCP endpoint**: tested with raw JSON-RPC and once with a client from the MCP SDK. Not yet tried with a real client such as Claude Desktop. Rejecting tokens shorter than 32 characters happens in `src/node.ts` and was only tried by hand. The Docker image with the new dependencies has not been built.
@@ -286,6 +288,46 @@ File: `test/wb-anggaran.test.js`. Tests budget levels, the notification list and
 | WB-233 | Budgets screen: empty states, spent against the limit, over budget in words, and the total (AG-10..AG-12, AG-14) |
 | WB-234 | Adding, changing, and removing a budget, with wrong input rejected (AG-13) |
 | WB-235 | Notifications: empty state, count in the menu and the bell, dismiss hides it (NT-10, NT-20, NT-21) |
+
+### White box: branches the other tests skipped
+
+File: `test/wb-cabang.test.js`. The list came from the per-branch coverage report, see `20-spec-pengujian.md` section 1.1.
+
+| No. | Case |
+|---|---|
+| WB-240 | An account name over the limit, a taken name on edit, and unknown IDs are all refused (AK-03, AK-12) |
+| WB-241 | The account edit page shows a positive, a negative, and a zero opening balance as typed (AK-12) |
+| WB-242 | A second budget for the same category, and unknown budget IDs, are refused (AG-13) |
+| WB-243 | A provider cannot be renamed to a taken domain, and defaults say whether anything was restored |
+| WB-244 | Category rules: a twin name, a long name, a taken rename, and an unknown ID |
+| WB-245 | Review notices and the read summary come from the address, and unknown values are ignored (TA-30..TA-37) |
+| WB-246 | Reading emails: unknown IDs get a 404, a model failure is reported, any other error is not hidden (TA-40..TA-43) |
+| WB-247 | The model reply: broken JSON, no reason, wrong shape, no body, and an oversized or non-text reply (TA-20..TA-26) |
+| WB-248 | An IMAP envelope with missing parts becomes nulls and zeros, and a missing email body is an error |
+| WB-249 | If opening the mailbox fails after connecting, the connection is closed before the error goes up |
+| WB-250 | Pulling: emails without From, Message-ID, or envelope data, a failure that is not an Error, and a junk last-pull record |
+| WB-251 | If counting for the menu fails, the page still opens with no counts and the cause is logged |
+| WB-252 | An email without a subject has a title, and the last-pull note uses plural wording |
+| WB-253 | MCP: the summary defaults to the current WIB month, and an HTML-only email is read as HTML |
+| WB-254 | Two budget forms sent at once: the loser gets a message on its category field, not a crash (AG-13) |
+| WB-255 | CSV: a last row without a line break is kept, missing values become empty cells, and a failed write leaves no temp file |
+| WB-256 | The Transactions list puts same-day transactions in one card and different days in separate cards |
+
+### White box: independent paths
+
+File: `test/wb-jalur.test.js`. One test per function, one path per decision, named P1, P2, and so on, see `20-spec-pengujian.md` section 1.2.
+
+| No. | Case |
+|---|---|
+| WB-260 | `parseBalance`, V(G)=6 |
+| WB-261 | `budgetLevel`, V(G)=3, both sides of every boundary |
+| WB-262 | `buildNotices`, V(G)=6 |
+| WB-263 | `classify`, V(G)=7 |
+| WB-264 | `updateAccount`, V(G)=4 |
+| WB-265 | `readDismissed`, V(G)=7 |
+| WB-266 | `ingest`, V(G)=15, eleven scenarios |
+| WB-267 | Budget spending counts only confirmed, undeleted expenses of its category in its month (AG-02) |
+| WB-268 | The budget status line, with a fixed clock: per-day amount, the last day, nothing left, and over (AG-11, AG-12) |
 
 ### Black box: real server over HTTP
 
