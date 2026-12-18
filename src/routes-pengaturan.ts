@@ -19,7 +19,7 @@ import { CATEGORY_COLORS, isCategoryIcon } from './web-kategori.js'
 const MAX_NAME = 60
 const NOTICES: Record<string, string> = {
   saved: 'Saved.',
-  defaults: 'The missing default providers were added back.',
+  defaults: 'The missing default senders were added back.',
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
@@ -43,7 +43,7 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
     kata_tolak: p.rejectWords,
     aktif: p.active ? 'ya' : '',
   })
-  const DOMAIN_TAKEN = 'Another provider already uses this domain.'
+  const DOMAIN_TAKEN = 'Another sender already uses this domain.'
 
   for (const path of ['/sources', '/sources/*', '/settings/*']) app.use(path, bodyLimit({ maxSize: MAX_FORM_BYTES }))
 
@@ -80,14 +80,14 @@ export function settingsRoutes<E extends object>(app: Hono<{ Bindings: E }>, dep
   app.get('/sources/:id', async (c) => {
     const id = idOf(c)
     const provider = id ? await deps(c.env).store.getProvider(id) : null
-    if (!id || !provider) return notFound(c, 'Provider')
+    if (!id || !provider) return notFound(c, 'Sender')
     return render(c, deps(c.env).store, providerFormPage({ id, values: valuesOf(provider), errors: {} }))
   })
 
   app.post('/sources/:id', async (c) => {
     const { store } = deps(c.env)
     const id = idOf(c)
-    if (!id || !(await store.getProvider(id))) return notFound(c, 'Provider')
+    if (!id || !(await store.getProvider(id))) return notFound(c, 'Sender')
     const form = readProviderForm(await c.req.parseBody())
     if (!form.fields) return render(c, deps(c.env).store, providerFormPage({ id, values: form.values, errors: form.errors }), 400)
     if (!(await store.updateProvider(id, form.fields))) {

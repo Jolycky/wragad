@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { setCookie } from 'hono/cookie'
 import { csrf } from 'hono/csrf'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
@@ -11,10 +12,10 @@ import { accountRoutes } from './routes-akun.js'
 import { budgetRoutes } from './routes-anggaran.js'
 import { settingsRoutes } from './routes-pengaturan.js'
 import { reviewRoutes } from './routes-tinjau.js'
-import { transactionRoutes } from './routes-transaksi.js'
+import { MAX_FORM_BYTES, transactionRoutes } from './routes-transaksi.js'
 import type { Store } from './store.js'
 import { readLastSync, type SyncResult } from './sync.js'
-import { emailPage, listPage, messagePage, render } from './web.js'
+import { emailPage, listPage, messagePage, parseTheme, render, safeBack } from './web.js'
 
 // Yang dibutuhkan rute dari luar. Diisi oleh pintu masuk (node.ts atau worker.ts),
 // jadi rute tidak tahu ia jalan di Docker atau di Cloudflare.
@@ -90,6 +91,16 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   // kamu buka bisa mengirim formulir ke Wragad lewat browsermu (CSRF) dan mencatat transaksi palsu.
   // Yang diperiksa: header Origin atau Sec-Fetch-Site, yang diisi browser dan tidak bisa dipalsukan situs.
   app.use(csrf())
+
+  // Tombol Light/Dark. Pilihannya hanya cookie di browser ini, bukan data pengguna, jadi tidak masuk database.
+  // Nilai selain light dan dark diabaikan. Tujuan kembali dibatasi ke jalur di aplikasi ini.
+  app.use('/theme', bodyLimit({ maxSize: MAX_FORM_BYTES }))
+  app.post('/theme', async (c) => {
+    const body = await c.req.parseBody()
+    const mode = parseTheme(typeof body.mode === 'string' ? body.mode : undefined)
+    if (mode) setCookie(c, 'theme', mode, { path: '/', maxAge: 31_536_000, sameSite: 'Lax', httpOnly: true })
+    return c.redirect(safeBack(body.back), 303)
+  })
 
   // Dipakai untuk memastikan aplikasi jalan.
   app.get('/sehat', (c) => c.text('hidup'))

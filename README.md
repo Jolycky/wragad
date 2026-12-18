@@ -8,7 +8,7 @@ A personal expense tracker that fills itself from bank transaction emails. The b
 
 Early stage. Transactions can already be recorded by hand, bank emails can already be pulled from Gmail, and those emails can be read into transactions by an AI model you choose. The results wait on the Review screen until you check them. Rule-based parsers per bank do not exist yet.
 
-- What works: storing raw emails, the webhook door, recording transactions through a form, the Transactions screen and the monthly overview, sender rules you can change on the Sources screen, categories and names on the Settings screen, an MCP server for AI clients, pulling email from Gmail over IMAP (read only), a choosable AI reader (off by default), the Review screen, recording by hand from an email page, running with Docker.
+- What works: storing raw emails, the webhook door, recording transactions through a form, the Transactions screen and the monthly overview, sender rules you can change on the Senders screen, categories and names on the Settings screen, an MCP server for AI clients, pulling email from Gmail over IMAP (read only), a choosable AI reader (off by default), the Review screen, recording by hand from an email page, a Light and Dark switch, running with Docker.
 - What does not exist yet: rule-based parsers per bank, which read emails without AI.
 - What is planned: rule-based parsers, signing in with a Google account, and recording from a photo of a receipt.
 
@@ -89,9 +89,9 @@ docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
 
 ### Pulling email from Gmail
 
-This section applies to the Docker and Node paths. Cloudflare has no puller, because email arrives through Email Routing.
+This section applies to the Docker and Node paths. Cloudflare has no Gmail sync, because email arrives through Email Routing.
 
-Wragad reads your mailbox over IMAP in read-only mode. It does not delete, move, or mark emails as read. It only asks Gmail for emails from providers that are active on the Sources page.
+Wragad reads your mailbox over IMAP in read-only mode. It does not delete, move, or mark emails as read. It only asks Gmail for emails from providers that are active on the Senders page.
 
 1. Turn on 2-Step Verification in your Google account, if you have not already.
 2. Create an app password at `https://myaccount.google.com/apppasswords`. Give it a name that is easy to recognize, for example Wragad.
@@ -107,12 +107,12 @@ After that, emails are pulled when the app starts, then again every `SYNC_INTERV
 Three things you should know:
 
 - The app password opens the whole mailbox, not only bank emails. It is stored as text in `.env`. Do not put it anywhere else, and revoke it from your Google account if your computer changes hands.
-- This puller has only been tried against a fake IMAP server, not against real Gmail. After the first pull, check in Gmail that your emails are still unread.
+- This Gmail sync has only been tried against a fake IMAP server, not against real Gmail. After the first pull, check in Gmail that your emails are still unread.
 - Pulled emails are stored and given a status. They become transactions only if you turn on the AI reader (see "AI reader (optional)") or record them by hand from the email page.
 
 ### Training the transaction email recognizer (optional)
 
-The rules on the Sources page sort emails by sender and subject. To sort them by content, there is a notebook that trains a small model from your own emails.
+The rules on the Senders page sort emails by sender and subject. To sort them by content, there is a notebook that trains a small model from your own emails.
 
 ```bash
 npm run ekspor-latih
@@ -130,11 +130,11 @@ The notebook explains each step: a baseline from the existing rules, TF-IDF and 
 
 - Training data and models live in `privat/`, which is not in git. It contains your bank emails, and the files are created readable only by your account on this computer.
 - The notebook goes into git without output. Before committing, run `jupyter nbconvert --clear-output --inplace notebooks/pengenal-transaksi.ipynb`. The tests reject a notebook that still holds output.
-- The app does not use this model yet. An email's initial status is still set by the rules on the Sources page, and changes to read when the email is recorded as a transaction.
+- The app does not use this model yet. An email's initial status is still set by the rules on the Senders page, and changes to read when the email is recorded as a transaction.
 
 ### AI reader (optional)
 
-The AI reader asks a language model to read emails with the status Not processed into transactions. It is off by default. Turn it on by filling in `AI_BASE_URL` and `AI_MODEL` in `.env`, plus `AI_API_KEY` for a cloud provider (examples are in `.env.example`), then restart the app. The request format is OpenAI-style chat completions, which Ollama, Gemini, and Claude also accept, so switching providers only takes changing those three variables.
+The AI reader asks a language model to read emails with the status Waiting to be read into transactions. It is off by default. Turn it on by filling in `AI_BASE_URL` and `AI_MODEL` in `.env`, plus `AI_API_KEY` for a cloud provider (examples are in `.env.example`), then restart the app. The request format is OpenAI-style chat completions, which Ollama, Gemini, and Claude also accept, so switching providers only takes changing those three variables.
 
 The safest option for bank emails is a model on your own computer through [Ollama](https://ollama.com): install Ollama, run `ollama pull gemma2:2b`, then set `AI_BASE_URL=http://localhost:11434/v1` and `AI_MODEL=gemma2:2b`. If Wragad runs in Docker, the address is `http://host.docker.internal:11434/v1`. `compose.yaml` already maps that name, so it also works on Docker Engine for Linux. On Linux, Ollama listens only on `127.0.0.1` by default, which the container cannot reach. Point it at the Docker bridge address, usually `OLLAMA_HOST=172.17.0.1`. Do not use `0.0.0.0`: that opens Ollama to the whole network. This Linux path has not been tried.
 
@@ -144,7 +144,7 @@ What you should know before turning it on:
 
 - Cloud providers (OpenAI, Gemini, Claude) receive the content of your bank emails: sender, subject, and body. Headers and the Message-ID are not sent. Claude's documentation says this path is mainly for trying out and comparing, not yet for long-term use.
 - The model can misread. In testing, a small model read a QRIS payment as income before the prompt was made clearer. That is why the results are not counted until you press Confirm on the Review screen.
-- Email content is written by other people and can give the model orders. In testing, `gemma2:2b` obeyed a made-up email that told it to record income of Rp99.999.999. Two things hold this back: only emails from providers that are active on the Sources screen are read, and every result waits on Review.
+- Email content is written by other people and can give the model orders. In testing, `gemma2:2b` obeyed a made-up email that told it to record income of Rp99.999.999. Two things hold this back: only emails from providers that are active on the Senders screen are read, and every result waits on Review.
 
 The details are in [docs/15-spesifikasi-tinjau-ai.md](docs/15-spesifikasi-tinjau-ai.md). The AI reader only exists in the Docker and Node paths.
 

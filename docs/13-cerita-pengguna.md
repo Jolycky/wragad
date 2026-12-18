@@ -11,24 +11,24 @@ Status "Works" means there is an automated test that proves it. "Partial" means 
 | No. | As a user, I can | Status | Evidence or what is holding it back |
 |---|---|---|---|
 | CP-01 | Add transactions by hand | Works | TR-20 to TR-27 in [document 12](12-spesifikasi-transaksi.md) |
-| CP-02 | Get transactions recorded on their own from the email of an account I have logged in to | Partial | Emails are already pulled on their own from Gmail through IMAP ([document 14](14-spesifikasi-sinkron.md)), only tried with a fake server so far. If the AI reader is on, each email the AI reader processes ends up in one of three places: a transaction waiting on the Review screen, judged not a transaction and ignored, or couldn't be read and shown in Review with the reason ([document 15](15-spesifikasi-tinjau-ai.md)). Emails stay Not processed when the model cannot be reached or the per-read limit is reached. Not done yet: a rule parser without AI, and the OAuth path |
+| CP-02 | Get transactions recorded on their own from the email of an account I have logged in to | Partial | Emails are already pulled on their own from Gmail through IMAP ([document 14](14-spesifikasi-sinkron.md)), only tried with a fake server so far. If the AI reader is on, each email the AI reader processes ends up in one of three places: a transaction waiting on the Review screen, judged not a transaction and ignored, or couldn't be read and shown in Review with the reason ([document 15](15-spesifikasi-tinjau-ai.md)). Emails stay Waiting to be read when the model cannot be reached or the per-read limit is reached. Not done yet: a rule parser without AI, and the OAuth path |
 | CP-03 | Rely on the system to sort out which emails are transactions | Partial | Sender and subject rules work (SP-01 to SP-05). A classifier based on email contents can be trained through the notebook (CP-12), but the app does not use it yet |
 | CP-04 | Add from a receipt photo | Not yet | The AI provider layer exists, but reading images needs a model that can see. No local model on the owner's computer can do that yet, and file upload needs a size limit and its own storage |
-| CP-05 | Use it on different devices | Partial | The email screens were checked from 320 to 1280 px. The transaction, Overview, Sources, and Settings screens were only checked at 375 and 1280 px. The app can still only be opened from the computer it runs on. Opening it from a phone needs login first |
+| CP-05 | Use it on different devices | Partial | The email screens were checked from 320 to 1280 px. The transaction, Overview, Senders, and Settings screens were only checked at 375 and 1280 px. The app can still only be opened from the computer it runs on. Opening it from a phone needs login first |
 | CP-06 | Pick the LLM to use, or connect through MCP | Partial | MCP works for clients that speak MCP over HTTP with a Bearer header (WB-161 to WB-164). Only tried with a client from the MCP SDK, not with Claude Desktop or other clients. Email contents read by the client are also sent to that client's model provider. The AI reader inside Wragad can use Ollama, OpenAI, Gemini, or Claude through `.env` (TA-01, WB-201). Only tried with Ollama |
 | CP-07 | Set which sender emails are read | Works | SP-01 to SP-09. The domains of active providers also decide which emails are requested from Gmail (SK-10). Subject keywords only apply after the email is downloaded |
 | CP-08 | Use it without learning first | Partial | The flow follows the patterns in the reference section. The five-second test with the owner has not been run |
 | CP-09 | Store data persistently | Works | BB-23, BB-26 |
 | CP-10 | Press a button to sync email right now | Works | SK-22, SK-23, SK-30 in [document 14](14-spesifikasi-sinkron.md). The pull button only pulls. Reading through the button on the Review screen is proven by WB-203 and was tried in the browser. If AI is on, the automatic sync is followed by reading, but that automatic path has not been tried with a real sync |
-| CP-11 | Sync and read transactions through MCP | Partial | Reading emails that have already arrived and recording them works (WB-160 to WB-167). Recorded emails are marked read and cannot be recorded twice. Pulling new emails from Gmail through MCP does not exist yet: the puller exists, but it is not exposed as an MCP tool yet |
+| CP-11 | Sync and read transactions through MCP | Partial | Reading emails that have already arrived and recording them works (WB-160 to WB-167). Recorded emails are marked read and cannot be recorded twice. Pulling new emails from Gmail through MCP does not exist yet: the Gmail sync exists, but it is not exposed as an MCP tool yet |
 | CP-12 | Rely on a machine learning model to recognize transaction emails, with a notebook that can be run again | Partial | The export script and notebook exist (WB-190 to WB-194). The notebook was run to the end with made-up data, not with real emails. The app does not use the model yet: that waits on numbers from the owner's data |
 | CP-13 | Install it for myself even if I am not the project owner | Partial | Works with one Docker command, one user per install (already decided). Not done yet: an install guide for other people, including creating their own OAuth client |
 
-## Sources and Settings screen requirements
+## Senders and Settings screen requirements
 
 | No. | Requirement | Checked by |
 |---|---|---|
-| SP-01 | Emails from the domain of an active provider, including its subdomains, get the Not processed status. Domains that only look similar are not recognized | WB-131, BB-25 |
+| SP-01 | Emails from the domain of an active provider, including its subdomains, that pass the subject rules (SP-03) get the Waiting to be read status. Domains that only look similar are not recognized | WB-131, WB-132, BB-25 |
 | SP-02 | Emails from other senders are still saved and get the Ignored status | WB-137, WB-145, BB-25 |
 | SP-03 | Reject words win over accept words. If accept words are set, the subject must contain one of them | WB-132 |
 | SP-04 | Default providers are installed once. Ones the user has changed are not overwritten | WB-134 |
@@ -36,7 +36,7 @@ Status "Works" means there is an automated test that proves it. "Partial" means 
 | SP-06 | Providers can be added and edited. A duplicate domain is rejected with a message at its field | WB-135, WB-142, WB-143 |
 | SP-07 | A pasted full address is trimmed down to its domain | WB-133 |
 | SP-08 | A missing default provider can be installed again | WB-144 |
-| SP-09 | The Sources screen counts emails per status and says when the last one arrived | WB-141 |
+| SP-09 | The Senders screen counts emails per status and says when the last one arrived | WB-141 |
 | SP-10 | The display name can be saved, cleared, and is shown on the Overview | WB-151 |
 | SP-11 | Categories can be added and renamed. Duplicate names and empty names are rejected | WB-136, WB-152, BB-27 |
 | SP-12 | The Settings page states that secrets are not managed from the web | WB-150 |
@@ -61,7 +61,7 @@ Patterns used by most finance tracking apps, and Wragad's position on each:
 | Pattern | Seen in | In Wragad |
 |---|---|---|
 | Automatic import sits next to manual entry, it does not replace it | [Bankless Budget](https://banklessbudget.com/), [FinArt](https://finart.app/), [YNAB](https://support.ynab.com/en_us/how-to-add-transactions-in-ynab-HyDwA_byi) | Followed. Manual entry already worked first |
-| Four to six main sections: home or overview, transaction list, settings | Bankless Budget, FinArt, YNAB | Followed. Six menu items: Review, Inbox, Transactions, Overview, Sources, Settings |
+| Four to six main sections: home or overview, transaction list, settings | Bankless Budget, FinArt, YNAB | Followed. Six menu items: Review, Inbox, Transactions, Overview, Senders, Settings |
 | Category suggested by the system, then corrected on the transaction | Bankless Budget, FinArt | Planned together with the email reader |
 | Imported results can still be edited | Bankless Budget, FinArt, [Equilibrio](https://workspace.google.com/marketplace/app/equilibrio/1022979622650) | Followed. The edit form is the same for every source |
 | Import reports its counts, for example how many emails were read and how many transactions were added | Bankless Budget, [YNAB](https://support.ynab.com/en_us/linked-accounts-in-ynab-B1991f2Cc) | Works on the pull button: how many new emails and how many already existed (SK-30). The pull button shows no transaction count, because reading the emails runs separately, in the AI reader |
@@ -83,6 +83,6 @@ What this means for CP-13: other people who install Wragad must create their own
 | Question | Decision | Consequence |
 |---|---|---|
 | How to read Gmail | Both: OAuth with read-only permission as the main path, IMAP with an app password as an option | One IMAP dependency. Document 07 already has a note about this decision. The flow details are written when that phase is planned |
-| AI provider | Can be picked through `.env` (Claude, Gemini, OpenAI, or local Ollama), off by default | There are no rule parsers yet, so for now the AI reader's bulk read takes the emails that pass the Sources rules. The "Read with AI" button on a single email page reads that email even if it was ignored, because you chose it. Later, once rule parsers exist, it will only be used when the rules fail to read an email, and for receipt photos. If a cloud provider is picked, email contents and photos are sent there |
+| AI provider | Can be picked through `.env` (Claude, Gemini, OpenAI, or local Ollama), off by default | There are no rule parsers yet, so for now the AI reader's bulk read takes the emails that pass the Senders rules. The "Read with AI" button on a single email page reads that email even if it was ignored, because you chose it. Later, once rule parsers exist, it will only be used when the rules fail to read an email, and for receipt photos. If a cloud provider is picked, email contents and photos are sent there |
 | Training data for the email classifier model | A notebook and an export script. The owner runs them on their own email | Data and model live in `privat/`. The notebook goes into the repo without output |
 | Used by other people | One user per install | No owner column in the tables, no account sign-up |

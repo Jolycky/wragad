@@ -18,7 +18,7 @@ import {
 export const MAX_FORM_BYTES = 20_000
 const RECENT_ON_DASHBOARD = 5
 
-// Nama akun yang sudah diatur, untuk saran di isian "Paid with" (AK-14).
+// Nama akun yang sudah diatur, untuk saran di isian "Account" (AK-14).
 const accountNames = async (store: Store) => (await store.listAccounts()).map((a) => a.name)
 
 // Rute untuk layar Transaksi dan Bulan ini. Dipanggil sekali dari createApp.

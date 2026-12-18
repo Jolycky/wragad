@@ -109,7 +109,7 @@ test('WB-254 a budget save that loses a race to another save shows a message on 
   assert.match(await lost.text(), /That category already has a budget\./)
 })
 
-// ---------------------------------------------------------------- Sources and Settings
+// ---------------------------------------------------------------- Senders and Settings
 
 test('WB-243 a provider cannot be renamed to a taken domain, and defaults say whether anything was restored', async () => {
   const { store, post } = setup()
@@ -119,7 +119,7 @@ test('WB-243 a provider cannot be renamed to a taken domain, and defaults say wh
 
   const taken = await post('/sources/2', { nama: '[UJI] B', domain: 'a.test', aktif: 'ya' })
   assert.equal(taken.status, 400)
-  assert.match(await taken.text(), /Another provider already uses this domain\./)
+  assert.match(await taken.text(), /Another sender already uses this domain\./)
   assert.equal((await post('/sources/2', { nama: '', domain: 'b.test' })).status, 400, 'an invalid form is not saved')
 
   // Bawaan belum dipasang: dipulihkan. Sesudahnya tidak ada yang kurang, jadi alamatnya tanpa ?defaults.

@@ -200,7 +200,7 @@ export function transactionFormPage(props: {
   values: FormValues
   errors: FormErrors
   categories: Category[]
-  // Nama akun yang sudah diatur, disarankan di isian "Paid with" lewat datalist.
+  // Nama akun yang sudah diatur, disarankan di isian "Account" lewat datalist.
   accounts?: string[]
   fromReview?: boolean
   fromEmail?: { id: number; subject: string | null }
@@ -237,7 +237,7 @@ export function transactionFormPage(props: {
         {fromReview && <input type="hidden" name="from" value="review" />}
         {fromEmail && <input type="hidden" name="email" value={String(fromEmail.id)} />}
         <fieldset aria-describedby={errors.arah ? 'f-arah-salah' : undefined}>
-          <legend>Direction</legend>
+          <legend>Type</legend>
           {errors.arah && (
             <span class="salah" id="f-arah-salah">
               Fix this: {errors.arah}
@@ -287,7 +287,7 @@ export function transactionFormPage(props: {
           </Field>
         )}
 
-        <Field name="akun" label="Paid with" hint="Cash, a bank name, or a wallet name. Optional." error={errors.akun}>
+        <Field name="akun" label="Account" hint="Cash, a bank name, or a wallet name. Optional." error={errors.akun}>
           {(attrs) => (
             <input type="text" autocomplete="off" maxlength={100} value={values.akun} list="daftar-akun" {...attrs} />
           )}
@@ -389,7 +389,7 @@ export function monthPage(props: {
           <dd>{formatRupiah(sum('masuk'))}</dd>
         </div>
         <div class="angka">
-          <dt>Net</dt>
+          <dt>Cash flow</dt>
           <dd>
             <span class="sr">{net < 0 ? 'Minus ' : net > 0 ? 'Plus ' : ''}</span>
             {net < 0 ? '\u2212' : net > 0 ? '+' : ''}

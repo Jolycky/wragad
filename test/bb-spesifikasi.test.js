@@ -187,7 +187,7 @@ test('BB-33 direction is shown by a sign and a word, not by colour (TR-31), and 
   const overview = await app.get('/?month=2026-03')
   assert.equal(expenses(overview), 'Rp30.000')
   assert.match(overview, /<dt>Income<\/dt><dd>Rp100\.000<\/dd>/)
-  assert.match(overview, /<dt>Net<\/dt><dd>(?:<span class="sr">[^<]*<\/span>)?\+?Rp70\.000/)
+  assert.match(overview, /<dt>Cash flow<\/dt><dd>(?:<span class="sr">[^<]*<\/span>)?\+?Rp70\.000/)
 })
 
 // ---------------------------------------------------------------- Accounts
@@ -381,7 +381,7 @@ test('BB-39 Review states: an email read by AI waits unchecked, then confirm, no
   await app.post('/accounts', { nama: '[UJI] Dompet', saldo_awal: '100.000' })
 
   await app.email('bb-a')
-  assert.match(await app.get('/inbox'), /Not processed/)
+  assert.match(await app.get('/inbox'), /Waiting to be read/)
   assert.match(await queueReviewOnly(app, model), /read=1-0-0/)
 
   // Menunggu: ada di Review, tetapi tidak dihitung di mana pun (TA-35).
@@ -418,7 +418,7 @@ test('BB-39 Review states: an email read by AI waits unchecked, then confirm, no
   // Ubah: menyimpan lewat formulir juga menandainya sudah diperiksa (TA-33).
   const edit = /href="(\/transactions\/\d+\?from=review)"/.exec(await app.get('/review'))[1]
   const form = await app.get(edit)
-  const action = /<form[^>]*action="([^"]+)"/.exec(form)[1]
+  const action = /<form[^>]*action="(\/transactions\/[^"]+)"/.exec(form)[1]
   assert.equal((await app.post(action, trx({ merchant: '[UJI] Warung diubah', jumlah: '30.000', tanggal: '2026-03-12', akun: '[UJI] Dompet', from: 'review' }))).status, 303)
   assert.doesNotMatch(plain(main(await app.get('/review'))), /diubah/)
   assert.match(await app.get('/transactions?month=2026-03'), /\[UJI\] Warung diubah/)
@@ -455,14 +455,14 @@ test('BB-40 when the model fails: junk is a failed email, a model that answers w
   assert.equal(sent.headers.authorization, `Bearer ${AI_KEY}`, 'the key goes only in the header to the model')
   assert.ok(!sent.body.includes(AI_KEY))
 
-  // Model menjawab galat (500): membaca berhenti dan email tetap Not processed.
+  // Model menjawab galat (500): membaca berhenti dan email tetap Waiting to be read.
   model.status = 500
   await app.email('bb-menunggu-1')
   await app.email('bb-menunggu-2')
   const stopped = await app.post('/review/read')
   assert.match(stopped.headers.get('location'), /stopped=ditolak/)
   const inbox = await app.get('/inbox')
-  assert.equal((inbox.match(/Not processed/g) ?? []).length, 2, 'both emails wait for the next read')
+  assert.equal((inbox.match(/Waiting to be read/g) ?? []).length, 2, 'both emails wait for the next read')
   assert.match(plain(main(await app.get(stopped.headers.get('location')))), /stopp|could not|rejected/i)
 
   // Kunci tidak muncul di log atau di halaman mana pun.
@@ -698,7 +698,7 @@ test('BB-47 one email moves the Review count, the account balance, the budget, a
 
   // 2. Diperiksa dan diberi kategori lewat formulir ubah: saldo turun, anggaran 92%, lonceng berganti dari Review ke anggaran.
   const edit = /href="(\/transactions\/\d+\?from=review)"/.exec(await app.get('/review'))[1]
-  const action = /<form[^>]*action="([^"]+)"/.exec(await app.get(edit))[1]
+  const action = /<form[^>]*action="(\/transactions\/[^"]+)"/.exec(await app.get(edit))[1]
   assert.equal((await app.post(action, trx({ tanggal: day, jam: '08:00', jumlah: '9.200', merchant: '[UJI] Warung', akun: '[UJI] Dompet', kategori: '1', from: 'review' }))).status, 303)
   assert.match(await balance(), /Rp90\.800/)
   assert.match(await budgetLine(), /Rp9\.200 of Rp10\.000/)
@@ -717,4 +717,34 @@ test('BB-47 one email moves the Review count, the account balance, the budget, a
   await app.post(`/transactions/${id}/restore`, {})
   assert.match(await balance(), /Rp90\.800/)
   assert.equal(bellCount(await app.get('/')), 0, 'the dismissal still holds at the same level')
+})
+
+// Tombol tema dari luar: pilihan tersimpan di cookie, berlaku di semua halaman, dan hanya bisa diubah dari aplikasi sendiri.
+test('BB-48 Light and Dark: the choice is a cookie that every page follows, and other sites cannot change it', async (t) => {
+  const app = await boot(t)
+  const themeOf = async (path, cookie) => /<html lang="en"(?: data-theme="(\w+)")?>/.exec((await (await app.fetch(path, cookie ? { headers: { Cookie: cookie } } : undefined)).text()))?.[1]
+
+  assert.equal(await themeOf('/'), undefined, 'no choice yet, so the device decides')
+
+  const res = await app.post('/theme', { mode: 'dark', back: '/accounts' })
+  assert.equal(res.status, 303)
+  assert.equal(res.headers.get('location'), '/accounts')
+  const cookie = /^(theme=dark)/.exec(res.headers.get('set-cookie'))?.[1]
+  assert.ok(cookie, 'the cookie is set')
+  assert.match(res.headers.get('set-cookie'), /HttpOnly/)
+
+  for (const path of ['/', '/transactions', '/accounts', '/budgets', '/review', '/inbox', '/sources', '/settings', '/more', '/notifications', '/transactions/new']) {
+    assert.equal(await themeOf(path, cookie), 'dark', path)
+  }
+  assert.equal(await themeOf('/', 'theme=light'), 'light')
+  // Pindah ke Light lewat tombol lagi, lalu server dimulai ulang: pilihan ada di browser, bukan di server.
+  const light = await app.post('/theme', { mode: 'light', back: '/' })
+  assert.match(light.headers.get('set-cookie'), /^theme=light/)
+  await app.restart()
+  assert.equal(await themeOf('/', 'theme=light'), 'light', 'the choice survives a restart')
+
+  const foreign = await app.post('/theme', { mode: 'dark' }, 'http://jahat.example')
+  assert.equal(foreign.status, 403)
+  assert.equal(foreign.headers.get('set-cookie'), null)
+  assert.equal((await app.post('/theme', { mode: 'dark' }, null)).status, 403, 'a form without Origin is refused')
 })

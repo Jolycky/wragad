@@ -15,9 +15,9 @@ One Node process, one SQLite file, one user. The same code can also run on Cloud
 | Language | TypeScript, run by Node 26 |
 | Web framework | Hono, HTML rendered on the server with `hono/jsx` |
 | Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
-| Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail puller (all three only loaded on the Node path) |
+| Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail sync (all three only loaded on the Node path) |
 | JavaScript in the browser | None |
-| Tests | 226, with Node's built-in test runner |
+| Tests | 229, with Node's built-in test runner |
 
 ## 2. Goals and non-goals
 
@@ -92,7 +92,7 @@ The rule that keeps this structure: the core does not read `process.env` and doe
 | `src/imap.ts` | Read-only IMAP session. The only file that loads `imapflow` | Write anything to the mailbox |
 | `src/ai.ts` | The prompt to the model, checking its answer with the form rules, recording the result as a Needs review transaction | Mark an email failed because the model could not be reached |
 | `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Routes and page for the Review screen, the read button, the Confirm button | Touch SQL |
-| `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Routes and pages for Sources and Settings | Store secrets |
+| `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Routes and pages for Senders and Settings | Store secrets |
 | `src/web-kategori.tsx` | The fixed list of category icons and colours, and the category chip | Touch the database |
 | `src/routes-akun.ts`, `src/web-akun.tsx` | Routes and pages for Accounts: list with balances, add, edit | Store a balance |
 | `src/routes-anggaran.ts`, `src/web-anggaran.tsx` | Routes and pages for Budgets and Notifications | Store what was spent |
@@ -254,7 +254,7 @@ On Cloudflare there is a second path: the `email` handler in `worker.ts` parses 
 | `DB_PATH` | `./data/wragad.db` | |
 | `WEBHOOK_SECRET` | empty | Empty means the webhook rejects everything |
 | `ALLOWED_HOSTS` | empty | Extra host names, comma separated |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | empty | Account to pull email from. If either is empty, the puller does not run |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | empty | Account to pull email from. If either is empty, the Gmail sync does not run |
 | `IMAP_HOST`, `IMAP_PORT` | `imap.gmail.com`, 993 | Mail server. Always over TLS |
 | `SYNC_INTERVAL_MINUTES` | 15 | Gap between automatic syncs. 0 means only through the button |
 | `SYNC_SINCE_DAYS` | 30 | How far back to look for email |
@@ -281,7 +281,7 @@ The threat model: an app without login on its owner's computer, holding financia
 | Puller changes the mailbox | Mailbox is opened read-only and contents are fetched without marking them read | `imap.ts` |
 | Unauthorized MCP client reads or records | Token from `.env`, at least 32 characters, compared through SHA-256. Without a token, the endpoint does not exist | `node.ts` (token length), `app.ts` (comparison) |
 | Email contents give orders to an AI client (prompt injection) | The `get_email` tool description calls email contents data. This is only advice for the client, not a guarantee | `mcp.ts` |
-| Email contents give orders to the AI reader (prompt injection) | Not defended in the model. Results judged to be transactions always have the Needs review status and are not counted until confirmed. A "not a transaction" result is ignored right away, so a disguised transaction email can be missed, but it is still saved with its note. Bulk reading only takes Not processed emails, which come from active providers. The "Read with AI" button on a single email page can read any email that is not yet Read on purpose, including ignored ones, because the owner chose it | `ai.ts`, `store.ts` |
+| Email contents give orders to the AI reader (prompt injection) | Not defended in the model. Results judged to be transactions always have the Needs review status and are not counted until confirmed. A "not a transaction" result is ignored right away, so a disguised transaction email can be missed, but it is still saved with its note. Bulk reading only takes Waiting to be read emails, which come from active providers. The "Read with AI" button on a single email page can read any email that is not yet Read on purpose, including ignored ones, because the owner chose it | `ai.ts`, `store.ts` |
 | Email contents leak to a cloud provider | The AI reader is off by default. Local Ollama is supported. Headers and Message-ID are not sent. The target address is written to the log at startup | `node.ts`, `ai.ts` |
 | API key leaks | Only read from the environment, only sent in a header, never to the log, database, or pages | `node.ts`, `ai.ts` |
 | Form submitted from another site (CSRF) | The Origin or Sec-Fetch-Site header must be from the app itself | `app.ts` |
@@ -302,8 +302,8 @@ App logs right now are only startup, migration, and error lines. Email contents 
 
 | Kind | Count | How |
 |---|---|---|
-| White box | 179 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
-| Black box | 47 | Runs `node dist/node.js` on a random port, only over HTTP |
+| White box | 181 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
+| Black box | 48 | Runs `node dist/node.js` on a random port, only over HTTP |
 
 CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.
 
@@ -343,7 +343,7 @@ The image is built in three stages: compile, dependencies without development to
 - The "1 MB" limit for email bodies is actually counted in characters, not bytes. For Latin text the two are almost the same. For other scripts they can differ by several times.
 - Loki does not delete old logs.
 - The Cloudflare path is not tested by CI.
-- The Gmail puller has only been tried against a fake IMAP server, not against real Gmail.
+- The Gmail sync has only been tried against a fake IMAP server, not against real Gmail.
 - The pull button makes the page wait until the sync finishes. The limit of 100 new emails per sync is meant to keep it short, but how long it takes has never been measured against Gmail, and the summary list that is read first has no limit.
 - The AI reader has only been tried with Ollama and the `gemma2:2b` model. That model obeyed injected instructions in made-up emails.
 - The read button makes the page wait until reading finishes: at most ten emails, and no new email is taken after 90 seconds. One request is limited to 60 seconds, so at most about two and a half minutes. With a small local model, ten emails take about ten seconds. Model answers over 1 MB are not read.
@@ -354,6 +354,6 @@ The image is built in three stages: compile, dependencies without development to
 
 The order is in `07-rencana-lokal.md`. The nearest items:
 
-1. Try the puller against real Gmail, after the owner sets the app password.
+1. Try the Gmail sync against real Gmail, after the owner sets the app password.
 2. The first parser as a pure function with masked fixtures (planned, phase 2).
 3. Try the AI reader on real bank emails, with a bigger local model and with one cloud provider if the owner picks one.

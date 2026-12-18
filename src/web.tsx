@@ -1,4 +1,5 @@
 import type { Context } from 'hono'
+import { getCookie } from 'hono/cookie'
 import type { Child } from 'hono/jsx'
 import { createContext, useContext } from 'hono/jsx'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -13,6 +14,15 @@ const SITE = 'Wragad'
 // Arah visual dan alasan tiap nilai ada di DESIGN.md. Rasio kontras tiap pasangan diukur di sana.
 // --garis hanya hiasan. --batas membawa arti (tepi lencana dan kotak), jadi minimal 3:1.
 // --aksen hanya untuk yang butuh tindakan pemilik. Tautan dan fokus sengaja memakai --fg.
+// Nilai tema gelap ditulis sekali dan dipasang di dua tempat: untuk yang memilih Dark lewat tombol,
+// dan untuk yang belum memilih tetapi perangkatnya gelap.
+const DARK = `
+    --bg: #161513; --surface: #211f1c; --fg: #eceae5; --muted: #a9a59c;
+    --garis: #33302c; --batas: #8c887f;
+    --kanvas: #0f0e0d; --bayang: none;
+    --aksen: #f5b783; --aksen-latar: #3a2312; --aksen-batas: #d98a47;
+    --k1: #338ced; --k2: #00a888; --k3: #d28e05; --k4: #e24d8b; --k5: #0aac23; --k6: #9887ef; --k7: #eb6263;
+`
 const css = `
 :root {
   color-scheme: light dark;
@@ -25,14 +35,11 @@ const css = `
   /* Tujuh warna kategori, urutan tetap. Diuji dengan validate_palette.js, hasilnya di docs/17-spec-categories.md. */
   --k1: #257de0; --k2: #00b894; --k3: #f2a600; --k4: #ee7fac; --k5: #008a17; --k6: #6a4ce2; --k7: #ec4647;
 }
+/* Tema: cookie "theme" mengisi data-theme di <html>. Tanpa cookie, tema mengikuti perangkat. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; ${DARK} }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161513; --surface: #211f1c; --fg: #eceae5; --muted: #a9a59c;
-    --garis: #33302c; --batas: #8c887f;
-    --kanvas: #0f0e0d; --bayang: none;
-    --aksen: #f5b783; --aksen-latar: #3a2312; --aksen-batas: #d98a47;
-    --k1: #338ced; --k2: #00a888; --k3: #d28e05; --k4: #e24d8b; --k5: #0aac23; --k6: #9887ef; --k7: #eb6263;
-  }
+  :root:not([data-theme="light"]) { ${DARK} }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--kanvas); color: var(--fg); font: 1rem/1.5 system-ui, sans-serif; }
@@ -67,7 +74,21 @@ body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 .hitung { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--aksen-batas); border-radius: 0.625rem; background: var(--aksen-latar); color: var(--aksen); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tab .hitung { position: absolute; top: 0.25rem; left: calc(50% + 0.375rem); }
 /* Lonceng di bar atas HP: target 44 px, angka menempel di pojok kanan atas ikon. */
-.lonceng { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: auto; border-radius: var(--sudut); color: var(--fg); }
+.lonceng { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: var(--sudut); color: var(--fg); }
+/* Tombol tema: dua tombol, Light dan Dark. Yang aktif diberi latar. Sebelum ada pilihan, yang aktif
+   ditentukan perangkat, jadi tampilannya tetap benar tanpa JavaScript. */
+.tema { display: inline-flex; gap: 0.25rem; margin: 0; padding: 0.125rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); }
+.tema button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 44px; min-height: 44px; padding: 0 0.75rem; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.tema button:hover { color: var(--fg); }
+.tema button[aria-pressed="true"], :root:not([data-theme]) .tema button[value="light"] { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: inset 0 0 0 1px var(--batas); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .tema button[value="light"] { background: transparent; color: var(--muted); font-weight: 400; box-shadow: none; }
+  :root:not([data-theme]) .tema button[value="dark"] { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: inset 0 0 0 1px var(--batas); }
+}
+.atas-sempit .tema { margin-left: auto; margin-right: 0.25rem; }
+.atas-sempit .tema button { padding: 0; }
+.tema .teks { display: none; }
+.samping .tema .teks { display: inline; }
 .lonceng[aria-current="page"] .ikon { stroke-width: 2.25; }
 .lonceng .hitung { position: absolute; top: 0.125rem; right: 0; }
 /* Batang anggaran: panjang sesuai bagian yang terpakai, warna kategori. Penuh atau lewat memakai aksen. */
@@ -292,6 +313,8 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   .menu a[aria-current="page"] { background: var(--surface); color: var(--fg); font-weight: 600; }
   .menu a:focus-visible { outline-offset: -3px; }
   .menu .hitung { margin-left: auto; }
+  .samping .tema { margin: 0 0.25rem; }
+  .samping .tema button { flex: 1; }
 }
 `
 
@@ -316,7 +339,7 @@ export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n ===
 // Status ditulis untuk manusia. Nilai yang tidak dikenal ditampilkan apa adanya,
 // supaya status baru di database tidak hilang diam-diam dari layar.
 export const STATUS_LABELS: Record<string, string> = {
-  baru: 'Not processed',
+  baru: 'Waiting to be read',
   terparse: 'Read',
   gagal: "Couldn't read",
   diabaikan: 'Ignored',
@@ -338,8 +361,8 @@ const MAIN_MENU = [
   { key: 'notifications', href: '/notifications', label: 'Notifications', icon: 'notifications' },
 ] as const
 const OTHER_MENU = [
-  { key: 'inbox', href: '/inbox', label: 'Inbox', icon: 'inbox', about: 'Every email from your banks and wallets, with its read status.' },
-  { key: 'sources', href: '/sources', label: 'Sources', icon: 'sources', about: 'Which senders count as banks and wallets, and which subjects to accept.' },
+  { key: 'inbox', href: '/inbox', label: 'Inbox', icon: 'inbox', about: 'Every email from your banks and wallets, showing whether it was read.' },
+  { key: 'sources', href: '/sources', label: 'Senders', icon: 'sources', about: 'Which senders count as banks and wallets, and which subjects to accept.' },
   { key: 'settings', href: '/settings', label: 'Settings', icon: 'settings', about: 'Your display name and your categories.' },
 ] as const
 
@@ -366,6 +389,8 @@ const ICONS = {
   inbox: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>,
   sources: <path d="M4 5h16l-6 7v6l-4 2v-8z" />,
   settings: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></>,
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />,
 }
 
 function Icon(props: { name: keyof typeof ICONS }) {
@@ -393,6 +418,36 @@ function Waiting(props: { n: number; label?: string }) {
 type CountingStore = Pick<Store, 'countUnconfirmed' | 'emailStats' | 'listBudgets' | 'getSetting'>
 const StoreContext = createContext<CountingStore | null>(null)
 
+// Pilihan tema dan halaman yang sedang dibuka, supaya tombol tema bisa mengembalikan pemakai ke sini.
+// Tema kosong berarti belum memilih: tampilan mengikuti perangkat.
+export type Theme = 'light' | 'dark'
+export const parseTheme = (value: string | undefined): Theme | undefined =>
+  value === 'light' || value === 'dark' ? value : undefined
+// Hanya jalur di aplikasi ini yang boleh jadi tujuan kembali. "//host" dan "/\host" akan keluar dari situs.
+// Karakter kendali ditolak semuanya: browser membuang tab dan baris baru di dalam alamat, jadi "/<tab>//host"
+// akan dibaca sebagai "//host".
+const hasControl = (text: string) => [...text].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
+export const safeBack = (value: unknown): string =>
+  typeof value === 'string' && /^\/(?![/\\])/.test(value) && !hasControl(value) ? value : '/'
+const ThemeContext = createContext<{ theme: Theme | undefined; back: string }>({ theme: undefined, back: '/' })
+
+function ThemeSwitch(props: { theme: Theme | undefined; back: string }) {
+  const { theme, back } = props
+  return (
+    <form class="tema" method="post" action="/theme" aria-label="Color mode">
+      <input type="hidden" name="back" value={back} />
+      <button type="submit" name="mode" value="light" aria-label="Light mode" aria-pressed={theme ? String(theme === 'light') : undefined}>
+        <Icon name="sun" />
+        <span class="teks">Light</span>
+      </button>
+      <button type="submit" name="mode" value="dark" aria-label="Dark mode" aria-pressed={theme ? String(theme === 'dark') : undefined}>
+        <Icon name="moon" />
+        <span class="teks">Dark</span>
+      </button>
+    </form>
+  )
+}
+
 // Yang menunggu di Tinjau: transaksi Perlu dicek ditambah email yang gagal dibaca.
 // Notifikasi yang belum ditutup dihitung dari keadaan yang sama (docs/19).
 async function menuCounts(store: CountingStore | null): Promise<{ waiting: number; notices: number }> {
@@ -409,15 +464,24 @@ async function menuCounts(store: CountingStore | null): Promise<{ waiting: numbe
 
 // Pengganti c.html untuk halaman yang memakai Layout. Tanpa penyimpan (halaman error), angka menu tidak tampil.
 export function render(c: Context, store: CountingStore | null, page: Child, status?: ContentfulStatusCode) {
-  return c.html(<StoreContext.Provider value={store}>{page}</StoreContext.Provider>, status)
+  const theme = parseTheme(getCookie(c, 'theme'))
+  const back = safeBack(new URL(c.req.url).pathname + new URL(c.req.url).search)
+  return c.html(
+    <ThemeContext.Provider value={{ theme, back }}>
+      <StoreContext.Provider value={store}>{page}</StoreContext.Provider>
+    </ThemeContext.Provider>,
+    status,
+  )
 }
 
 export async function Layout(props: { title: string; current?: MenuKey; children: Child }) {
+  // Konteks dibaca sebelum await pertama: sesudahnya Hono tidak menjamin nilainya masih ada.
+  const { theme, back } = useContext(ThemeContext)
   const { waiting, notices } = await menuCounts(useContext(StoreContext))
   const mark = (key: MenuKey) => (props.current === key ? 'page' : undefined)
   const inMore = props.current === 'more' || MORE_PAGES.some((item) => item.key === props.current)
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -430,6 +494,7 @@ export async function Layout(props: { title: string; current?: MenuKey; children
         </a>
         <div class="atas-sempit">
           <p class="situs">{SITE}</p>
+          <ThemeSwitch theme={theme} back={back} />
           <a class="lonceng" href="/notifications" aria-current={mark('notifications')}>
             <Icon name="notifications" />
             <span class="sr">Notifications</span>
@@ -466,6 +531,7 @@ export async function Layout(props: { title: string; current?: MenuKey; children
                 ))}
               </ul>
             </nav>
+            <ThemeSwitch theme={theme} back={back} />
           </header>
           <div>
             <main id="isi" class="lebar">
@@ -473,7 +539,7 @@ export async function Layout(props: { title: string; current?: MenuKey; children
             </main>
             <footer class="kaki">
               <div class="lebar">
-                <p>This design is still a draft. Its direction is written in DESIGN.md and the owner has not approved it yet.</p>
+                <p>Draft design. The look of this app is still being refined.</p>
               </div>
             </footer>
           </div>
@@ -599,8 +665,8 @@ function SyncBox(props: { sync: SyncView; primary: boolean }) {
       )}
       {last !== null && !last.ok && last.reason === 'tanpa-penyedia' && (
         <p>
-          The pull on {when} fetched nothing, because no provider is active. Turn on at least one on the{' '}
-          <a href="/sources">Sources</a> page.
+          The pull on {when} fetched nothing, because no sender is active. Turn on at least one on the{' '}
+          <a href="/sources">Senders</a> page.
         </p>
       )}
       {last !== null && !last.ok && last.reason !== 'tanpa-penyedia' && (
@@ -627,14 +693,14 @@ export function listPage(emails: StoredEmail[], sync: SyncView = { enabled: fals
           title="No emails have arrived yet"
           action={sync.enabled ? undefined : { href: '/sources', label: 'Set up recognized senders' }}
         >
-          <p>Transaction emails from banks and wallets will line up here by day, each with its read status.</p>
+          <p>Transaction emails from banks and wallets will line up here by day, each showing whether it was read.</p>
           {sync.enabled ? (
             <p>
-              Only emails from active providers are pulled. You can change the list on the <a href="/sources">Sources</a> page.
+              Only emails from active senders are pulled. You can change the list on the <a href="/sources">Senders</a> page.
             </p>
           ) : (
             <p>
-              The Gmail puller is not set up. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the .env file, then restart
+              Gmail is not connected. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the .env file, then restart
               the app. The steps are in the README, section "Pulling email from Gmail".
             </p>
           )}

@@ -11,10 +11,10 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
   const { providers, stats } = props
   const missing = DEFAULT_PROVIDERS.filter((d) => !providers.some((p) => p.domain === d.domain)).length
   return (
-    <Layout title="Email sources" current="sources">
-      <h1>Email sources</h1>
+    <Layout title="Email senders" current="sources">
+      <h1>Email senders</h1>
       <p class="ringkas">
-        Emails from the active providers in this list, with subjects that pass their rules, join the queue to be read as
+        Emails from the active senders in this list, with subjects that pass their rules, are queued to be read as
         transactions. Other emails are still saved, only marked Ignored, except that bodies over 1 MB are not kept.
       </p>
       {props.notice && (
@@ -31,7 +31,7 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
           {stats.length === 0 ? (
             <EmptyState title="No emails have arrived yet" as="h3">
               <p>
-                In Docker, emails arrive through the Gmail puller or the webhook. On Cloudflare, they arrive through Email
+                In Docker, emails arrive through the Gmail sync or the webhook. On Cloudflare, they arrive through Email
                 Routing. How to set these up is in the README, sections "Pulling email from Gmail", "Sending a test email",
                 and "On Cloudflare Workers".
               </p>
@@ -65,7 +65,7 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
 
       <section class="kartu">
         <header class="kartu-kepala">
-          <h2>Recognized providers</h2>
+          <h2>Banks and wallets we read</h2>
         </header>
         <ul class="daftar">
             {providers.map((p) => (
@@ -93,14 +93,14 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
       </section>
       <p class="aksi">
         <a class="tombol" href="/sources/new">
-          Add provider
+          Add sender
         </a>
       </p>
       {missing > 0 && (
         <form method="post" action="/sources/defaults">
           <p class="aksi">
             <button class="tombol kedua" type="submit">
-              Restore {count(missing, 'default provider')}
+              Restore {count(missing, 'default sender')}
             </button>
           </p>
         </form>
@@ -112,12 +112,12 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
 export function providerFormPage(props: { id?: number; values: ProviderFormValues; errors: ProviderFormErrors }) {
   const { id, values, errors } = props
   const editing = id !== undefined
-  const title = editing ? 'Edit provider' : 'Add provider'
+  const title = editing ? 'Edit sender' : 'Add sender'
   const errorCount = Object.keys(errors).length
   return (
     <Layout title={title} current="sources">
       <a class="kembali" href="/sources">
-        Back to email sources
+        Back to email senders
       </a>
       <h1>{title}</h1>
       {errorCount > 0 && (
@@ -126,7 +126,7 @@ export function providerFormPage(props: { id?: number; values: ProviderFormValue
         </p>
       )}
       <form class="isian kartu" method="post" action={editing ? `/sources/${id}` : '/sources'}>
-        <Field name="nama" label="Provider name" hint="The bank or wallet name, so you can recognize it in the list." error={errors.nama}>
+        <Field name="nama" label="Name" hint="The bank or wallet name, so you can recognize it in the list." error={errors.nama}>
           {(attrs) => <input type="text" autocomplete="off" required maxlength={100} value={values.nama} {...attrs} />}
         </Field>
         <Field
@@ -156,12 +156,12 @@ export function providerFormPage(props: { id?: number; values: ProviderFormValue
         <div class="pilihan">
           <label>
             <input type="checkbox" name="aktif" value="ya" checked={values.aktif === 'ya'} />
-            Active. If unchecked, emails from this provider are ignored.
+            Active. If unchecked, emails from this sender are ignored.
           </label>
         </div>
         <p class="aksi">
           <button class="tombol" type="submit">
-            {editing ? 'Save changes' : 'Save provider'}
+            {editing ? 'Save changes' : 'Save sender'}
           </button>
         </p>
       </form>

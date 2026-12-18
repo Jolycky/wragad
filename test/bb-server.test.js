@@ -296,11 +296,11 @@ test('BB-25 email from a recognized provider is not processed yet, email from ot
   await post({ messageId: 'bb-asing', from: 'promo@toko.test', subject: '[UJI] asing' })
   const home = await (await get('/inbox')).text()
   const statusOf = (subject) => home.match(new RegExp(`${subject}.*?class="lencana[^"]*">([^<]+)<`, 's'))?.[1]
-  assert.equal(statusOf('\\[UJI\\] dikenal'), 'Not processed')
+  assert.equal(statusOf('\\[UJI\\] dikenal'), 'Waiting to be read')
   assert.equal(statusOf('\\[UJI\\] asing'), 'Ignored')
 })
 
-test('BB-26 a provider turned off on the Sources screen makes its emails ignored, and that rule persists', async () => {
+test('BB-26 a provider turned off on the Senders screen makes its emails ignored, and that rule persists', async () => {
   const sources = await (await get('/sources')).text()
   const id = sources.match(/href="\/sources\/(\d+)">\s*<span>\s*<span class="subjek">SeaBank/)[1]
   const saved = await postForm(`/sources/${id}`, { nama: 'SeaBank', domain: 'seabank.co.id', kata_terima: '', kata_tolak: '' })

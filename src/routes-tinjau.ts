@@ -79,7 +79,7 @@ export function reviewRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps:
         messagePage(
           'Transaction not found',
           `There is no transaction with ID "${c.req.param('id')}" that can be confirmed.`,
-          'The transaction may already have been removed from the queue.',
+          'The transaction may already have been removed from Review.',
         ),
         404,
       )

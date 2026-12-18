@@ -143,12 +143,12 @@ test('WB-201 the model reply is checked with the form rules, and the request car
   assert.equal(await reasonOf(reader([new Response(broken)]).ai.read(e)), 'koneksi')
 })
 
-test('WB-202 reading Not processed emails: transactions join the queue, non-transactions are ignored, failures are recorded (TA-10, TA-21..TA-25)', async () => {
+test('WB-202 reading Waiting to be read emails: transactions join the queue, non-transactions are ignored, failures are recorded (TA-10, TA-21..TA-25)', async () => {
   const store = await setup([email(1), email(2), email(3), email(4, { status: 'diabaikan' })])
   // Terbaru dulu: email 3, lalu 2, lalu 1.
   const { ai, calls } = reader([TRANSACTION, NOT_TRANSACTION, 'bukan json'])
   assert.deepEqual(await readPending(store, ai, NOW), { added: 1, skipped: 1, failed: 1, stopped: null })
-  assert.equal(calls.length, 3, 'emails ignored by the Sources rules are not sent to the model')
+  assert.equal(calls.length, 3, 'emails ignored by the Senders rules are not sent to the model')
   assert.deepEqual(
     calls.map((c) => c.body.messages[1].content.match(/Subjek: (.*)/)[1]),
     ['[UJI] Email 3', '[UJI] Email 2', '[UJI] Email 1'],
@@ -183,7 +183,7 @@ test('WB-202 reading Not processed emails: transactions join the queue, non-tran
   assert.equal(late.calls.length, 0)
 })
 
-test('WB-203 a model that cannot be reached stops the reading, the remaining emails stay Not processed (TA-24, TA-36)', async (t) => {
+test('WB-203 a model that cannot be reached stops the reading, the remaining emails stay Waiting to be read (TA-24, TA-36)', async (t) => {
   t.mock.method(console, 'error', () => {})
   const store = await setup([email(1), email(2), email(3)])
   const summary = await readPending(store, reader([TRANSACTION, new TypeError('fetch failed')]).ai, NOW)
@@ -217,7 +217,7 @@ test('WB-204 Review screen: marked in the menu with its waiting count (LN-14, LN
   await store.setEmailStatus(2, 'gagal', '[UJI] alasan gagal')
   await addReviewItem(store, { emailId: 1 })
   const withoutAi = await (await page(store).get('/review')).text()
-  assert.match(withoutAi, /Not processed: 1 email\. The AI reader is off/)
+  assert.match(withoutAi, /Waiting to be read: 1 email\. The AI reader is off/)
   // Satu transaksi Perlu dicek dan satu email gagal dibaca: dua yang menunggu, di menu samping dan di tab bawah.
   for (const cls of ['menu', 'tab']) {
     const nav = withoutAi.match(new RegExp(`<nav class="${cls}"[^>]*>.*?</nav>`, 's'))[0]

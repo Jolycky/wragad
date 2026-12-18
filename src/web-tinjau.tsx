@@ -22,10 +22,10 @@ function NoticeBox(props: { notice: ReviewNotice }) {
   return (
     <div class="kabar" role="status">
       {n.kind === 'confirmed' && <p>Transaction confirmed. It is now counted.</p>}
-      {n.kind === 'restored' && <p>Transaction returned to the queue.</p>}
+      {n.kind === 'restored' && <p>Transaction moved back to Review.</p>}
       {n.kind === 'deleted' && (
         <>
-          <p>Transaction removed from the queue.</p>
+          <p>Transaction removed from Review.</p>
           <form method="post" action={`/transactions/${n.id}/restore`}>
             <input type="hidden" name="from" value="review" />
             <button class="tombol kedua" type="submit">
@@ -46,7 +46,7 @@ function ReadBox(props: { view: ReviewView }) {
     return (
       <div class="kabar tarik" role="status">
         <p>
-          Not processed: {count(pending, 'email')}. The AI reader is off, so record them by hand from each email's page.
+          Waiting to be read: {count(pending, 'email')}. The AI reader is off, so record them by hand from each email's page.
           How to turn on the AI reader is in the README, section "AI reader (optional)".
         </p>
       </div>
