@@ -46,7 +46,7 @@ export function readTransactionForm(
 
   const amount = parseRupiah(values.jumlah)
   if (amount === null) {
-    errors.jumlah = 'The amount must be whole rupiah above zero, without commas. You can use dots as thousands separators.'
+    errors.jumlah = 'The amount must be a whole number above zero, without commas. You can use dots as thousands separators.'
   }
 
   if (values.arah !== 'keluar' && values.arah !== 'masuk') errors.arah = 'Choose expense or income.'

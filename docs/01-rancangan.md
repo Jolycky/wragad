@@ -18,7 +18,7 @@ That proof shows up in three places:
 
 Email was chosen because it does not depend on the phone and does not need a native app.
 
-The biggest risk in this project is not technical: not every transaction produces an email. QRIS payments from mobile banking often show up only as a notification. Before writing code, check what percentage of your transactions have an email (see `04-tugas-manual.md`, task 1). If it is under half, this design needs a second source (section 8).
+The biggest risk in this project is not technical: not every transaction produces an email. QRIS payments from mobile banking often show up only as a notification. Before writing code, check what percentage of your transactions have an email. If it is under half, this design needs a second source (section 8).
 
 ## 2. Similar apps worth studying
 
@@ -28,11 +28,11 @@ Star counts were taken from the GitHub API on 6 December 2026.
 
 | Project | Stars | License | What is worth studying |
 |---|---|---|---|
-| [Actual Budget](https://github.com/actualbudget/actual) | 30.712 | MIT | Local-first, automatic categorization rules, a dense transaction list UI. |
-| [Firefly III](https://github.com/firefly-iii/firefly-iii) | 25.409 | AGPL-3.0 | Double-entry account model, "rules" for categorization, an importer separate from the core app. |
-| [Sure](https://github.com/we-promise/sure) | 19.172 | AGPL-3.0 | Community continuation of Maybe Finance. An example of a personal finance dashboard. |
-| [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) | 6.220 | MIT | Lightweight, a single binary, phone-friendly. Closest to the scale of this project. |
-| [Cashew](https://github.com/jameskokoska/Cashew) | 4.861 | GPL-3.0 | Phone app, fast manual entry. Good for interaction ideas. |
+| [Actual Budget](https://github.com/actualbudget/actual) | 30,712 | MIT | Local-first, automatic categorization rules, a dense transaction list UI. |
+| [Firefly III](https://github.com/firefly-iii/firefly-iii) | 25,409 | AGPL-3.0 | Double-entry account model, "rules" for categorization, an importer separate from the core app. |
+| [Sure](https://github.com/we-promise/sure) | 19,172 | AGPL-3.0 | Community continuation of Maybe Finance. An example of a personal finance dashboard. |
+| [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) | 6,220 | MIT | Lightweight, a single binary, phone-friendly. Closest to the scale of this project. |
+| [Cashew](https://github.com/jameskokoska/Cashew) | 4,861 | GPL-3.0 | Phone app, fast manual entry. Good for interaction ideas. |
 
 None of these five reads transaction emails. They rely on CSV import or bank aggregators that are not available in Indonesia. That is the gap this project fills.
 
@@ -58,7 +58,7 @@ These are not equal options, because they answer different questions.
 
 A webhook is how another system tells your app that something happened. The direction is inbound (push), and it runs by itself with nobody waiting.
 
-MCP is how an AI (for example Claude) calls functions in your app. The direction is pulled (pull), and it only runs when an active AI session asks for it.
+MCP is how an AI (for example Claude) calls functions in your app. It is pull-based: it only runs when an active AI session asks for it.
 
 For logging a transaction when an email arrives, MCP does not fit: a Claude session would have to stay alive all the time, and every email would cost tokens. A webhook fits: free, instant, no AI needed.
 
@@ -207,4 +207,5 @@ All of this is phase 5. Do not work on it before the phase 0 data shows it is re
 2. Do you have a domain you can manage on Cloudflare? If not, start with option B.
 3. Which banks and e-wallets get the first parser? Pick the one that sends the most email.
 4. Visual direction (see the design guidelines).
-5. Interface language: Indonesian only, or two languages? Decided 18 December 2026: English only, for the interface and the documents.
+
+Decided 18 December 2026: the interface language. Instead of Indonesian only or two languages, the interface and the documents are in English only.

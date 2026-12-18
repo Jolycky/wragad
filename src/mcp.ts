@@ -40,7 +40,7 @@ export function createMcpServer(store: Store, now: () => string = () => new Date
     'list_transactions',
     {
       description:
-        'Lists the transactions in one WIB month, newest first. Amounts are whole rupiah. Transactions read from email that the owner has not checked yet are left out.',
+        'Lists the transactions in one WIB month, newest first. Amounts are whole rupiah. Leaves out transactions read from email that are not yet checked by the owner.',
       inputSchema: { month: monthArg },
       annotations: readOnly,
     },
@@ -56,7 +56,7 @@ export function createMcpServer(store: Store, now: () => string = () => new Date
     'month_summary',
     {
       description:
-        'Total expenses and income in one WIB month, with a breakdown by category. Transactions read from email that the owner has not checked yet are left out.',
+        'Total expenses and income in one WIB month, with a breakdown by category. Leaves out transactions read from email that are not yet checked by the owner.',
       inputSchema: { month: monthArg },
       annotations: readOnly,
     },
@@ -119,7 +119,7 @@ export function createMcpServer(store: Store, now: () => string = () => new Date
     'add_transaction',
     {
       description:
-        'Records one transaction. If the transaction was read from an email, include emailId: that email is then marked as read and cannot be recorded twice.',
+        'Records one transaction. If the transaction was read from an email, include emailId. That email is then marked as read and cannot be recorded twice.',
       inputSchema: {
         date: z.string().describe('Date in WIB, in YYYY-MM-DD form.'),
         time: z.string().describe('Time in WIB, in HH:MM form.'),

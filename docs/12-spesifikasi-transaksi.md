@@ -4,7 +4,7 @@ Written 18 December 2026. Each requirement points to the test or check that prov
 
 ## Scope
 
-The `transaksi` and `kategori` tables, adding transactions through a form, the Transactions screen, and the Overview screen. No new dependencies and no JavaScript in the browser.
+This specification covers the `transaksi` and `kategori` tables, adding transactions through a form, the Transactions screen, and the Overview screen. No new dependencies and no JavaScript in the browser.
 
 Out of scope: the email parser, the Review screen, managing categories from the web page (next PR), and the MCP server.
 
@@ -75,7 +75,7 @@ The owner can add one cash expense from a phone within 30 seconds, and see this 
 | TR-50 | A form from another site or without Origin is rejected with 403 and does not change data | WB-119, BB-22 |
 | TR-51 | Form contents are shown as characters, not tags | WB-120 |
 | TR-52 | Form bodies over 20 KB are rejected | WB-121 |
-| TR-53 | A transaction number that does not exist or is invalid is answered with 404 on every route | WB-118 |
+| TR-53 | A transaction ID that does not exist or is invalid is answered with 404 on every route | WB-118 |
 | TR-54 | The menu only holds pages that exist | WB-80, BB-24 |
 
 ## Browser check results, 18 December 2026

@@ -215,7 +215,7 @@ test('WB-179 the pull button runs a pull, returns to the list, and the result is
   const res = await post('/sync')
   assert.deepEqual([res.status, res.headers.get('location')], [303, '/'])
   const after = await (await get('/')).text()
-  assert.match(after, /Last pulled on Saturday, 31 Jan 2026 at 10:00 WIB: 1 new, 0 already saved\./)
+  assert.match(after, /Last pulled on Saturday, 31 Jan 2026 at 10:00 WIB: 1 new email, 0 emails already saved\./)
   assert.match(after, /\[UJI\] Transaksi/)
   assert.match(after, /<button class="tombol kedua" type="submit">Pull emails now<\/button>/, 'once there is content, the button steps back')
 })

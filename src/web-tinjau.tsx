@@ -57,8 +57,9 @@ function ReadBox(props: { view: ReviewView }) {
     <div class={stopped ? 'kabar tarik gagal' : 'kabar tarik'} role="status">
       {summary && (
         <p>
-          Last read: {summary.added} became transactions, {summary.skipped} not transactions, {summary.failed} couldn't be
-          read.
+          Last read: {count(summary.added, 'email became a transaction', 'emails became transactions')},{' '}
+          {count(summary.skipped, 'email was not a transaction', 'emails were not transactions')},{' '}
+          {count(summary.failed, "email couldn't be read", "emails couldn't be read")}.
           {stopped && ` Stopped partway. ${AI_PROBLEMS[stopped]}`}
         </p>
       )}

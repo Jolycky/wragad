@@ -356,7 +356,7 @@ function SyncBox(props: { sync: SyncView; primary: boolean }) {
       {last === null && <p>No emails have been pulled from Gmail yet.</p>}
       {last?.ok && (
         <p>
-          Last pulled on {when}: {last.added} new, {last.known} already saved.
+          Last pulled on {when}: {count(last.added, 'new email')}, {count(last.known, 'email')} already saved.
           {last.headerOnly > 0 &&
             ` ${count(last.headerOnly, 'email was', 'emails were')} too large, so only the sender and subject were saved.`}
           {last.more && ' Some older emails have not been pulled yet. Pull again to continue.'}

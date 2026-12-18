@@ -61,9 +61,9 @@ The Claude documentation says this layer is mainly for trying and comparing mode
 |---|---|---|
 | TA-30 | Review is the first menu item | WB-204 |
 | TA-31 | Its focal point is the "Needs review" card: transactions with the Needs review status, newest first, each with a link to its source email | WB-204, seen in the browser |
-| TA-32 | Each transaction has three actions: Confirm, Edit, and Not a transaction. Not a transaction deletes, with an Undo button | WB-205 |
+| TA-32 | Each transaction has three actions: Confirm, Edit, and Not a transaction. Choosing Not a transaction deletes the transaction and shows an Undo button | WB-205 |
 | TA-33 | Editing a transaction through the form also marks it confirmed | WB-205 |
-| TA-34 | Emails with the Couldn't read status are shown with their reason, and link to their email page, where they can be added by hand or read again | WB-204 |
+| TA-34 | Emails with the Couldn't read status are shown with their reason. Each one links to its email page, where a transaction can be added by hand or the email can be read again | WB-204 |
 | TA-35 | Needs review transactions are not counted in Transactions, Overview, and the MCP tools. Overview says how many are waiting for review | WB-206 |
 | TA-36 | The notice for the last read says how many became transactions, how many were not, how many failed, and why it stopped if it stopped | WB-203, WB-204 |
 | TA-37 | The empty state says why it is empty and gives one next step | WB-204 |

@@ -26,7 +26,7 @@ A few `Error: no such table` lines will show up in the middle of the output. Tha
 
 ## Latest results
 
-18 December 2026: 166 tests, 166 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
+18 December 2026: 167 tests, 167 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
 
 To make sure the tests really guard the code, the code was broken on purpose ten times, one at a time. All of them were caught:
 
@@ -150,7 +150,7 @@ File: `test/wb-transaksi.test.js`. Tests `src/money.ts`, `src/waktu.ts`, `src/tr
 | WB-96 | Form: each wrong field gets its own message, and the old input is returned |
 | WB-97 | The form accepts an existing category |
 | WB-100 | Storage: add, read, and list within a range, newest first |
-| WB-101 | Storage: the same kunci_dedup is not recorded twice, no key may repeat |
+| WB-101 | Storage: the same kunci_dedup is not recorded twice, transactions without a key may repeat |
 | WB-102 | Storage: edit, delete, restore |
 | WB-103 | Storage: the database rejects a zero amount, an unknown direction, and a missing category |
 | WB-104 | Storage: categories are unique and sorted, the summary totals by direction and category |
@@ -240,7 +240,7 @@ File: `test/wb-latih.test.js`. Tests `scripts/ekspor-latih.mjs` and keeps the no
 |---|---|
 | WB-190 | The notebook in the repo stores no outputs, because outputs can hold real emails |
 | WB-191 | CSV round-trips intact even with commas, quotes, and line breaks |
-| WB-192 | Text for the model: HTML tags removed, spaces tidied, and cut |
+| WB-192 | Text for the model: HTML tags removed, spaces tidied, and truncated to 4000 characters |
 | WB-193 | Export writes one row per email, with the app\'s guess kept apart from the still-empty label |
 | WB-194 | Re-export keeps hand labels and recomputes guesses |
 
@@ -293,3 +293,4 @@ File: `test/bb-server.test.js`
 | BB-26 | A provider turned off on the Sources screen makes its emails ignored, and that rule persists |
 | BB-27 | A category added in Settings appears in the transaction form |
 | BB-28 | Without a Gmail account in the environment there is no pull button and no /sync route |
+| BB-29 | The old Indonesian page addresses get a 404, not a redirect |

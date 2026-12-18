@@ -11,7 +11,7 @@ Status "Works" means there is an automated test that proves it. "Partial" means 
 | No. | As a user, I can | Status | Evidence or what is holding it back |
 |---|---|---|---|
 | CP-01 | Add transactions by hand | Works | TR-20 to TR-27 in [document 12](12-spesifikasi-transaksi.md) |
-| CP-02 | Get transactions recorded on their own from the email of an account I have logged in to | Partial | Emails are already pulled on their own from Gmail through IMAP ([document 14](14-spesifikasi-sinkron.md)), only tried with a fake server so far. If the AI reader is on, every email ends up in one of three places: a transaction waiting on the Review screen, judged not a transaction and ignored, or couldn't be read and shown in Review with the reason ([document 15](15-spesifikasi-tinjau-ai.md)). Not done yet: a rule parser without AI, and the OAuth path |
+| CP-02 | Get transactions recorded on their own from the email of an account I have logged in to | Partial | Emails are already pulled on their own from Gmail through IMAP ([document 14](14-spesifikasi-sinkron.md)), only tried with a fake server so far. If the AI reader is on, each email the AI reader processes ends up in one of three places: a transaction waiting on the Review screen, judged not a transaction and ignored, or couldn't be read and shown in Review with the reason ([document 15](15-spesifikasi-tinjau-ai.md)). Emails stay Not processed when the model cannot be reached or the per-read limit is reached. Not done yet: a rule parser without AI, and the OAuth path |
 | CP-03 | Rely on the system to sort out which emails are transactions | Partial | Sender and subject rules work (SP-01 to SP-05). A classifier based on email contents can be trained through the notebook (CP-12), but the app does not use it yet |
 | CP-04 | Add from a receipt photo | Not yet | The AI provider layer exists, but reading images needs a model that can see. No local model on the owner's computer can do that yet, and file upload needs a size limit and its own storage |
 | CP-05 | Use it on different devices | Partial | The email screens were checked from 320 to 1280 px. The transaction, Overview, Sources, and Settings screens were only checked at 375 and 1280 px. The app can still only be opened from the computer it runs on. Opening it from a phone needs login first |
@@ -61,10 +61,10 @@ Patterns used by most finance tracking apps, and Wragad's position on each:
 | Pattern | Seen in | In Wragad |
 |---|---|---|
 | Automatic import sits next to manual entry, it does not replace it | [Bankless Budget](https://banklessbudget.com/), [FinArt](https://finart.app/), [YNAB](https://support.ynab.com/en_us/how-to-add-transactions-in-ynab-HyDwA_byi) | Followed. Manual entry already worked first |
-| Four to six main sections: home or overview, transaction list, settings | Bankless Budget, FinArt, YNAB | Followed. Five menu items |
+| Four to six main sections: home or overview, transaction list, settings | Bankless Budget, FinArt, YNAB | Followed. Six menu items: Review, Inbox, Transactions, Overview, Sources, Settings |
 | Category suggested by the system, then corrected on the transaction | Bankless Budget, FinArt | Planned together with the email reader |
 | Imported results can still be edited | Bankless Budget, FinArt, [Equilibrio](https://workspace.google.com/marketplace/app/equilibrio/1022979622650) | Followed. The edit form is the same for every source |
-| Import reports its counts, for example how many emails were read and how many transactions were added | Bankless Budget, [YNAB](https://support.ynab.com/en_us/linked-accounts-in-ynab-B1991f2Cc) | Works on the pull button: how many new emails and how many already existed (SK-30). Transaction counts not yet, because there is no body reader yet |
+| Import reports its counts, for example how many emails were read and how many transactions were added | Bankless Budget, [YNAB](https://support.ynab.com/en_us/linked-accounts-in-ynab-B1991f2Cc) | Works on the pull button: how many new emails and how many already existed (SK-30). The pull button shows no transaction count, because reading the emails runs separately, in the AI reader |
 | A confirmation queue before transactions are counted | Only YNAB and Equilibrio | Partly used: only for doubtful read results (status `perlu_ditinjau`) |
 | Receipt photo as a second way in | Money Lover, Finma | Planned (CP-04) |
 
@@ -83,6 +83,6 @@ What this means for CP-13: other people who install Wragad must create their own
 | Question | Decision | Consequence |
 |---|---|---|
 | How to read Gmail | Both: OAuth with read-only permission as the main path, IMAP with an app password as an option | One IMAP dependency. Document 07 already has a note about this decision. The flow details are written when that phase is planned |
-| AI provider | Can be picked through `.env` (Claude, Gemini, OpenAI, or local Ollama), off by default | Only used when the rules fail to read an email, and for receipt photos. If a cloud provider is picked, email contents and photos are sent there |
+| AI provider | Can be picked through `.env` (Claude, Gemini, OpenAI, or local Ollama), off by default | There are no rule parsers yet, so for now the AI reader reads the emails that pass the Sources rules. Later, once rule parsers exist, it will only be used when the rules fail to read an email, and for receipt photos. If a cloud provider is picked, email contents and photos are sent there |
 | Training data for the email classifier model | A notebook and an export script. The owner runs them on their own email | Data and model live in `privat/`. The notebook goes into the repo without output |
 | Used by other people | One user per install | No owner column in the tables, no account sign-up |

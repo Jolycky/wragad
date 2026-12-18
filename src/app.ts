@@ -30,7 +30,7 @@ export type Deps = {
   mcpToken?: string
   mcp?: (request: Request) => Promise<Response>
   // Menarik email dari Gmail. Hanya ada di jalur Node, dan hanya kalau akun Gmail diisi di .env.
-  // Tanpa ini tombol tarik tidak tampil dan alamat /sinkron tidak ada.
+  // Tanpa ini tombol tarik tidak tampil dan alamat /sync tidak ada.
   sync?: () => Promise<SyncResult>
   // Pembaca AI. Hanya ada kalau AI_BASE_URL dan AI_MODEL diisi di .env. Tanpa ini layar Tinjau tetap jalan,
   // tanpa tombol baca.

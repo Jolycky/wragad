@@ -7,7 +7,7 @@ This stack is optional. The app runs normally without it, and for one user `dock
 | Kind | Answers | Example in Wragad | Stored in |
 |---|---|---|---|
 | Metrics | How many, how often | Number of requests answered with 500 | Prometheus |
-| Logs | What exactly happened | The line `Migrasi 0002 gagal` | Loki |
+| Logs | What exactly happened | The line `Migration 0002_transaksi.sql failed` | Loki |
 
 Metrics are cheap to store and fast to count, but they carry no story. Logs carry the story, but they are expensive to count. That is why both are used together: metrics tell you something is wrong, logs explain what.
 
@@ -44,9 +44,9 @@ The data flows in different directions. Prometheus pulls: it goes to the app. Lo
 
    ```bash
    docker compose -f compose.yaml -f compose.pantau.yaml up -d --build
+   ```
 
    `--build` rebuilds the app image. The old image does not have `/metrics` yet.
-   ```
 
 3. Open http://localhost:3000 and log in as `admin` with the password from step 1.
 
@@ -86,10 +86,10 @@ Loki source, the query language is LogQL:
 
 ```
 {service="wragad"}
-{service="wragad"} |= "gagal"
+{service="wragad"} |= "failed"
 ```
 
-The second line only shows log lines that contain the word "gagal".
+The second line only shows log lines that contain the word "failed".
 
 There is no ready-made dashboard yet. Build the panels from the queries above once you have your real data.
 

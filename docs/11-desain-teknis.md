@@ -6,7 +6,7 @@ This document is for people who will read or change the code. It answers: what t
 
 ## 1. Summary
 
-Wragad receives transaction emails, saves them whole, then shows them on a web page. Parsing emails into transactions does not exist yet (planned, phase 2).
+Wragad receives transaction emails, saves them whole, then shows them on a web page. Rule-based parsing of emails into transactions does not exist yet (planned, phase 2). The optional AI reader can already turn emails into transactions that wait on the Review screen.
 
 One Node process, one SQLite file, one user. The same code can also run on Cloudflare Workers with D1.
 
@@ -17,7 +17,7 @@ One Node process, one SQLite file, one user. The same code can also run on Cloud
 | Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
 | Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail puller (all three only loaded on the Node path) |
 | JavaScript in the browser | None |
-| Tests | 166, with Node's built-in test runner |
+| Tests | 167, with Node's built-in test runner |
 
 ## 2. Goals and non-goals
 
@@ -129,7 +129,7 @@ Five tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `t
 | `merchant` | text | The merchant or person |
 | `akun` | text, nullable | What it was paid with |
 | `kategori_id` | integer, nullable | Points to `kategori` |
-| `status` | text, default `dikonfirmasi` | `perlu_ditinjau` will be used later by the parser |
+| `status` | text, default `dikonfirmasi` | `perlu_ditinjau` is used now by the AI reader, and later by the rule parsers |
 | `catatan` | text, nullable | |
 | `sumber` | text | `manual`, `mcp`, or `email` |
 | `kunci_dedup` | text, unique, nullable | Prevents the same transaction from being recorded twice |
@@ -168,7 +168,7 @@ Data rules:
 | `GET /` | List of the 50 newest emails, grouped per day, with the last sync notice | Host |
 | `POST /sync` | Pull emails from Gmail now. Node path only, and only exists if the Gmail account is set | Host, form origin |
 | `GET /email/:id` | Detail of one email | Host |
-| `GET /sehat` | The text `hidup` | Host |
+| `GET /sehat` | The text `hidup`. Used to check that the app is running. This is the one route intentionally left in Indonesian | Host |
 | `GET /metrics` | Counters for Prometheus. Node path only | Host |
 | `POST /webhooks/email` | Receives one email as JSON | Host, 5 MB limit, secret |
 | `GET /transactions?month=` | List of transactions for one WIB month | Host |
@@ -226,7 +226,7 @@ sequenceDiagram
     A-->>P: 200 with status
 ```
 
-On Cloudflare there is a second path: the `email` handler in `worker.ts` parses MIME with `postal-mime`, then calls the same `ingest`. Emails without a Message-ID get a SHA-256 fingerprint of their contents so they stay idempotent.
+On Cloudflare there is a second path: the `email` handler in `worker.ts` parses MIME with `postal-mime`, then calls the same `ingest`. Emails without a Message-ID get a SHA-256 fingerprint of their contents so they stay idempotent. The exception is an email over 5 MB without a Message-ID: its contents are not read, so its key is made from the sender and the current time, and the same email sent again is saved again.
 
 ## 7. Settings
 
@@ -287,7 +287,7 @@ App logs right now are only startup, migration, and error lines. Email contents 
 | Kind | Count | How |
 |---|---|---|
 | White box | 138 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
-| Black box | 28 | Runs `node dist/node.js` on a random port, only over HTTP |
+| Black box | 29 | Runs `node dist/node.js` on a random port, only over HTTP |
 
 CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.
 

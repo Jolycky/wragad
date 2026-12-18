@@ -115,7 +115,7 @@ test('WB-100 storage: add, read, and list within a range, newest first', async (
   assert.equal(await store.getTransaction(999), null)
 })
 
-test('WB-101 storage: the same kunci_dedup is not recorded twice, no key may repeat', async () => {
+test('WB-101 storage: the same kunci_dedup is not recorded twice, transactions without a key may repeat', async () => {
   const { store } = setup()
   assert.ok(await store.addTransaction({ ...fields(), source: 'email', dedupKey: 'k1' }, NOW))
   assert.equal(await store.addTransaction({ ...fields(), source: 'email', dedupKey: 'k1' }, NOW), null)
@@ -232,7 +232,7 @@ test('WB-115 wrong input: 400, not saved, messages linked to their fields, old i
   assert.equal(res.status, 400)
   const html = await res.text()
   assert.match(html, /role="alert">Not saved\. 2 fields need fixing\./)
-  assert.match(html, /id="f-jumlah-salah">Fix this: The amount must be whole rupiah/)
+  assert.match(html, /id="f-jumlah-salah">Fix this: The amount must be a whole number above zero/)
   assert.match(html, /value="25,5"[^>]*aria-invalid="true"|aria-invalid="true"[^>]*value="25,5"/)
   assert.match(html, /aria-describedby="f-jumlah-petunjuk f-jumlah-salah"/)
   assert.match(html, /id="f-merchant"[^>]*aria-invalid="true"[^>]*aria-describedby="f-merchant-petunjuk f-merchant-salah"|aria-invalid="true"[^>]*aria-describedby="f-merchant-petunjuk f-merchant-salah"[^>]*id="f-merchant"/)

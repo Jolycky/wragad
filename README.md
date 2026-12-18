@@ -1,6 +1,6 @@
 # Wragad
 
-A personal expense tracker that fills itself from bank transaction emails. The bank sends an email for each transaction, this app reads it and records the expense, and you only review. It runs on your own computer, and the data does not leave it, unless you turn on the MCP door for AI clients yourself (see the MCP server section).
+A personal expense tracker that fills itself from bank transaction emails. The bank sends an email for each transaction, this app reads it and records the expense, and you only review. It runs on your own computer, and the data does not leave it, unless you turn on the MCP door for AI clients yourself (see the MCP server section). Turning on the AI reader with a cloud provider (OpenAI, Gemini, or Claude) also sends the contents of bank emails outside your computer. The local Ollama option does not (see the AI reader section).
 
 "Wragad" is a polite Javanese word for cost. The name is still a working name.
 

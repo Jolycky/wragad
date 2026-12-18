@@ -317,3 +317,11 @@ test('BB-28 without a Gmail account in the environment there is no pull button a
   assert.doesNotMatch(await (await get('/')).text(), /action="\/sync"/)
   assert.equal((await postForm('/sync', {})).status, 404)
 })
+
+test('BB-29 the old Indonesian page addresses get a 404, not a redirect', async () => {
+  for (const path of ['/tinjau', '/transaksi', '/transaksi/baru', '/bulan', '/sumber', '/pengaturan']) {
+    const res = await fetch(url(path), { redirect: 'manual' })
+    assert.equal(res.status, 404, path)
+    assert.equal(res.headers.get('location'), null, path)
+  }
+})

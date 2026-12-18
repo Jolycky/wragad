@@ -38,7 +38,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **MIME.** The raw format of an email: headers, text body, HTML body, attachments, all in one text file. `postal-mime` turns it into an object that is easy to read.
 
-**Message-ID.** A unique header on every email. We use it as the dedup key.
+**Message-ID.** A header that identifies one email. Most emails have it, but it is optional. We use it as the dedup key. When it is missing, the key is a SHA-256 fingerprint of the raw email. An email over 5 MB without a Message-ID is not downloaded, so its key is made from the sender and the time it arrived instead.
 
 **SPF, DKIM, DMARC.** Three mechanisms to check whether an email was really sent by the domain it claims. Useful for rejecting fake emails that pretend to be from a bank. Forwarded email sometimes fails SPF, so our main check is "forwarded from my Gmail".
 
@@ -80,7 +80,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **LLM (large language model).** A language model like Claude. It can read email in any format without special rules, but it can misread without giving any sign. In this project it is proposed only for emails that the rules failed to parse.
 
-**Review queue.** The place where machine-read results wait to be checked by a person before they count. In Wragad that is the Review screen. Its transactions have status `perlu_ditinjau` until you press Confirm or save them through Edit. Not a transaction takes them out of the queue.
+**Review queue.** The place where machine-read results wait to be checked by a person before they count. In Wragad that is the Review screen. Its transactions have status `perlu_ditinjau` until you press Confirm or save them through Edit. Choosing Not a transaction removes the item from the queue and shows an Undo action.
 
 **Chat completions.** A request format for language models made popular by OpenAI: send a list of messages (`system` for the rules, `user` for the material), get the model's answer back. Ollama, Gemini, and Claude accept it too, so Wragad only needs one way to call a model.
 
@@ -132,7 +132,7 @@ Terms that come up in this project, explained with examples from the project its
 
 ## Running on your own computer
 
-**Image, container, volume.** Image: a package that holds the app and everything it needs to run. Container: one image that is running. Volume: a folder that survives even when the container is deleted. Wragad's SQLite file is stored there.
+**Image, container, volume.** Image: a package that holds the app and everything it needs to run. Container: a running instance of an image. Volume: a folder that survives even when the container is deleted. Wragad's SQLite file is stored there.
 
 **Docker Compose.** The `compose.yaml` file that describes how to run the containers (ports, volumes, variables), so a single `docker compose up` command is enough.
 

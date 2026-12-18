@@ -6,6 +6,8 @@ The visual direction is in [DESIGN.md](../DESIGN.md). This document only holds w
 
 ## Scope
 
+This specification is the historical baseline for the original two-page interface. Its scope and check results describe that time. Since then, also on 18 December 2026, the menu grew to six pages (checked by WB-80 and BB-24) and pages use `lang="en"`. Rows TP-02 and TP-04 below are updated to that current state.
+
 The two existing pages (email list, email detail) and the message pages (404, 500). No new screens, no new routes, no schema changes, no new dependencies. Everything stays in `src/web.tsx`.
 
 ## Testable goal
@@ -22,9 +24,9 @@ The owner can tell within five seconds, on a phone, whether there is an email th
 | No. | Requirement | Checked by |
 |---|---|---|
 | TP-01 | The name in the page header is "Wragad", as text | WB-80 |
-| TP-02 | The navigation only holds pages that exist: "Inbox" | WB-80 |
+| TP-02 | The navigation only holds pages that exist: "Review", "Inbox", "Transactions", "Overview", "Sources", "Settings" | WB-80, BB-24 |
 | TP-03 | There is a "Skip to content" link as the first focusable element | WB-80, keyboard |
-| TP-04 | The document has `lang="id"`, one `h1`, `header`, `nav`, `main`, `footer` | WB-80 |
+| TP-04 | The document has `lang="en"`, one `h1`, `header`, `nav`, `main`, `footer` | WB-80 |
 | TP-05 | The draft note is in the page footer, not above the title | WB-80 |
 
 ### Email list
@@ -81,7 +83,7 @@ The owner can tell within five seconds, on a phone, whether there is an email th
 
 ## Check results, 18 December 2026
 
-Automated tests: 75 of 75 passed, including WB-80 to WB-85.
+Automated tests at the time: 75 of 75 passed, including WB-80 to WB-85.
 
 The browser check used a temporary database with four emails labeled `[UJI]`, one for each status.
 

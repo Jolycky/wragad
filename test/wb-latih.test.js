@@ -40,7 +40,7 @@ test('WB-191 CSV round-trips intact even with commas, quotes, and line breaks', 
   assert.deepEqual(parseCsv('id,label\r\n7,transaksi\r\n8,\r\n'), [['id', 'label'], ['7', 'transaksi'], ['8', '']])
 })
 
-test('WB-192 text for the model: HTML tags removed, spaces tidied, and cut', () => {
+test('WB-192 text for the model: HTML tags removed, spaces tidied, and truncated to 4000 characters', () => {
   assert.equal(plainText('  dua   kata \n', null), 'dua kata')
   assert.equal(
     plainText(null, '<style>p{color:red}</style><p>Transfer&nbsp;berhasil</p><script>x()</script><b>Rp1</b>'),

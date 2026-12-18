@@ -114,7 +114,7 @@ test('WB-201 the model reply is checked with the form rules, and the request car
   assert.deepEqual(parseReply('{"jumlah": 1}', e), { kind: 'gagal', reason: 'The model reply does not say whether this is a transaction.' })
   const bad = parseReply('{"transaksi": true, "jumlah": 25000.5, "arah": "keluar", "merchant": "", "tanggal": "11/01/2026"}', e)
   assert.equal(bad.kind, 'gagal')
-  assert.match(bad.reason, /^The model reply did not pass the checks\. The date is not valid.*The amount must be whole rupiah.*Fill in the merchant/)
+  assert.match(bad.reason, /^The model reply did not pass the checks\. The date is not valid.*The amount must be a whole number above zero.*Fill in the merchant/)
 
   // Bentuk permintaan: alamat tanpa garis miring ganda, tanpa response_format dan temperature, kunci hanya di header.
   const withKey = reader([TRANSACTION], { apiKey: 'kunci-uji-rahasia' })
@@ -197,7 +197,7 @@ test('WB-203 a model that cannot be reached stops the reading, the remaining ema
   assert.equal(res.headers.get('location'), '/review?read=0-0-0&stopped=ditolak')
   const html = await (await app.get(res.headers.get('location'))).text()
   assert.match(html, /class="kabar tarik gagal"/)
-  assert.match(html, /Last read: 0 became transactions, 0 not transactions, 0 couldn(&#39;|')t be\s+read\. Stopped partway\. The model rejected the request/)
+  assert.match(html, /Last read: 0 emails became transactions, 0 emails were not transactions, 0 emails couldn(&#39;|')t be read\. Stopped partway\. The model rejected the request/)
   assert.match(html, /Try reading again/)
   // Alamat yang diubah tangan tidak merusak halaman.
   assert.equal((await app.get('/review?read=x&stopped=apa')).status, 200)

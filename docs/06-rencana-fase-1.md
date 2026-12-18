@@ -85,7 +85,7 @@ The empty state on the list page explains the next step: "No emails yet. Forward
 | No automated tests in this phase yet | What can go wrong here is configuration, not logic. Tests start in phase 2 together with the parser | Setting up a Workers test framework now |
 | The `workers.dev` domain is turned off, only your domain is active | Cloudflare Access only guards registered domains. The `workers.dev` address would become a back door | |
 
-## Not certain yet, checked while working
+## Open questions to check while working
 
 - **How to recognize "forwarded from my Gmail".** When Gmail forwards, the envelope sender changes and the `From` header stays. I have not seen the exact shape yet. That is why the `pengirim_amplop` column is stored, and the rejection rule will only be written after there are a few real emails in the table. Until then the safeguard is the random ingest address.
 - **The webhook route and Cloudflare Access.** The webhook must be callable without login (it is guarded by the secret), while the pages must be guarded by Access. Per-route exceptions are checked in the Access documentation.

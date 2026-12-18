@@ -31,7 +31,7 @@ Cloudflare stays supported as a second way to run it, because the code already e
 | Manual entry | A form for cash and wallets without email | 2 |
 | Review | Emails that failed to parse or guessed results, for a person to check | 3 |
 | Source settings | Sender domains and subject keywords can be changed from the web page | 3 |
-| AI extraction | Optional. Only for emails the rules failed to parse | 4 |
+| AI extraction | Optional. Only for emails the rules failed to parse. Already built on 18 December 2026, and for now it runs before the rule parsers exist | 4 |
 | MCP server | Claude or another MCP client can ask questions and log transactions | 5 |
 
 One phase at a time. Each phase has its own plan, approved before work starts.
@@ -52,7 +52,7 @@ Secrets are never stored in the database and can never be changed from the web p
 
 ### Defaults
 
-The app comes with a list of default providers in one data file, `src/providers/defaults.ts`. When the database is still empty, that list is copied into the table. After that the user is free to change it, and there is a button to go back to the defaults.
+The app comes with a list of default providers in `DEFAULT_PROVIDERS` in `src/providers.ts`. When the database is still empty, that list is copied into the table. After that the user is free to change it, and there is a button to go back to the defaults.
 
 | Provider | Sender domain | Active by default | Notes |
 |---|---|---|---|

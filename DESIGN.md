@@ -119,7 +119,7 @@ Phone first. Three states, decided by when the content stops fitting:
 | 34rem and up | Two columns: subject and sender on the left, badge and time on the right |
 | 56rem and up | The same, with the content width stopping at 56rem and roomier edge spacing |
 
-Navigation is a top bar. This was reviewed again on 18 December 2026 when the menu grew, and the owner chose to keep the top bar: on narrow screens the row scrolls sideways, and the page content stays the full width of the screen. There are five menu items: Inbox, Transactions, Overview, Sources, Settings.
+Navigation is a top bar. This was reviewed again on 18 December 2026 when the menu grew, and the owner chose to keep the top bar: on narrow screens the row scrolls sideways, and the page content stays the full width of the screen. There are six menu items: Review, Inbox, Transactions, Overview, Sources, Settings.
 
 ## Forms and buttons
 
@@ -141,7 +141,7 @@ A screen with no content yet is not left as a single grey sentence. Every empty 
 - **A dashed border** means this place is waiting for content. Notices use a solid border, so the two are not confused.
 - **Fixed reading order:** what is empty (title, bold), why or what will show up later (one to two sentences, `--muted`), then at most one primary button. If the next step is an input that is already right below the block, such as adding a category, the block carries no button and its sentence points to that input.
 - **One primary button per screen.** When empty, buttons outside the block are hidden. The button inside the block becomes the only call to action.
-- **The frame still shows if its content is actually correct.** An empty monthly overview still shows two totals as Rp0, because zero is the correct total. Made-up example data is never used to fill a screen.
+- **The frame still shows if its content is actually correct.** An empty monthly overview still shows three totals (Expenses, Income, Net) as Rp0, because zero is the correct total. Made-up example data is never used to fill a screen.
 - A block inside a titled section uses a heading one level below it, so the heading order does not skip.
 
 ## Theme

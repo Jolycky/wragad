@@ -14,7 +14,7 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
       <h1>Email sources</h1>
       <p class="ringkas">
         Emails from the active providers in this list, with subjects that pass their rules, join the queue to be read as
-        transactions. Other emails are still saved in full, only marked Ignored.
+        transactions. Other emails are still saved, only marked Ignored, except that bodies over 1 MB are not kept.
       </p>
       {props.notice && (
         <div class="kabar" role="status">

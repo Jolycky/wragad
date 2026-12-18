@@ -129,7 +129,7 @@ test('WB-137 ingest sets the status by the rules, and without rules everything i
 test('WB-140 Sources screen: explains the rules, lists the default providers, and is honest when no email has arrived', async () => {
   const html = await (await setup().get('/sources')).text()
   assert.match(html, /<h1>Email sources<\/h1>/)
-  assert.match(html, /still saved in full, only\s+marked Ignored\./)
+  assert.match(html, /still saved, only marked\s+Ignored, except that bodies over 1 MB are not kept\./)
   assert.match(html, /<div class="kosong"><h3>No emails have arrived yet<\/h3><p>\s*In Docker, emails arrive through the Gmail puller or the webhook/)
   assert.equal(html.match(/href="\/sources\/\d+"/g).length, DEFAULT_PROVIDERS.length)
   assert.match(html, /<span class="subjek">Mandiri \(Livin\)<\/span><span class="pengirim">bankmandiri\.co\.id · rejects subjects containing: Tidak Berhasil<\/span>/)

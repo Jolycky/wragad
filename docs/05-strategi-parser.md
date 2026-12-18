@@ -10,7 +10,7 @@ Status: draft. The senders, subjects, and email shapes in section 1 were checked
 
 | Provider | Sender | Email per transaction? | Shape | Verdict |
 |---|---|---|---|---|
-| SeaBank | `alerts@seabank.co.id` | Yes, the most | Neat table | **First parser** |
+| SeaBank | `alerts@seabank.co.id` | Yes, most frequently | Neat table | **First parser** |
 | Jago | `noreply@jago.com` | Yes | Table, English labels. Debit card emails are a sentence | Second parser |
 | BNI (wondr) | `wondr@bni.co.id` | Yes | Nested table with section headings | Third parser |
 | Mandiri (Livin) | `noreply.livin@bankmandiri.co.id` | Yes | Table | Fourth parser |
@@ -34,7 +34,7 @@ The subject decides the type and direction of a transaction, so this is configur
 | Jago | "You have made a payment to ...", "You have made a transfer", "You have made a transaction using your debit card", "Yay! You've received some money", "Your Jago Pocket has received some money from ...", "Money has been reversed" | Lock and unlock card, new Pocket, change card details |
 | BNI | "Transaksi berhasil!", "Top-up berhasil!" | "Kode tarik tunai siap digunakan!", "Quick Access ...", "Pengkinian data ..." |
 | Mandiri | "Top-up Berhasil", "Transfer Berhasil", "Pembayaran Berhasil" (with and without an exclamation mark) | Every "... Tidak Berhasil", card blocking, monthly statements from `consolidatedstatement@` |
-| OVO | "OVO QR Payment Receipt" | Everything from `noreply@ovo.id`, that is promotion |
+| OVO | "OVO QR Payment Receipt" | All messages from `noreply@ovo.id`, which are promotional |
 
 ### Labels and formats found
 
