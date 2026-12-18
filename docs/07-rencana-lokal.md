@@ -144,7 +144,7 @@ What we deliberately do not build: a plugin system, a dependency injection conta
 
 - How `imapflow` searches by sender domain in Gmail, and how to remember the last email that was already pulled.
 - Whether `postal-mime` behaves the same on Node as on Workers. Only answered once the IMAP sync is built.
-- The Cloudflare path has never received a single email in production. On 18 December 2026 its deploy, its database tables, and its Access gate were tried on a real account, and the steps are in [23-cloudflare-setup.md](23-cloudflare-setup.md). Email is still unproven there, because that account has no domain and Email Routing needs one. The steps for email are the old ones, in `06-rencana-fase-1.md` steps 9 to 13.
+- The Cloudflare path has never received a single email in production. On 18 December 2026 its deploy, its database tables, its Access gate, and a real sign-in with six pages behind it were tried on a real account, and the steps are in [23-cloudflare-setup.md](23-cloudflare-setup.md). Saving data through those pages has not been tried there yet. Email is still unproven there, because that account has no domain and Email Routing needs one. The steps for email are the old ones, in `06-rencana-fase-1.md` steps 9 to 13.
 
 ## 10. What was answered while working on steps 3 to 5
 

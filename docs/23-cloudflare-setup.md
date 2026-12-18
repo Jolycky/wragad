@@ -1,6 +1,6 @@
 # Setting up Wragad on Cloudflare
 
-Status: written on 18 December 2026 from the first deploy to a real Cloudflare account. The deploy, the database tables, and the Access gate were tried there. Email has not arrived this way, because that account has no domain.
+Status: written on 18 December 2026 from the first deploy to a real Cloudflare account, and updated the same day after its owner signed in. The deploy, the database tables, the Access gate, a real sign-in, and six pages behind it were tried there. Nothing has been saved through the pages yet, and email has not arrived this way, because that account has no domain.
 
 ## What this setup gives you
 
@@ -112,7 +112,28 @@ Open the address in a browser. Type your email, then the six digit code Cloudfla
 npx wrangler tail tracker-pengeluaran -c wrangler.local.jsonc
 ```
 
-This shows every request that gets past Access, with its status and its `outcome`. `ok` is normal. `exceededCpu` means the request used more than the 10 ms of CPU the Free plan gives, and the visitor saw Cloudflare error 1102. If that happens on a page you use often, the options are the paid plan or a lighter page.
+This shows every request that gets past Access, with its status and its `outcome`. `ok` is normal. `exceededCpu` means the Worker went over the 10 ms of CPU the Free plan gives, and the visitor saw Cloudflare error 1102. Cloudflare may let an occasional request go over, and it ends the requests of a Worker that keeps going over (see [Cloudflare's limits page](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)). So one slow request is not a reason to act, but a run of them is. If `exceededCpu` shows up on a page you use often, the options are the paid plan or a lighter page.
+
+Add `--format json` to also see `cpuTime` and `wallTime` for each request, in milliseconds.
+
+## Backups
+
+D1 keeps its own history, called Time Travel. It is always on and costs nothing extra. On the Free plan you can put the database back to any minute of the last 7 days (30 days on the Paid plan).
+
+```bash
+npx wrangler d1 time-travel info tracker -c wrangler.local.jsonc
+npx wrangler d1 time-travel restore tracker --timestamp="TIME_IN_UTC" -c wrangler.local.jsonc
+```
+
+Replace `TIME_IN_UTC` with a time just before the mistake, written like `2026-12-18T09:30:00Z`. `info` prints the current point in the history. A restore overwrites the database as it is now, and Wrangler asks you to confirm first. Use it to undo a mistake, and write down the earlier point it prints in case you want to undo the restore too. The restore was not tried here, because it overwrites the database in place and this one is meant for real data.
+
+Time Travel keeps only the last 7 days. To keep a copy that lasts, export the database to a file:
+
+```bash
+npx wrangler d1 export tracker --remote --output=privat/backup.sql -c wrangler.local.jsonc
+```
+
+The file holds the schema and every row. The export was tried on 18 December 2026, when the database held only the built-in providers. Keep the file out of git: the `privat/` folder is already ignored.
 
 ## Turning it off
 
@@ -124,7 +145,7 @@ To remove everything: `npx wrangler delete -c wrangler.local.jsonc`, `npx wrangl
 
 - **Email.** Email Routing and the `email()` handler need a domain on your account. Without one, no email can reach the Worker. With one, the steps are 9 to 13 in [06-rencana-fase-1.md](06-rencana-fase-1.md). Email that comes in through Email Routing reaches the `email()` handler, which is separate from the webhook, and that path was not tried here.
 - **The webhook, `POST /webhooks/email`.** It has two locks, and a caller has to pass both. The first is Access, which needs a service token or a bypass rule, because Access stands in front of this address too. The second is the app's own secret: set it with `npx wrangler secret put WEBHOOK_SECRET -c wrangler.local.jsonc`, and send it as `Authorization: Bearer <the secret>`. Without that secret set, the app refuses every webhook call, even one that got past Access.
-- **A real sign-in.** The one-time code and the pages behind Access were not tried when this was written. The checks below were made from outside, without signing in.
+- **Saving anything.** The owner signed in and opened six pages, and no form was submitted. So the pages that write (adding an account, a category, a budget, or a transaction) have not run against the real database. They ran with the same code on a local copy made with `wrangler dev`. After the first real save, `wrangler tail` should show a `POST` that ends `ok`.
 - **Checking the login inside the app.** Wragad does not read the Access token. It relies on Access being attached to the Worker. A later option is to refuse any request where `ctx.access` is empty, so a mistake in the Access settings fails closed. That is not built.
 
 ## What the first deploy showed
@@ -133,6 +154,11 @@ To remove everything: `npx wrangler delete -c wrangler.local.jsonc`, `npx wrangl
 |---|---|
 | Bundle | 2,160 KiB, 575 KiB compressed. Startup 55 ms |
 | Tests on the deployed code | 244 of 244 pass. That is the Node and SQLite run. Cloudflare itself has no tests in CI |
-| Strangers | In five rounds, 40 of 40 requests (pages, a missing page, the webhook) answered `302` to the Access login. None came from the app |
+| Local Worker run | `wrangler dev` with a throwaway local database: eleven pages answered `200`, a missing page `404`, and an account and an expense were saved through the forms |
+| Strangers | In five rounds, 40 of 40 requests (pages, a missing page, the webhook) answered `302` to the Access login. None came from the app. Once more after the owner signed in: 10 of 10 |
 | Fake identity | A made-up `Cf-Access-Authenticated-User-Email` header, a made-up `Cf-Access-Jwt-Assertion` header, and a made-up `CF_Authorization` cookie each still got the `302` |
 | First seconds | Some requests answered `404 error code: 1042`, and one got no answer. Both stopped on their own |
+| Real sign-in | The owner signed in with the one-time code and the app answered. Nine requests came through: Overview (twice), Transactions, Accounts, Review (twice), Inbox (twice), and Sources. All `200`, all `ok`, no exceptions |
+| CPU time | 4 to 29 ms per request. The first page after signing in took 29 ms and the second Overview visit 17 ms. Both are over the Free plan's 10 ms, and both were answered normally. The other seven took 4 to 10 ms |
+| Wall time | 109 to 845 ms. The slowest was the first visit to Sources, which copies the seven built-in providers into D1 (eight small writes) |
+| Database after those visits | The providers table (`penyedia`) had 7 rows and the settings table (`pengaturan`) had 1, both written by that first visit to Sources. Accounts, categories, budgets, transactions, and raw emails: 0 |
