@@ -135,9 +135,12 @@ test('WB-201 jawaban model diperiksa dengan aturan formulir, dan permintaannya t
   assert.equal(await reasonOf(reader([new Response('model tidak ada', { status: 404 })]).ai.read(e)), 'ditolak')
   assert.deepEqual(await reader([new Response('{"choices": []}')]).ai.read(e), { kind: 'gagal', reason: 'Jawaban model kosong atau bentuknya tidak dikenal.' })
   // Jawaban raksasa tidak dibaca sampai habis, dengan atau tanpa content-length.
-  assert.equal(await reasonOf(reader([new Response('x'.repeat(1_000_001))]).ai.read(e)), 'ditolak')
+  assert.equal(await reasonOf(reader([new Response('kecil', { headers: { 'content-length': '1000001' } })]).ai.read(e)), 'ditolak')
   const streamed = new ReadableStream({ pull(c) { c.enqueue(new Uint8Array(400_000)) } })
   assert.equal(await reasonOf(reader([new Response(streamed)]).ai.read(e)), 'ditolak')
+  // Sambungan putus sesudah header diterima.
+  const broken = new ReadableStream({ pull(c) { c.error(new Error('socket hang up')) } })
+  assert.equal(await reasonOf(reader([new Response(broken)]).ai.read(e)), 'koneksi')
 })
 
 test('WB-202 membaca email Belum diproses: transaksi masuk antrean, bukan transaksi diabaikan, gagal tercatat (TA-10, TA-21..TA-25)', async () => {

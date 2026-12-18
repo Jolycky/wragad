@@ -178,7 +178,14 @@ export function createAiReader(config: AiConfig, fetchFn: typeof fetch = fetch):
       } catch (err) {
         throw new AiUnavailable('koneksi', messageOf(err))
       }
-      const text = await readCapped(response, MAX_RESPONSE_BYTES)
+      let text: string
+      try {
+        text = await readCapped(response, MAX_RESPONSE_BYTES)
+      } catch (err) {
+        // Sambungan putus di tengah membaca jawaban sama dengan model yang tidak bisa dihubungi.
+        if (err instanceof AiUnavailable) throw err
+        throw new AiUnavailable('koneksi', messageOf(err))
+      }
       if (!response.ok) throw new AiUnavailable('ditolak', `HTTP ${response.status}: ${text.slice(0, MAX_REASON_CHARS)}`)
       let body: { choices?: { message?: { content?: unknown } }[] } | null = null
       try {
