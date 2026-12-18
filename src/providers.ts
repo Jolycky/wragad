@@ -81,15 +81,15 @@ export function readProviderForm(body: Record<string, unknown>): {
     aktif: body.aktif === 'ya' ? 'ya' : '',
   }
   const errors: ProviderFormErrors = {}
-  if (!values.nama) errors.nama = 'Isi nama penyedianya.'
-  else if (values.nama.length > MAX_NAME) errors.nama = `Paling banyak ${MAX_NAME} huruf.`
+  if (!values.nama) errors.nama = 'Fill in the provider name.'
+  else if (values.nama.length > MAX_NAME) errors.nama = `Use at most ${MAX_NAME} characters.`
   // Tiap bagian domain diawali dan diakhiri huruf atau angka. Tanda hubung hanya boleh di tengah.
   const label = '[a-z0-9]([a-z0-9-]*[a-z0-9])?'
   if (!new RegExp(`^${label}(\\.${label})+$`).test(values.domain) || values.domain.length > 253) {
-    errors.domain = 'Domain berbentuk seperti nama-bank.co.id: huruf, angka, tanda hubung, dan titik.'
+    errors.domain = 'A domain looks like bank-name.co.id: letters, numbers, hyphens, and dots.'
   }
-  if (values.kata_terima.length > MAX_WORDS) errors.kata_terima = `Paling banyak ${MAX_WORDS} huruf.`
-  if (values.kata_tolak.length > MAX_WORDS) errors.kata_tolak = `Paling banyak ${MAX_WORDS} huruf.`
+  if (values.kata_terima.length > MAX_WORDS) errors.kata_terima = `Use at most ${MAX_WORDS} characters.`
+  if (values.kata_tolak.length > MAX_WORDS) errors.kata_tolak = `Use at most ${MAX_WORDS} characters.`
 
   if (Object.keys(errors).length > 0) return { values, errors, fields: null }
   return {

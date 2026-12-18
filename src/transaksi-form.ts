@@ -41,25 +41,25 @@ export function readTransactionForm(
   const errors: FormErrors = {}
 
   const occurredAt = wibToUtc(values.tanggal, values.jam)
-  if (!wibToUtc(values.tanggal, '00:00')) errors.tanggal = 'Tanggal tidak terbaca. Pilih tanggal yang ada di kalender.'
-  else if (!occurredAt) errors.jam = 'Jam tidak terbaca. Isi jam dan menitnya.'
+  if (!wibToUtc(values.tanggal, '00:00')) errors.tanggal = 'The date is not valid. Pick a date that exists on the calendar.'
+  else if (!occurredAt) errors.jam = 'The time is not valid. Fill in the hour and minute.'
 
   const amount = parseRupiah(values.jumlah)
   if (amount === null) {
-    errors.jumlah = 'Jumlah harus rupiah bulat di atas nol, tanpa koma. Titik boleh dipakai sebagai pemisah ribuan.'
+    errors.jumlah = 'The amount must be whole rupiah above zero, without commas. You can use dots as thousands separators.'
   }
 
-  if (values.arah !== 'keluar' && values.arah !== 'masuk') errors.arah = 'Pilih uang keluar atau uang masuk.'
+  if (values.arah !== 'keluar' && values.arah !== 'masuk') errors.arah = 'Choose expense or income.'
 
-  if (!values.merchant) errors.merchant = 'Isi nama tempat atau orangnya.'
-  else if (values.merchant.length > MAX_MERCHANT) errors.merchant = `Paling banyak ${MAX_MERCHANT} huruf.`
+  if (!values.merchant) errors.merchant = 'Fill in the merchant or person.'
+  else if (values.merchant.length > MAX_MERCHANT) errors.merchant = `Use at most ${MAX_MERCHANT} characters.`
 
-  if (values.akun.length > MAX_ACCOUNT) errors.akun = `Paling banyak ${MAX_ACCOUNT} huruf.`
-  if (values.catatan.length > MAX_NOTE) errors.catatan = `Paling banyak ${MAX_NOTE} huruf.`
+  if (values.akun.length > MAX_ACCOUNT) errors.akun = `Use at most ${MAX_ACCOUNT} characters.`
+  if (values.catatan.length > MAX_NOTE) errors.catatan = `Use at most ${MAX_NOTE} characters.`
 
   const categoryId = values.kategori === '' ? null : Number(values.kategori)
   if (categoryId !== null && !categories.some((c) => c.id === categoryId)) {
-    errors.kategori = 'Kategori itu tidak ada. Pilih yang lain atau kosongkan.'
+    errors.kategori = 'That category does not exist. Choose another one or leave it empty.'
   }
 
   if (Object.keys(errors).length > 0 || !occurredAt || amount === null) return { values, errors, fields: null }

@@ -1,127 +1,127 @@
-# Rancangan: tracker pengeluaran dari email transaksi
+# Design: an expense tracker fed by transaction emails
 
-Status: rancangan awal, 6 Desember 2026. Nama kerja proyek sekarang Wragad, di dokumen ini masih disebut "tracker".
+Status: first draft, 6 December 2026. The project's working name is now Wragad. This document still calls it "the tracker".
 
-Catatan: bagian 3, 4, dan 6 ditulis untuk jalur Cloudflare. Pemilik kemudian memilih versi lokal dengan Docker. Yang berubah ada di `07-rencana-lokal.md`. Bagian lain masih berlaku.
+Note: sections 3, 4, and 6 were written for the Cloudflare path. The owner later chose a local version with Docker. What changed is in `07-rencana-lokal.md`. The other sections still apply.
 
-## 1. Masalah dan business case
+## 1. The problem and the business case
 
-Mencatat pengeluaran secara manual gagal karena orang lupa. Bank dan e-wallet sudah mengirim bukti tiap transaksi, jadi datanya ada, hanya tersebar.
+Logging expenses by hand fails because people forget. Banks and e-wallets already send proof of every transaction, so the data exists. It is just scattered.
 
-Ada tiga tempat bukti itu muncul:
+That proof shows up in three places:
 
-| Sumber | Bisa diambil otomatis? | Catatan |
+| Source | Can it be collected automatically? | Notes |
 |---|---|---|
-| Push notification di HP | Android bisa, iOS tidak | iOS tidak mengizinkan aplikasi membaca notifikasi aplikasi lain. Di Android perlu aplikasi native dengan izin khusus. |
-| SMS | Android bisa, iOS tidak | Bank di Indonesia makin jarang kirim SMS per transaksi. |
-| Email | Bisa, di semua perangkat | Email sudah di server, tidak perlu aplikasi di HP. Bisa diteruskan otomatis dengan filter. |
+| Push notifications on the phone | Android yes, iOS no | iOS does not let an app read other apps' notifications. On Android you need a native app with a special permission. |
+| SMS | Android yes, iOS no | Indonesian banks send per-transaction SMS less and less. |
+| Email | Yes, on every device | Email is already on a server, so no phone app is needed. It can be forwarded automatically with a filter. |
 
-Email dipilih karena tidak bergantung pada HP dan tidak perlu membuat aplikasi native.
+Email was chosen because it does not depend on the phone and does not need a native app.
 
-Risiko terbesar proyek ini bukan teknis: tidak semua transaksi menghasilkan email. Pembayaran QRIS dari m-banking sering hanya muncul sebagai notifikasi. Sebelum menulis kode, cek dulu berapa persen transaksimu yang punya email (lihat `04-tugas-manual.md`, tugas 1). Kalau di bawah separuh, rancangan ini perlu ditambah sumber kedua (bagian 8).
+The biggest risk in this project is not technical: not every transaction produces an email. QRIS payments from mobile banking often show up only as a notification. Before writing code, check what percentage of your transactions have an email (see `04-tugas-manual.md`, task 1). If it is under half, this design needs a second source (section 8).
 
-## 2. Aplikasi sejenis yang bisa dipelajari
+## 2. Similar apps worth studying
 
-Jumlah bintang diambil dari GitHub API pada 6 Desember 2026.
+Star counts were taken from the GitHub API on 6 December 2026.
 
-### Aplikasi keuangan besar (untuk belajar model data dan UI)
+### Large finance apps (to learn data models and UI)
 
-| Proyek | Bintang | Lisensi | Yang layak dipelajari |
+| Project | Stars | License | What is worth studying |
 |---|---|---|---|
-| [Actual Budget](https://github.com/actualbudget/actual) | 30.712 | MIT | Local-first, aturan kategorisasi otomatis, UI daftar transaksi yang padat. |
-| [Firefly III](https://github.com/firefly-iii/firefly-iii) | 25.409 | AGPL-3.0 | Model akun double-entry, "rules" untuk kategorisasi, importer terpisah dari aplikasi inti. |
-| [Sure](https://github.com/we-promise/sure) | 19.172 | AGPL-3.0 | Lanjutan komunitas dari Maybe Finance. Contoh dashboard keuangan pribadi. |
-| [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) | 6.220 | MIT | Ringan, satu binary, ramah HP. Paling dekat dengan skala proyek ini. |
-| [Cashew](https://github.com/jameskokoska/Cashew) | 4.861 | GPL-3.0 | Aplikasi HP, pencatatan manual yang cepat. Bagus untuk ide interaksi. |
+| [Actual Budget](https://github.com/actualbudget/actual) | 30.712 | MIT | Local-first, automatic categorization rules, a dense transaction list UI. |
+| [Firefly III](https://github.com/firefly-iii/firefly-iii) | 25.409 | AGPL-3.0 | Double-entry account model, "rules" for categorization, an importer separate from the core app. |
+| [Sure](https://github.com/we-promise/sure) | 19.172 | AGPL-3.0 | Community continuation of Maybe Finance. An example of a personal finance dashboard. |
+| [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) | 6.220 | MIT | Lightweight, a single binary, phone-friendly. Closest to the scale of this project. |
+| [Cashew](https://github.com/jameskokoska/Cashew) | 4.861 | GPL-3.0 | Phone app, fast manual entry. Good for interaction ideas. |
 
-Tidak satu pun dari kelima ini membaca email transaksi. Mereka mengandalkan impor CSV atau agregator bank yang tidak tersedia di Indonesia. Di sinilah celah proyek ini.
+None of these five reads transaction emails. They rely on CSV import or bank aggregators that are not available in Indonesia. That is the gap this project fills.
 
-### Proyek yang membaca email, SMS, atau notifikasi (untuk belajar cara ingest)
+### Projects that read email, SMS, or notifications (to learn ingest)
 
-| Proyek | Bintang | Cara kerja |
+| Project | Stars | How it works |
 |---|---|---|
-| [PennyWise AI](https://github.com/sarim2000/pennywiseai-tracker) | 635 | Android, baca SMS bank di perangkat. Punya kumpulan parser per bank, struktur parsernya layak ditiru. |
-| [Biyete](https://github.com/NinjasCL/biyete) | 10 | Google Apps Script yang baca Gmail lalu tulis ke Sheets. Kecil, bisa dibaca habis dalam 15 menit. |
-| [Sage](https://github.com/katefike/sage) | 5 | Server email sendiri (postfix/dovecot) untuk menerima email alert bank. Contoh jalur yang terlalu berat untuk kita. |
-| [AutoSpendTracker](https://github.com/BabakBar/AutoSpendTracker) | 3 | Gmail API + AI untuk ekstraksi, hasil ke Sheets. |
-| [ExpenseCC](https://github.com/jojoclt/ExpenseCC) | belum dicek | Android NotificationListenerService dengan regex per aplikasi bank. Referensi kalau nanti menambah sumber notifikasi. |
+| [PennyWise AI](https://github.com/sarim2000/pennywiseai-tracker) | 635 | Android, reads bank SMS on the device. Has a set of per-bank parsers, and its parser structure is worth copying. |
+| [Biyete](https://github.com/NinjasCL/biyete) | 10 | A Google Apps Script that reads Gmail and writes to Sheets. Small, you can read all of it in 15 minutes. |
+| [Sage](https://github.com/katefike/sage) | 5 | Its own mail server (postfix/dovecot) to receive bank alert emails. An example of a path that is too heavy for us. |
+| [AutoSpendTracker](https://github.com/BabakBar/AutoSpendTracker) | 3 | Gmail API + AI for extraction, results go to Sheets. |
+| [ExpenseCC](https://github.com/jojoclt/ExpenseCC) | not checked | Android NotificationListenerService with a regex per bank app. A reference if we later add a notification source. |
 
-Pelajaran: proyek pembaca email semuanya kecil dan terikat pada format satu bank. Tidak ada yang "tinggal pakai" untuk bank Indonesia, jadi parser harus ditulis sendiri. Itu wajar dan justru bagian belajarnya.
+Lesson: the email-reading projects are all small and tied to one bank's format. Nothing is "ready to use" for Indonesian banks, so you have to write the parsers yourself. That is normal, and it is the learning part.
 
-### Produk komersial di Indonesia
+### Commercial products in Indonesia
 
-BCA punya Catatan Finansial di myBCA, Jago mencatat otomatis lewat Kantong, Finku dan Moni menghubungkan beberapa bank dan e-wallet. Semuanya terkunci di satu bank atau butuh menyerahkan kredensial ke pihak ketiga. Tracker ini berbeda di dua hal: lintas bank, dan datanya di tanganmu.
+BCA has Catatan Finansial in myBCA, Jago logs automatically through Kantong, and Finku and Moni connect several banks and e-wallets. All of them are locked to one bank or require handing your credentials to a third party. This tracker differs in two ways: it works across banks, and the data stays in your hands.
 
-## 3. MCP atau webhook?
+## 3. MCP or webhook?
 
-Keduanya bukan pilihan yang setara, karena menjawab pertanyaan yang berbeda.
+These are not equal options, because they answer different questions.
 
-Webhook adalah cara sistem lain memberi tahu aplikasimu bahwa sesuatu terjadi. Arahnya masuk (push), jalan sendiri tanpa ada yang menunggu.
+A webhook is how another system tells your app that something happened. The direction is inbound (push), and it runs by itself with nobody waiting.
 
-MCP adalah cara sebuah AI (misalnya Claude) memanggil fungsi di aplikasimu. Arahnya ditarik (pull), dan hanya jalan ketika ada sesi AI yang aktif dan memintanya.
+MCP is how an AI (for example Claude) calls functions in your app. The direction is pulled (pull), and it only runs when an active AI session asks for it.
 
-Untuk mencatat transaksi saat email datang, MCP tidak cocok: harus ada sesi Claude yang hidup terus dan tiap email memakan token. Webhook cocok: gratis, instan, tidak butuh AI.
+For logging a transaction when an email arrives, MCP does not fit: a Claude session would have to stay alive all the time, and every email would cost tokens. A webhook fits: free, instant, no AI needed.
 
-**Keputusan: ingest lewat jalur push (email masuk langsung ke aplikasi). MCP dijadikan fitur opsional di fase akhir, untuk bertanya ke data, bukan untuk mengisinya.**
+**Decision: ingest through the push path (email goes straight into the app). MCP becomes an optional feature in the final phase, for asking questions about the data, not for filling it.**
 
-Contoh guna MCP nanti: di Claude kamu mengetik "bulan ini makan di luar habis berapa?" dan Claude memanggil tool `ringkas_pengeluaran` di server MCP milikmu.
+An example of how MCP would be used later: in Claude you type "how much did I spend eating out this month?" and Claude calls the `ringkas_pengeluaran` tool on your MCP server.
 
-### Empat cara email bisa sampai ke aplikasi
+### Four ways email can reach the app
 
-| Cara | Push/poll | Biaya | Kerumitan | Putusan |
+| Option | Push/poll | Cost | Complexity | Verdict |
 |---|---|---|---|---|
-| A. Cloudflare Email Routing + Email Worker | Push | Gratis | Rendah, tapi butuh domain di Cloudflare | **Utama** |
-| B. Google Apps Script membaca label Gmail, lalu POST ke webhook | Poll, tiap 5 sampai 15 menit | Gratis | Rendah, tanpa domain | **Cadangan** |
-| C. Layanan inbound (Postmark, Mailgun) yang POST ke webhook | Push | Berbayar setelah kuota | Rendah | Tidak dipakai, tetap kompatibel |
-| D. Gmail API `users.watch` + Pub/Sub | Push | Gratis | Tinggi | Ditolak |
+| A. Cloudflare Email Routing + Email Worker | Push | Free | Low, but needs a domain on Cloudflare | **Main** |
+| B. Google Apps Script reads a Gmail label, then POSTs to the webhook | Poll, every 5 to 15 minutes | Free | Low, no domain | **Fallback** |
+| C. An inbound service (Postmark, Mailgun) that POSTs to the webhook | Push | Paid after the quota | Low | Not used, still compatible |
+| D. Gmail API `users.watch` + Pub/Sub | Push | Free | High | Rejected |
 
-Alasan D ditolak: scope Gmail termasuk "restricted", perlu Pub/Sub, `watch` harus diperbarui minimal tiap 7 hari, dan notifikasinya hanya bilang "ada perubahan" sehingga masih harus memanggil `history.list`. Terlalu banyak bagian bergerak untuk satu pengguna.
+Why D was rejected: the Gmail scope is "restricted", it needs Pub/Sub, `watch` has to be renewed at least every 7 days, and the notification only says "something changed", so you still have to call `history.list`. Too many moving parts for one user.
 
-Cara A dan B masuk lewat fungsi yang sama di aplikasi. A lewat handler `email()`, B dan C lewat endpoint `POST /webhooks/email`. Jadi "opsional 2" yang kamu minta terpenuhi tanpa menulis dua sistem.
+Options A and B enter through the same function in the app. A goes through the `email()` handler, B and C through the `POST /webhooks/email` endpoint. So the "option 2" you asked for is covered without writing two systems.
 
-## 4. Arsitektur
+## 4. Architecture
 
 ```mermaid
 flowchart LR
-  bank[Bank / e-wallet] -->|email transaksi| gmail[Gmail kamu]
-  gmail -->|filter: teruskan otomatis| cf[Alamat ingest di domainmu]
-  cf -->|handler email| ingest
-  gas[Apps Script, cadangan] -->|POST /webhooks/email| ingest
-  subgraph Worker [Satu Cloudflare Worker]
-    ingest[1. Simpan email mentah] --> parse[2. Pilih parser, ekstrak]
-    parse --> store[3. Simpan transaksi]
-    web[Halaman web]
+  bank[Bank / e-wallet] -->|transaction email| gmail[Your Gmail]
+  gmail -->|filter: auto-forward| cf[Ingest address on your domain]
+  cf -->|email handler| ingest
+  gas[Apps Script, fallback] -->|POST /webhooks/email| ingest
+  subgraph Worker [One Cloudflare Worker]
+    ingest[1. Store the raw email] --> parse[2. Pick a parser, extract]
+    parse --> store[3. Store the transaction]
+    web[Web pages]
   end
   store --> db[(D1 / SQLite)]
   ingest --> db
   web --> db
-  kamu[Kamu di browser] --> web
+  kamu[You in the browser] --> web
 ```
 
-Alurnya tiga langkah, urutannya penting:
+The flow has three steps, and the order matters:
 
-1. **Simpan mentah dulu.** Email disimpan utuh sebelum diapa-apakan. Kalau parser salah, data asli tidak hilang dan bisa di-parse ulang.
-2. **Parse.** Tiap bank punya satu file parser. Parser menerima email, mengembalikan transaksi atau `null`.
-3. **Simpan transaksi.** Yang berhasil di-parse berstatus `perlu_ditinjau` sampai kamu konfirmasi. Yang gagal tetap terlihat di layar, tidak hilang diam-diam.
+1. **Store raw first.** The email is stored whole before anything else happens to it. If a parser is wrong, the original data is not lost and can be parsed again.
+2. **Parse.** Each bank has one parser file. A parser takes an email and returns a transaction or `null`.
+3. **Store the transaction.** Parsed transactions have status `perlu_ditinjau` until you confirm them. Failed ones stay visible on screen, they do not disappear silently.
 
-### Stack yang disarankan
+### Suggested stack
 
-| Bagian | Pilihan | Alasan |
+| Part | Choice | Reason |
 |---|---|---|
-| Runtime | Cloudflare Workers | Handler email dan HTTP hidup di satu deploy. |
-| Framework | Hono, HTML dirender di server (`hono/jsx`) | Satu bahasa, tanpa build frontend terpisah, sedikit file. |
-| Database | D1 (SQLite) | Cukup untuk satu orang, bisa diekspor jadi satu file. |
-| Parser email (MIME) | `postal-mime` | Dipakai luas di Workers. |
-| Login | Cloudflare Access | Nol kode auth. Untuk data keuangan, lebih aman tidak menulis login sendiri. |
-| Tes | Vitest + contoh email asli yang sudah disamarkan | Parser adalah bagian yang paling sering rusak. |
+| Runtime | Cloudflare Workers | The email and HTTP handlers live in one deploy. |
+| Framework | Hono, HTML rendered on the server (`hono/jsx`) | One language, no separate frontend build, few files. |
+| Database | D1 (SQLite) | Enough for one person, can be exported as a single file. |
+| Email (MIME) parser | `postal-mime` | Widely used on Workers. |
+| Login | Cloudflare Access | Zero auth code. For financial data, it is safer not to write your own login. |
+| Tests | Vitest + real emails that have been anonymized | Parsers are the part that breaks most often. |
 
-Ini usulan, bukan keharusan. Kalau kamu sudah nyaman dengan stack lain (Laravel, Next.js, Go), pakai itu dan gunakan cara B atau C untuk ingest. Arsitektur tiga langkah di atas tetap berlaku.
+This is a suggestion, not a requirement. If you are already comfortable with another stack (Laravel, Next.js, Go), use it and ingest with option B or C. The three-step architecture above still applies.
 
-Batas yang perlu diketahui: Workers paket gratis memberi 10 ms CPU per request. Mem-parse email HTML yang besar bisa melewatinya. Kalau itu terjadi, pilihannya pindah ke paket berbayar (USD 5 per bulan) atau menyederhanakan parsing. Ukur dulu di fase 1, jangan diantisipasi sekarang.
+A limit to know about: the free Workers plan gives 10 ms of CPU per request. Parsing a large HTML email can go over that. If it does, the options are moving to the paid plan (USD 5 per month) or simplifying the parsing. Measure it in phase 1, do not plan for it now.
 
-### Model data
+### Data model
 
-Tiga tabel untuk memulai:
+Three tables to start with:
 
 ```
 email_mentah
@@ -137,74 +137,74 @@ kategori
   id, nama
 ```
 
-Tiga aturan data:
+Three data rules:
 
-- Uang disimpan sebagai integer rupiah, tidak pernah float.
-- Waktu disimpan UTC, ditampilkan WIB.
-- `message_id` dan `kunci_dedup` unik, supaya email yang terkirim dua kali tidak jadi dua transaksi (lihat "idempotensi" di glosarium).
+- Money is stored as integer rupiah, never as a float.
+- Time is stored in UTC and shown in WIB.
+- `message_id` and `kunci_dedup` are unique, so an email sent twice does not become two transactions (see "idempotency" in the glossary).
 
-### Keamanan
+### Security
 
-- Alamat ingest dirahasiakan dan acak (bukan `transaksi@domainmu`).
-- Handler email hanya menerima email yang diteruskan dari alamat Gmail-mu.
-- Endpoint webhook memeriksa secret di header. Tanpa secret, tolak dengan 401.
-- Halaman web di belakang Cloudflare Access.
-- Contoh email untuk tes disamarkan dulu sebelum masuk git (nomor rekening, nama, saldo).
+- The ingest address is secret and random (not `transaksi@yourdomain`).
+- The email handler only accepts email forwarded from your Gmail address.
+- The webhook endpoint checks a secret in a header. Without the secret, reject with 401.
+- The web pages sit behind Cloudflare Access.
+- Test emails are anonymized before they go into git (account numbers, names, balances).
 
-## 5. Layar
+## 5. Screens
 
-Tiap layar dibangun dari satu keputusan yang kamu ambil di situ, bukan dari kerangka dashboard umum.
+Each screen is built from one decision you make there, not from a generic dashboard template.
 
-| Layar | Keputusan pengguna | Isi utama |
+| Screen | User decision | Main content |
 |---|---|---|
-| Tinjau | "Transaksi ini benar atau tidak?" | Antrean transaksi `perlu_ditinjau` dan email yang gagal di-parse. Ini layar pembuka. |
-| Transaksi | "Ke mana uang saya pergi?" | Daftar per hari, filter bulan dan kategori, edit di tempat. |
-| Bulan ini | "Saya masih aman bulan ini?" | Total keluar, rincian per kategori. Tanpa grafik sampai ada pertanyaan yang grafik jawab lebih baik daripada angka. |
-| Sumber | "Sistemnya masih jalan?" | Email terakhir diterima kapan, parser mana yang gagal, tombol parse ulang. |
+| Review | "Is this transaction right or not?" | The queue of `perlu_ditinjau` transactions and emails that failed to parse. This is the opening screen. |
+| Transactions | "Where is my money going?" | A list by day, month and category filters, edit in place. |
+| Overview | "Am I still OK this month?" | Total spent, breakdown by category. No charts until there is a question a chart answers better than numbers. |
+| Sources | "Is the system still running?" | When the last email arrived, which parser failed, a re-parse button. |
 
-Tiap layar punya tiga keadaan yang ditulis jelas: kosong (kenapa kosong dan apa langkah berikutnya), memuat, dan gagal (apa yang gagal dan harus bagaimana).
+Each screen has three states written out clearly: empty (why it is empty and what the next step is), loading, and failed (what failed and what to do).
 
-Arah visual belum ada. Lihat `03-pedoman-desain.md` bagian "Arah desain".
+There is no visual direction yet. See `03-pedoman-desain.md`, section "Design direction".
 
-## 6. Tahapan
+## 6. Phases
 
-Tiap fase menghasilkan sesuatu yang jalan dan bisa dicoba. Jangan mulai fase berikutnya sebelum fase sekarang dipakai dengan data asli.
+Each phase produces something that runs and can be tried. Do not start the next phase before the current one has been used with real data.
 
-| Fase | Hasil | Yang dipelajari |
+| Phase | Result | What you learn |
 |---|---|---|
-| 0. Persiapan (kamu, manual) | Daftar bank, contoh email, domain, `DESIGN.md` | Memahami data sebelum merancang |
-| 1. Jalur ingest | Email yang diteruskan dari Gmail muncul di satu halaman daftar email mentah | Email routing, webhook, MIME, deploy Worker, D1 |
-| 2. Satu parser | Satu bank ter-parse jadi transaksi, dengan tes | Regex, fixture test, idempotensi |
-| 3. Layar inti | Tinjau, Transaksi, Bulan ini | HTML server-side, aksesibilitas, state kosong/gagal |
-| 4. Perluasan | Parser bank lain, aturan kategori otomatis, ekspor CSV | Prinsip open-closed dalam praktik |
-| 5. Opsional | Server MCP, sumber notifikasi Android, fallback LLM | MCP, tool calling |
+| 0. Preparation (you, by hand) | List of banks, sample emails, domain, `DESIGN.md` | Understanding the data before designing |
+| 1. Ingest path | Email forwarded from Gmail shows up on one page that lists raw emails | Email routing, webhooks, MIME, deploying a Worker, D1 |
+| 2. One parser | One bank parsed into transactions, with tests | Regex, fixture tests, idempotency |
+| 3. Core screens | Review, Transactions, Overview | Server-side HTML, accessibility, empty/failed states |
+| 4. Expansion | Parsers for other banks, automatic category rules, CSV export | The open-closed principle in practice |
+| 5. Optional | MCP server, Android notification source, LLM fallback | MCP, tool calling |
 
-Fase 1 sengaja tidak punya parser. Tujuannya membuktikan satu jalur dari ujung ke ujung dulu (lihat "walking skeleton" di glosarium).
+Phase 1 deliberately has no parser. The goal is to prove one path end to end first (see "walking skeleton" in the glossary).
 
-## 7. Yang sengaja tidak dibuat
+## 7. What we deliberately do not build
 
-- Multi-pengguna, registrasi, peran.
-- Anggaran, tujuan menabung, investasi.
+- Multiple users, registration, roles.
+- Budgets, savings goals, investments.
 - Double-entry accounting.
-- Queue, microservice, event bus. Satu Worker dan satu database cukup.
-- Kategorisasi dengan AI di fase awal. Aturan "merchant mengandung X maka kategori Y" lebih murah dan bisa kamu debug sendiri.
+- Queues, microservices, event bus. One Worker and one database are enough.
+- AI categorization in the early phases. A rule like "merchant contains X, so category Y" is cheaper and you can debug it yourself.
 
-Kalau salah satu dibutuhkan nanti, catat alasannya di `jurnal.md` sebelum membuatnya.
+If one of these is needed later, write down the reason in `privat/jurnal.md` before building it.
 
-## 8. Kalau email saja tidak cukup
+## 8. If email alone is not enough
 
-Karena aplikasi sudah punya endpoint webhook, sumber lain tinggal mengirim ke sana:
+Since the app already has a webhook endpoint, other sources only need to send to it:
 
-- **Notifikasi Android tanpa membuat aplikasi.** Aplikasi otomasi seperti MacroDroid atau Tasker bisa memicu aksi saat notifikasi dari aplikasi tertentu muncul, lalu mengirim isinya lewat HTTP ke webhook. Parser notifikasi ditulis seperti parser email.
-- **iOS.** Tidak ada jalur resmi untuk membaca notifikasi aplikasi lain. Pilihan realistis: input manual cepat lewat Shortcuts yang memanggil webhook.
-- **Mutasi rekening.** Unggah CSV atau PDF mutasi sebulan sekali untuk menambal yang terlewat.
+- **Android notifications without building an app.** Automation apps like MacroDroid or Tasker can trigger an action when a notification from a specific app appears, then send its content over HTTP to the webhook. A notification parser is written like an email parser.
+- **iOS.** There is no official way to read other apps' notifications. The realistic option: quick manual entry through Shortcuts that calls the webhook.
+- **Account statements.** Upload a statement CSV or PDF once a month to fill in what was missed.
 
-Semua ini fase 5. Jangan dikerjakan sebelum data di fase 0 menunjukkan memang perlu.
+All of this is phase 5. Do not work on it before the phase 0 data shows it is really needed.
 
-## 9. Keputusan yang masih terbuka
+## 9. Decisions still open
 
-1. Stack: pakai usulan (Workers + Hono + D1) atau stack yang sudah kamu kuasai?
-2. Punya domain yang bisa dikelola di Cloudflare? Kalau tidak, mulai dari cara B.
-3. Bank dan e-wallet mana yang jadi parser pertama? Pilih yang emailnya paling banyak.
-4. Arah visual (lihat pedoman desain).
-5. Bahasa antarmuka: Indonesia saja, atau dua bahasa?
+1. Stack: use the suggestion (Workers + Hono + D1) or a stack you already know?
+2. Do you have a domain you can manage on Cloudflare? If not, start with option B.
+3. Which banks and e-wallets get the first parser? Pick the one that sends the most email.
+4. Visual direction (see the design guidelines).
+5. Interface language: Indonesian only, or two languages? Decided 18 December 2026: English only, for the interface and the documents.

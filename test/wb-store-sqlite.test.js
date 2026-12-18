@@ -24,7 +24,7 @@ const newStore = () => {
   return { path, store: sqliteStore(path, './migrations') }
 }
 
-test('WB-20 membuat folder database dan menjalankan migrasi', () => {
+test('WB-20 creates the database folder and runs migrations', () => {
   const { path } = newStore()
   const db = new DatabaseSync(path)
   const names = db.prepare('SELECT nama FROM _migrasi').all().map((r) => r.nama)
@@ -34,7 +34,7 @@ test('WB-20 membuat folder database dan menjalankan migrasi', () => {
   assert.equal(db.prepare('SELECT count(*) AS n FROM email_mentah').get().n, 0)
 })
 
-test('WB-21 membuka database yang sama dua kali tidak mengulang migrasi', async () => {
+test('WB-21 opening the same database twice does not repeat migrations', async () => {
   const { path, store } = newStore()
   await store.saveEmail(email(1))
   const again = sqliteStore(path, './migrations')
@@ -43,7 +43,7 @@ test('WB-21 membuka database yang sama dua kali tidak mengulang migrasi', async 
   assert.equal(db.prepare('SELECT count(*) AS n FROM _migrasi').get().n, readdirSync('./migrations').filter((f) => f.endsWith('.sql')).length)
 })
 
-test('WB-22 saveEmail mengembalikan true untuk baru, false untuk ganda', async () => {
+test('WB-22 saveEmail returns true for new, false for duplicate', async () => {
   const { store } = newStore()
   assert.equal(await store.saveEmail(email(1)), true)
   assert.equal(await store.saveEmail({ ...email(1), subject: 'lain' }), false)
@@ -52,7 +52,7 @@ test('WB-22 saveEmail mengembalikan true untuk baru, false untuk ganda', async (
   assert.equal(rows[0].subject, 'Subjek 1')
 })
 
-test('WB-23 baris yang dibaca punya nama kolom versi kode dan status bawaan', async () => {
+test('WB-23 rows read back have the code\'s column names and the default status', async () => {
   const { store } = newStore()
   await store.saveEmail(email(1))
   const row = await store.getEmail(1)
@@ -61,7 +61,7 @@ test('WB-23 baris yang dibaca punya nama kolom versi kode dan status bawaan', as
   assert.equal(Object.getPrototypeOf(row), Object.prototype)
 })
 
-test('WB-24 listEmails mengurutkan dari yang terbaru dan menghormati batas', async () => {
+test('WB-24 listEmails sorts newest first and respects the limit', async () => {
   const { store } = newStore()
   await store.saveEmail(email(2))
   await store.saveEmail(email(3))
@@ -70,12 +70,12 @@ test('WB-24 listEmails mengurutkan dari yang terbaru dan menghormati batas', asy
   assert.deepEqual((await store.listEmails(2)).map((r) => r.messageId), ['m3', 'm2'])
 })
 
-test('WB-25 getEmail mengembalikan null untuk id yang tidak ada', async () => {
+test('WB-25 getEmail returns null for an id that does not exist', async () => {
   const { store } = newStore()
   assert.equal(await store.getEmail(99), null)
 })
 
-test('WB-26 teks berisi tanda kutip dan SQL disimpan apa adanya', async () => {
+test('WB-26 text with quotes and SQL is saved as it is', async () => {
   const { store } = newStore()
   const nasty = `x'); DROP TABLE email_mentah;--`
   await store.saveEmail({ ...email(1), messageId: nasty, subject: nasty })
@@ -84,7 +84,7 @@ test('WB-26 teks berisi tanda kutip dan SQL disimpan apa adanya', async () => {
   assert.equal(row.subject, nasty)
 })
 
-test('WB-27 migrasi yang gagal dibatalkan utuh dan tidak dicatat', () => {
+test('WB-27 a failed migration is rolled back fully and not recorded', () => {
   const dir = tempDir()
   const migrations = join(dir, 'migrasi')
   mkdirSync(migrations)
@@ -94,17 +94,17 @@ test('WB-27 migrasi yang gagal dibatalkan utuh dan tidak dicatat', () => {
     'CREATE TABLE setengah (x INTEGER); INSERT INTO tidak_ada VALUES (1);',
   )
   const path = join(dir, 'uji.db')
-  assert.throws(() => sqliteStore(path, migrations), /Migrasi 0002_rusak\.sql gagal/)
+  assert.throws(() => sqliteStore(path, migrations), /Migration 0002_rusak\.sql failed/)
 
   const db = new DatabaseSync(path)
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name)
   assert.ok(tables.includes('baik'))
-  assert.ok(!tables.includes('setengah'), 'tabel dari migrasi yang gagal tidak boleh tersisa')
+  assert.ok(!tables.includes('setengah'), 'tables from a failed migration must not remain')
   const names = db.prepare('SELECT nama FROM _migrasi').all().map((r) => r.nama)
   assert.deepEqual(names, ['0001_baik.sql'])
 })
 
-test('WB-28 berkas selain .sql di folder migrasi diabaikan, urutan menurut nama', () => {
+test('WB-28 non-.sql files in the migrations folder are ignored, order follows the name', () => {
   const dir = tempDir()
   const migrations = join(dir, 'migrasi')
   mkdirSync(migrations)

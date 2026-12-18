@@ -1,151 +1,151 @@
-# Rencana: versi lokal, fitur platform, dan tumpukan teknologi
+# Plan: the local version, platform features, and the tech stack
 
-Catatan 18 Desember 2026, kedua: pembaca AI dan layar Tinjau dibuat sebelum parser aturan, atas keputusan pemilik. Rinciannya di [dokumen 15](15-spesifikasi-tinjau-ai.md).
+Note, 18 December 2026, second: the AI reader and the Review screen were built before the rule parsers, by the owner's decision. Details are in [document 15](15-spesifikasi-tinjau-ai.md).
 
-Catatan 18 Desember 2026: langkah 7 (penarik IMAP) sudah ditulis dan dicoba dengan server tiruan, syaratnya ada di [dokumen 14](14-spesifikasi-sinkron.md). Langkah 6 (app password) masih bagian pemilik. Pemilik juga memutuskan Gmail dibaca lewat dua jalan, OAuth dengan izin baca saja dan IMAP dengan app password. Dokumen ini ditulis saat hanya IMAP yang direncanakan dan belum ditulis ulang. Keputusan dan alasannya ada di [dokumen 13](13-cerita-pengguna.md).
+Note, 18 December 2026: step 7 (the IMAP puller) has been written and tried with a fake server, and its requirements are in [document 14](14-spesifikasi-sinkron.md). Step 6 (app password) is still the owner's part. The owner also decided that Gmail is read through two paths: OAuth with read-only permission, and IMAP with an app password. This document was written when only IMAP was planned and has not been rewritten. The decision and its reasons are in [document 13](13-cerita-pengguna.md).
 
-Status: disetujui 6 Desember 2026. Fase 1 langkah 2 sampai 5 selesai dan diuji. Langkah 7 (penarik IMAP) sudah ditulis, belum dicoba dengan Gmail. Berikutnya langkah 6 (app password, bagian pemilik), lalu mencoba langkah 7 dengan akun itu.
+Status: approved 6 December 2026. Phase 1 steps 2 to 5 are done and tested. Step 7 (the IMAP puller) has been written, not yet tried with Gmail. Next is step 6 (app password, the owner's part), then trying step 7 with that account.
 
-Dokumen ini menggantikan langkah 8 sampai 13 di `06-rencana-fase-1.md` dan daftar fase di `01-rancangan.md` bagian 6.
+This document replaces steps 8 to 13 in `06-rencana-fase-1.md` and the phase list in `01-rancangan.md` section 6.
 
-## 1. Arah
+## 1. Direction
 
-Wragad jalan di komputer pemakainya lewat Docker, dan dibuka sebagai proyek open source berlisensi AGPL-3.0. Orang lain harus bisa memakainya dengan satu perintah, tanpa akun Cloudflare dan tanpa membeli domain.
+Wragad runs on its user's computer through Docker, and is released as an open source project under the AGPL-3.0 license. Other people must be able to use it with one command, without a Cloudflare account and without buying a domain.
 
-Cloudflare tetap didukung sebagai cara jalan kedua, karena kodenya sudah ada dan pemilik masih memakainya untuk keperluan pribadi.
+Cloudflare stays supported as a second way to run it, because the code already exists and the owner still uses it for personal needs.
 
-| | Docker (utama) | Cloudflare (kedua) |
+| | Docker (main) | Cloudflare (second) |
 |---|---|---|
-| Email masuk | Ditarik dari Gmail lewat IMAP | Didorong lewat Email Routing |
-| Database | Satu berkas SQLite | D1 |
-| Pengaman halaman | Port hanya untuk `127.0.0.1` | Cloudflare Access |
-| Diuji oleh | CI dan pemilik | Pemilik saja |
-| Butuh | Docker | Akun Cloudflare dan domain |
+| Incoming email | Pulled from Gmail over IMAP | Pushed through Email Routing |
+| Database | One SQLite file | D1 |
+| Page protection | Port only on `127.0.0.1` | Cloudflare Access |
+| Tested by | CI and the owner | The owner only |
+| Needs | Docker | A Cloudflare account and a domain |
 
-## 2. Fitur platform
+## 2. Platform features
 
-| Fitur | Isi | Fase |
+| Feature | Content | Phase |
 |---|---|---|
-| Pipa email | Tarik atau terima email, simpan mentah, tampilkan | 1 |
-| Mesin aturan | Mengurai email bank berformat tetap. Gratis dan bisa diuji | 2 |
-| Input manual | Formulir untuk tunai dan dompet tanpa email | 2 |
-| Tinjau | Email yang gagal diurai atau hasil tebakan, untuk diperiksa manusia | 3 |
-| Pengaturan sumber | Domain pengirim dan kata kunci subjek bisa diubah dari halaman web | 3 |
-| Ekstraksi dengan AI | Pilihan. Hanya untuk email yang gagal diurai aturan | 4 |
-| Server MCP | Claude atau klien MCP lain bisa bertanya dan mencatat transaksi | 5 |
+| Email pipe | Pull or receive email, store raw, display | 1 |
+| Rule engine | Parses bank emails with a fixed format. Free and testable | 2 |
+| Manual entry | A form for cash and wallets without email | 2 |
+| Review | Emails that failed to parse or guessed results, for a person to check | 3 |
+| Source settings | Sender domains and subject keywords can be changed from the web page | 3 |
+| AI extraction | Optional. Only for emails the rules failed to parse | 4 |
+| MCP server | Claude or another MCP client can ask questions and log transactions | 5 |
 
-Satu fase satu waktu. Tiap fase punya rencana sendiri yang disetujui sebelum dikerjakan.
+One phase at a time. Each phase has its own plan, approved before work starts.
 
-## 3. Pengaturan: dua tempat, dua jenis
+## 3. Settings: two places, two kinds
 
-Pengaturan dipisah menurut siapa yang mengubahnya dan seberapa berbahaya kalau bocor.
+Settings are split by who changes them and how dangerous it is if they leak.
 
-| | Environment (`.env`) | Pengaturan sumber (database) |
+| | Environment (`.env`) | Source settings (database) |
 |---|---|---|
-| Isi | Rahasia dan hal yang menyangkut cara aplikasi dijalankan | Aturan mengenali email |
-| Contoh | App password Gmail, secret webhook, port, lokasi database, jeda penarikan, alamat dan kunci penyedia AI, token MCP | Nama penyedia, domain pengirim, kata kunci subjek yang diterima dan ditolak, aktif atau tidak |
-| Diubah lewat | Berkas, lalu jalankan ulang | Halaman "Sumber", langsung berlaku |
-| Tampil di halaman web | Tidak pernah | Ya |
-| Masuk cadangan database | Tidak | Ya |
+| Content | Secrets and things about how the app is run | Rules for recognizing email |
+| Examples | Gmail app password, webhook secret, port, database location, pull interval, AI provider address and key, MCP token | Provider name, sender domain, accepted and rejected subject keywords, active or not |
+| Changed through | The file, then restart | The "Sources" page, takes effect right away |
+| Shown on the web page | Never | Yes |
+| Included in database backups | No | Yes |
 
-Rahasia tidak pernah disimpan di database dan tidak pernah bisa diubah dari halaman web. Kalau halaman web suatu saat bocor, yang terlihat hanya aturan, bukan kunci.
+Secrets are never stored in the database and can never be changed from the web page. If the web page ever leaks, all that is visible is the rules, not the keys.
 
-### Bawaan
+### Defaults
 
-Aplikasi datang dengan daftar penyedia bawaan dalam satu berkas data, `src/providers/defaults.ts`. Saat database masih kosong, daftar itu disalin ke tabel. Setelah itu pemakai bebas mengubah, dan ada tombol untuk kembali ke bawaan.
+The app comes with a list of default providers in one data file, `src/providers/defaults.ts`. When the database is still empty, that list is copied into the table. After that the user is free to change it, and there is a button to go back to the defaults.
 
-| Penyedia | Domain pengirim | Bawaan aktif | Catatan |
+| Provider | Sender domain | Active by default | Notes |
 |---|---|---|---|
-| SeaBank | `seabank.co.id` | Ya | Parser pertama |
-| Jago | `jago.com` | Ya | Label berbahasa Inggris |
-| BNI (wondr) | `bni.co.id` | Ya | |
-| Mandiri (Livin) | `bankmandiri.co.id` | Ya | "Tidak Berhasil" ditolak lewat subjek |
-| OVO | `ovo.co.id` | Ya | `ovo.id` berisi promo, tidak dimasukkan |
-| ShopeePay | `shopee.com` | Tidak | Nominal hanya ada di lampiran PDF |
-| GoPay | `go-pay.co.id` | Tidak | Hanya ringkasan bulanan dan promo |
-| DANA | tidak ada | Tidak | Tidak mengirim email. Dicatat manual |
-| BCA, BRI | belum dicek | Tidak | Pemilik tidak memakainya, formatnya belum dilihat |
+| SeaBank | `seabank.co.id` | Yes | First parser |
+| Jago | `jago.com` | Yes | English labels |
+| BNI (wondr) | `bni.co.id` | Yes | |
+| Mandiri (Livin) | `bankmandiri.co.id` | Yes | "Tidak Berhasil" is rejected through the subject |
+| OVO | `ovo.co.id` | Yes | `ovo.id` holds promotions, not included |
+| ShopeePay | `shopee.com` | No | The amount is only in the PDF attachment |
+| GoPay | `go-pay.co.id` | No | Only monthly summaries and promotions |
+| DANA | none | No | Sends no email. Logged by hand |
+| BCA, BRI | not checked yet | No | The owner does not use them, their format has not been seen |
 
-### Batas yang jujur
+### Honest limits
 
-Mengubah domain dan kata kunci dari halaman web menentukan email mana yang diterima. Itu belum cukup untuk membaca nominalnya. Penyedia yang ditambahkan pemakai sendiri diurai oleh mesin umum (pasangan label dan nilai), dan kalau gagal oleh AI bila dinyalakan. Hasilnya selalu masuk Tinjau. Parser yang teliti untuk bank baru tetap berupa kontribusi kode dengan fixture dan tes.
+Changing domains and keywords from the web page decides which emails are accepted. That is not enough to read the amount. Providers the user adds themselves are parsed by the general engine (label and value pairs), and if that fails, by AI when it is turned on. The result always goes to Review. An accurate parser for a new bank is still a code contribution with fixtures and tests.
 
-## 4. AI dan MCP
+## 4. AI and MCP
 
-**AI.** Mati secara bawaan. Dinyalakan dengan tiga variabel di `.env`: alamat, kunci, dan nama model. Bentuk yang diusulkan adalah API yang kompatibel dengan OpenAI, karena dengan satu bentuk itu pemakai bisa memilih model lokal lewat Ollama atau penyedia berbayar. Kalau variabelnya kosong, aplikasi jalan penuh tanpa AI. Detail API dicek dari dokumentasi saat fase 4 direncanakan.
+**AI.** Off by default. Turned on with three variables in `.env`: address, key, and model name. The proposed shape is an OpenAI-compatible API, because with that one shape the user can pick a local model through Ollama or a paid provider. If the variables are empty, the app runs fully without AI. API details are checked in the documentation when phase 4 is planned.
 
-**MCP.** Wragad menyediakan server MCP di alamat yang sama dengan halaman web, dijaga token dari `.env`. Alat yang diusulkan: daftar transaksi, ringkasan bulan, antrean Tinjau, dan tambah transaksi. Dengan alat terakhir itu, input manual bisa dilakukan lewat percakapan dengan Claude. Butuh satu dependensi, dipilih saat fase 5 direncanakan.
+**MCP.** Wragad provides an MCP server at the same address as the web pages, guarded by a token from `.env`. Proposed tools: list transactions, monthly summary, the Review queue, and add a transaction. With that last tool, manual entry can be done through a conversation with Claude. It needs one dependency, chosen when phase 5 is planned.
 
-## 5. Kenapa tumpukan ini
+## 5. Why this stack
 
-| Pilihan | Alasan | Yang ditolak dan kenapa |
+| Choice | Reason | What was rejected and why |
 |---|---|---|
-| TypeScript | Kesalahan bentuk data tertangkap sebelum jalan. Penting untuk data uang | JavaScript polos: salah ketik nama kolom baru ketahuan saat jalan |
-| Node 26 | Sudah terpasang di laptop pemilik, dan punya modul SQLite serta pelari tes bawaan | Bun, Deno: alat baru untuk dipelajari tanpa keuntungan di sini |
-| Hono | Jalan di Node dan di Cloudflare Workers tanpa diubah, jadi dua cara jalan memakai rute yang sama. Kecil | Express: tidak jalan di Workers. Next.js: terlalu besar untuk empat layar |
-| HTML dari server (`hono/jsx`) | Tidak ada langkah build untuk tampilan, tidak ada state di browser, halaman tetap jalan tanpa JavaScript | React di browser: menambah bundler dan lapisan API untuk aplikasi satu pemakai |
-| SQLite | Satu berkas. Cadangan berarti menyalin berkas itu. D1 juga SQLite, jadi SQL yang sama jalan di dua tempat | PostgreSQL: butuh container kedua dan perawatan untuk data satu orang |
-| SQL ditulis tangan | Query-nya sedikit dan bisa dibaca apa adanya | ORM: lapisan tambahan yang harus dipelajari dan dirawat |
-| `postal-mime` | Sudah dipakai dan diuji. Jalan di Node dan Workers | |
-| `imapflow` (baru) | Klien IMAP untuk menarik email. Dicek lagi saat mengerjakan | Gmail API: butuh proyek Google Cloud dan OAuth per pemakai |
-| `@hono/node-server` (baru) | Penghubung resmi Hono ke Node | |
-| Docker Compose | Satu perintah, hasil sama di komputer siapa pun | Skrip pasang sendiri per sistem operasi |
-| `tsc` untuk kompilasi | Sudah terpasang | Bundler: belum ada yang perlu dibundel |
-| Pelari tes bawaan Node | Tanpa dependensi. Parser adalah fungsi murni, jadi tesnya sederhana | Vitest: baru dipertimbangkan kalau yang bawaan terasa kurang |
-| GitHub Actions | Gratis untuk repo publik dan menyatu dengan pull request | |
-| AGPL-3.0 | Keputusan pemilik. Siapa pun yang menjalankan versi ubahan sebagai layanan wajib membuka kodenya | MIT: membolehkan versi tertutup |
+| TypeScript | Data shape mistakes are caught before running. Important for money data | Plain JavaScript: a typo in a column name only shows up at run time |
+| Node 26 | Already installed on the owner's laptop, and has a built-in SQLite module and test runner | Bun, Deno: new tools to learn with no benefit here |
+| Hono | Runs on Node and on Cloudflare Workers without changes, so both ways of running use the same routes. Small | Express: does not run on Workers. Next.js: too big for four screens |
+| HTML from the server (`hono/jsx`) | No build step for the views, no state in the browser, pages still work without JavaScript | React in the browser: adds a bundler and an API layer for a single-user app |
+| SQLite | One file. Backup means copying that file. D1 is SQLite too, so the same SQL runs in both places | PostgreSQL: needs a second container and maintenance for one person's data |
+| Hand-written SQL | There are few queries and they can be read as they are | ORM: an extra layer to learn and maintain |
+| `postal-mime` | Already used and tested. Runs on Node and Workers | |
+| `imapflow` (new) | IMAP client for pulling email. Checked again while working | Gmail API: needs a Google Cloud project and OAuth per user |
+| `@hono/node-server` (new) | The official Hono connector for Node | |
+| Docker Compose | One command, same result on anyone's computer | Separate install scripts per operating system |
+| `tsc` for compiling | Already installed | Bundler: nothing needs bundling yet |
+| Node's built-in test runner | No dependencies. Parsers are pure functions, so their tests are simple | Vitest: only considered if the built-in one feels lacking |
+| GitHub Actions | Free for public repos and built into pull requests | |
+| AGPL-3.0 | The owner's decision. Anyone who runs a modified version as a service must open its code | MIT: allows closed versions |
 
-## 6. Menjaga SOLID tanpa berlebihan
+## 6. Keeping SOLID without overdoing it
 
-Antarmuka hanya dibuat di tempat yang benar-benar punya lebih dari satu implementasi. Ada tiga:
+Interfaces are only created where there really is more than one implementation. There are three:
 
-| Antarmuka | Implementasi | Kenapa perlu |
+| Interface | Implementations | Why it is needed |
 |---|---|---|
-| Penyimpanan | SQLite, D1 | Dua cara jalan |
-| Sumber email | Tarik IMAP, handler email Cloudflare, webhook | Semuanya berakhir di fungsi `ingest` yang sama |
-| Pengurai | Aturan, AI | AI bisa dimatikan tanpa mengubah yang lain |
+| Storage | SQLite, D1 | Two ways of running |
+| Email source | IMAP pull, Cloudflare email handler, webhook | All of them end in the same `ingest` function |
+| Parser | Rules, AI | AI can be turned off without changing anything else |
 
-Yang sengaja tidak dibuat: sistem plugin, wadah dependency injection, antrean pesan, banyak pemakai, dan API terpisah untuk tampilan. Parser tetap fungsi murni yang menerima email dan aturan, lalu mengembalikan transaksi atau `null`.
+What we deliberately do not build: a plugin system, a dependency injection container, a message queue, multiple users, and a separate API for the views. Parsers stay pure functions that take an email and rules, then return a transaction or `null`.
 
-## 7. Fase 1 versi lokal: urutan kerja
+## 7. Phase 1, local version: order of work
 
-| # | Langkah | Siapa |
+| # | Step | Who |
 |---|---|---|
-| 1 | Setujui dokumen ini dan dua dependensi baru | Kamu |
-| 2 | Pindahkan berkas ke folder proyek, `git init`, commit pertama | Kamu, Claude membantu |
-| 3 | Antarmuka penyimpanan dengan dua implementasi (SQLite dan D1), dan pelari migrasi untuk SQLite | Claude |
-| 4 | Pisahkan pintu masuk: satu berkas untuk Node, satu untuk Workers. Rute Hono dipakai keduanya | Claude |
-| 5 | `Dockerfile`, `compose.yaml`, `.env.example`. Dicoba dengan `docker compose up` | Claude |
-| 6 | Buat app password Gmail dan isi `.env` | Kamu |
-| 7 | Penarik IMAP dalam mode baca saja. Tarik email SeaBank, lihat muncul di halaman | Claude, kamu yang menjalankan |
-| 8 | README: cara pasang untuk orang yang baru datang | Claude |
-| 9 | Isi jurnal | Kamu dan Claude |
+| 1 | Approve this document and the two new dependencies | You |
+| 2 | Move the files into the project folder, `git init`, first commit | You, Claude helps |
+| 3 | Storage interface with two implementations (SQLite and D1), and a migration runner for SQLite | Claude |
+| 4 | Split the entry point: one file for Node, one for Workers. Both use the Hono routes | Claude |
+| 5 | `Dockerfile`, `compose.yaml`, `.env.example`. Tried with `docker compose up` | Claude |
+| 6 | Create a Gmail app password and fill in `.env` | You |
+| 7 | IMAP puller in read-only mode. Pull SeaBank emails, see them show up on the page | Claude, you run it |
+| 8 | README: how to install, for someone who has just arrived | Claude |
+| 9 | Fill in the journal | You and Claude |
 
-### Selesai kalau
+### Done when
 
-1. Dari folder yang baru di-clone, `docker compose up` menjalankan aplikasi tanpa memasang apa pun selain Docker.
-2. Email SeaBank yang masuk ke Gmail muncul di halaman daftar tanpa disentuh.
-3. Menjalankan ulang container tidak menghilangkan data dan tidak menggandakan email.
-4. Halaman tidak bisa dibuka dari perangkat lain di jaringan yang sama.
-5. Email di Gmail tetap berstatus belum dibaca setelah ditarik.
-6. `npm run typecheck` tetap lolos untuk kedua pintu masuk.
+1. From a freshly cloned folder, `docker compose up` runs the app without installing anything other than Docker.
+2. A SeaBank email that arrives in Gmail shows up on the list page without being touched.
+3. Restarting the container does not lose data and does not duplicate emails.
+4. The page cannot be opened from other devices on the same network.
+5. Emails in Gmail stay unread after being pulled.
+6. `npm run typecheck` still passes for both entry points.
 
-## 8. Risiko yang perlu kamu tahu
+## 8. Risks you need to know about
 
-- **App password membuka seluruh kotak surat**, bukan hanya email bank, dan tersimpan sebagai teks di `.env`. Pengamannya: berkas itu tidak masuk git, aplikasi hanya membaca, dan app password bisa dicabut dari akun Google kapan saja.
-- **Dua cara jalan berarti dua tempat yang bisa rusak.** Cloudflare tidak diuji CI. Kalau suatu saat merawatnya terasa berat, ia yang dilepas lebih dulu.
-- **AI berbayar mengirim isi email bank ke pihak ketiga.** Karena itu ia mati secara bawaan, dan model lokal didukung.
+- **The app password opens the whole mailbox**, not just bank emails, and is stored as text in `.env`. The safeguards: that file does not go into git, the app only reads, and the app password can be revoked from the Google account at any time.
+- **Two ways of running means two places that can break.** Cloudflare is not tested by CI. If maintaining it ever feels heavy, it is the first thing to be dropped.
+- **Paid AI sends bank email content to a third party.** That is why it is off by default, and local models are supported.
 
-## 9. Yang belum pasti, dicek saat mengerjakan
+## 9. Not certain yet, checked while working
 
-- Cara `imapflow` mencari berdasarkan domain pengirim di Gmail, dan cara mengingat email terakhir yang sudah ditarik.
-- Apakah `postal-mime` berperilaku sama di Node seperti di Workers. Baru terjawab saat penarik IMAP dibuat.
-- Jalur Cloudflare belum pernah menerima satu email pun di produksi. Panduan pasangnya ditulis setelah itu terbukti. Sampai saat itu langkahnya ada di `06-rencana-fase-1.md` langkah 8 sampai 13.
+- How `imapflow` searches by sender domain in Gmail, and how to remember the last email that was already pulled.
+- Whether `postal-mime` behaves the same on Node as on Workers. Only answered once the IMAP puller is built.
+- The Cloudflare path has never received a single email in production. Its install guide will be written after that is proven. Until then the steps are in `06-rencana-fase-1.md` steps 8 to 13.
 
-## 10. Yang terjawab saat mengerjakan langkah 3 sampai 5
+## 10. What was answered while working on steps 3 to 5
 
-- `node:sqlite` di Node 26 jalan tanpa peringatan eksperimental, jadi tidak perlu dependensi untuk SQLite.
-- Tipe untuk Node butuh satu alat pengembangan tambahan, `@types/node`. Ia tidak ikut ke image.
-- `crypto.subtle.timingSafeEqual` hanya ada di Workers. Pembandingan secret sekarang ditulis tangan di atas dua hash yang sama panjang, supaya satu kode jalan di dua tempat.
-- `wrangler types` tidak membuat tipe untuk secret kalau `.dev.vars` tidak ada, dan di CI berkas itu memang tidak ada. Karena itu `worker.ts` menulis sendiri bentuk binding-nya.
-- Ukuran image 389 MB. Sebagian besar adalah image dasar `node:26-slim`. Belum dikecilkan.
+- `node:sqlite` on Node 26 runs without an experimental warning, so no dependency is needed for SQLite.
+- Node types need one extra development tool, `@types/node`. It does not go into the image.
+- `crypto.subtle.timingSafeEqual` only exists on Workers. The secret comparison is now written by hand over two hashes of the same length, so one piece of code runs in both places.
+- `wrangler types` does not create types for secrets if `.dev.vars` does not exist, and in CI that file indeed does not exist. That is why `worker.ts` writes the shape of its bindings itself.
+- The image size is 389 MB. Most of it is the `node:26-slim` base image. Not made smaller yet.

@@ -1,295 +1,295 @@
-# Kasus uji
+# Test cases
 
-Daftar semua uji otomatis dan cara menjalankannya. Tiap kasus punya nomor yang sama dengan nama ujinya di kode.
+A list of all automated tests and how to run them. Each case has the same number as its test name in the code.
 
-## Dua jenis uji
+## Two kinds of tests
 
-**White box** (kotak putih): uji ditulis dengan melihat isi kode. Tujuannya tiap cabang `if` dilewati setidaknya sekali. Fungsi dipanggil langsung, dan penyimpanan diganti tiruan di memori kalau itu membuat ujinya lebih sederhana.
+**White box**: tests written by looking at the code. The goal is that every `if` branch runs at least once. Functions are called directly, and storage is replaced with an in-memory fake when that makes the test simpler.
 
-**Black box** (kotak hitam): uji ditulis dari sudut pemakai, tanpa melihat kode. Aplikasi dijalankan sungguhan di port acak dengan database sementara, lalu hanya dihubungi lewat HTTP.
+**Black box**: tests written from the user's point of view, without looking at the code. The app runs for real on a random port with a temporary database, and is only reached over HTTP.
 
-Keduanya saling menutup. White box menemukan cabang yang lupa diuji. Black box menemukan bagian yang benar sendiri-sendiri tetapi salah saat dirangkai.
+The two cover each other. White box finds branches nobody tested. Black box finds parts that are correct on their own but wrong when put together.
 
-## Menjalankan
+## Running
 
 ```bash
 npm test
 ```
 
-Perintah itu mengompilasi dulu, lalu menjalankan semua berkas `test/*.test.js` dengan pelari tes bawaan Node. Tidak ada dependensi tambahan. Untuk melihat cakupan:
+That command compiles first, then runs every `test/*.test.js` file with Node's built-in test runner. There are no extra dependencies. To see coverage:
 
 ```bash
 node --test --experimental-test-coverage "test/*.test.js"
 ```
 
-Di tengah keluaran akan muncul beberapa `Error: no such table`. Itu disengaja: WB-60 sampai WB-62 memakai penyimpanan yang selalu gagal, dan aplikasi mencatat error itu ke log.
+A few `Error: no such table` lines will show up in the middle of the output. That is on purpose: WB-60 to WB-62 use a store that always fails, and the app writes that error to the log.
 
-## Hasil terakhir
+## Latest results
 
-18 Desember 2026: 166 uji, 166 lolos. Angka cakupan terakhir diukur 6 Desember, saat ujinya masih 62: 100% baris dan 97% cabang untuk berkas yang dimuat uji. Belum diukur ulang setelah `/metrics`, transaksi, Sumber, Pengaturan, pintu MCP, penarik Gmail, dan pembaca AI ditambahkan.
+18 December 2026: 166 tests, 166 passed. Coverage was last measured on 6 December, when there were still 62 tests: 100% of lines and 97% of branches for the files the tests load. It has not been measured again since `/metrics`, transactions, Sources, Settings, the MCP endpoint, the Gmail puller, and the AI reader were added.
 
-Supaya yakin uji benar-benar menjaga, kode dirusak dengan sengaja sepuluh kali, satu per satu. Semuanya tertangkap:
+To make sure the tests really guard the code, the code was broken on purpose ten times, one at a time. All of them were caught:
 
-| Kerusakan yang dibuat | Uji yang gagal |
+| Breakage introduced | Tests that failed |
 |---|---|
-| Pemeriksaan nama host dimatikan | WB-50, BB-12, BB-16 |
-| Batas kolom pendek dinaikkan ke 2000 | WB-10 |
-| `ROLLBACK` migrasi diganti `COMMIT` | WB-27 |
-| Rincian error selalu ditampilkan | WB-60 |
-| Urutan daftar dibalik | WB-24 |
-| Pembanding secret selalu menjawab cocok | WB-41, BB-04, BB-05, BB-15 |
-| Isi di atas 1 MB tetap disimpan | WB-12 |
-| `ON CONFLICT` dibuang dari SQL | WB-22, BB-06 |
-| Permintaan ke `/metrics` ikut dihitung | WB-72, BB-19 |
-| Email tidak dihitung | WB-73, BB-20 |
+| Host name check turned off | WB-50, BB-12, BB-16 |
+| Short column limit raised to 2000 | WB-10 |
+| Migration `ROLLBACK` replaced with `COMMIT` | WB-27 |
+| Error details always shown | WB-60 |
+| List order reversed | WB-24 |
+| Secret comparison always says it matches | WB-41, BB-04, BB-05, BB-15 |
+| Bodies over 1 MB still saved | WB-12 |
+| `ON CONFLICT` removed from the SQL | WB-22, BB-06 |
+| Requests to `/metrics` counted too | WB-72, BB-19 |
+| Emails not counted | WB-73, BB-20 |
 
-## Yang belum diuji
+## Not tested yet
 
-- **Jalur Cloudflare**: `src/worker.ts` dan `src/store-d1.ts`. Keduanya butuh runtime Workers. Handler email, termasuk cabang email di atas 5 MB dan email tanpa Message-ID, belum punya uji otomatis.
-- **Baris awal `src/node.ts`** hanya teruji lewat black box, jadi tidak ikut terhitung di angka cakupan.
-- **Docker**: image, `compose.yaml`, dan `compose.pantau.yaml` diuji dengan tangan, belum otomatis.
-- **Tampilan**: tidak ada uji otomatis di browser. Yang diperiksa uji hanya isi HTML. Lebar layar, tema, dan keyboard diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
-- **Pintu MCP**: diuji dengan JSON-RPC langsung dan sekali dengan klien dari SDK MCP. Belum dicoba dengan klien sungguhan seperti Claude Desktop. Penolakan token yang lebih pendek dari 32 huruf ada di `src/node.ts` dan hanya dicoba dengan tangan. Image Docker dengan dependensi baru belum dibangun.
-- **Pembaca AI dengan model sungguhan**: uji otomatis memakai model tiruan. Ollama dengan `gemma2:2b` dicoba dengan tangan pada email karangan, rinciannya di `15-spesifikasi-tinjau-ai.md`. Penyedia awan belum pernah dipanggil.
-- **Sesi IMAP** (`src/imap.ts`): uji otomatisnya memakai klien tiruan, jadi percakapan dengan server surat tidak ikut teruji. Itu dicoba dengan tangan terhadap server IMAP tiruan, belum terhadap Gmail. Rinciannya di `14-spesifikasi-sinkron.md`. Penarikan otomatis tiap beberapa menit di `src/node.ts` juga belum diuji.
-- **Notebook pengenal email**: isinya tidak dijalankan uji otomatis. Dijalankan dengan tangan sampai selesai memakai 160 baris karangan berlabel `[UJI]`, jadi yang terbukti hanya bahwa tiap sel jalan, bukan mutu modelnya.
-- **Beban**: tidak ada uji banyak permintaan sekaligus.
+- **Cloudflare path**: `src/worker.ts` and `src/store-d1.ts`. Both need the Workers runtime. The email handler, including the branch for emails over 5 MB and emails without a Message-ID, has no automated tests yet.
+- **Startup lines of `src/node.ts`** are only tested through black box tests, so they are not counted in the coverage number.
+- **Docker**: the image, `compose.yaml`, and `compose.pantau.yaml` are tested by hand, not automatically.
+- **UI**: there are no automated browser tests. The tests only check the HTML. Screen width, theme, and keyboard are checked by hand following `10-spesifikasi-tampilan.md`.
+- **MCP endpoint**: tested with raw JSON-RPC and once with a client from the MCP SDK. Not yet tried with a real client such as Claude Desktop. Rejecting tokens shorter than 32 characters happens in `src/node.ts` and was only tried by hand. The Docker image with the new dependencies has not been built.
+- **AI reader with a real model**: automated tests use a fake model. Ollama with `gemma2:2b` was tried by hand on made-up emails, details in `15-spesifikasi-tinjau-ai.md`. No cloud provider has been called yet.
+- **IMAP session** (`src/imap.ts`): its automated tests use a fake client, so the conversation with the mail server is not tested. That was tried by hand against a fake IMAP server, not against Gmail. Details in `14-spesifikasi-sinkron.md`. The automatic sync every few minutes in `src/node.ts` is not tested either.
+- **Email classifier notebook**: its contents are not run by automated tests. It was run by hand to the end using 160 made-up rows labeled `[UJI]`, so the only thing proven is that every cell runs, not the quality of the model.
+- **Load**: there are no tests with many requests at once.
 
-## Daftar kasus
+## List of cases
 
 
-### White box: menerima dan menyimpan email (`src/ingest.ts`)
+### White box: receiving and saving email (`src/ingest.ts`)
 
-Berkas: `test/wb-ingest.test.js`
+File: `test/wb-ingest.test.js`
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| WB-01 | ParseIncoming menerima email paling sederhana |
-| WB-02 | ParseIncoming menolak yang bukan objek |
-| WB-03 | ParseIncoming menolak messageId atau from yang kosong |
-| WB-04 | ParseIncoming menolak kolom pilihan yang bukan teks |
-| WB-05 | ParseIncoming hanya menerima headers berupa objek berisi teks |
-| WB-06 | Ingest menyimpan email baru dan mengembalikan "baru" |
-| WB-07 | Ingest mengembalikan "ganda" untuk messageId yang sama |
-| WB-08 | Ingest membuang spasi di tepi messageId dan pengirim |
-| WB-09 | Ingest mengisi null untuk kolom yang tidak ada |
-| WB-10 | Ingest memotong kolom pendek di 1000 karakter |
-| WB-11 | Ingest menyimpan isi tepat di batas ukuran |
-| WB-12 | Ingest tidak menyimpan isi di atas batas, tetapi mencatat ukurannya |
-| WB-13 | Ingest menyimpan header sebagai JSON, dan membuangnya kalau terlalu besar |
-| WB-14 | Fixture .eml diurai postal-mime lalu disimpan utuh |
+| WB-01 | ParseIncoming accepts the simplest email |
+| WB-02 | ParseIncoming rejects non-objects |
+| WB-03 | ParseIncoming rejects an empty messageId or from |
+| WB-04 | ParseIncoming rejects optional fields that are not text |
+| WB-05 | ParseIncoming accepts headers only as an object of text values |
+| WB-06 | Ingest saves a new email and returns "baru" |
+| WB-07 | Ingest returns "ganda" for the same messageId |
+| WB-08 | Ingest trims spaces around messageId and sender |
+| WB-09 | Ingest fills null for missing fields |
+| WB-10 | Ingest cuts short fields at 1000 characters |
+| WB-11 | Ingest saves a body exactly at the size limit |
+| WB-12 | Ingest does not save a body over the limit, but records its size |
+| WB-13 | Ingest saves headers as JSON, and drops them if too large |
+| WB-14 | An .eml fixture is parsed by postal-mime and saved in full |
 
-### White box: penyimpanan SQLite dan migrasi (`src/store-sqlite.ts`, `src/store.ts`)
+### White box: SQLite storage and migrations (`src/store-sqlite.ts`, `src/store.ts`)
 
-Berkas: `test/wb-store-sqlite.test.js`
+File: `test/wb-store-sqlite.test.js`
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| WB-20 | Membuat folder database dan menjalankan migrasi |
-| WB-21 | Membuka database yang sama dua kali tidak mengulang migrasi |
-| WB-22 | SaveEmail mengembalikan true untuk baru, false untuk ganda |
-| WB-23 | Baris yang dibaca punya nama kolom versi kode dan status bawaan |
-| WB-24 | ListEmails mengurutkan dari yang terbaru dan menghormati batas |
-| WB-25 | GetEmail mengembalikan null untuk id yang tidak ada |
-| WB-26 | Teks berisi tanda kutip dan SQL disimpan apa adanya |
-| WB-27 | Migrasi yang gagal dibatalkan utuh dan tidak dicatat |
-| WB-28 | Berkas selain .sql di folder migrasi diabaikan, urutan menurut nama |
+| WB-20 | Creates the database folder and runs migrations |
+| WB-21 | Opening the same database twice does not repeat migrations |
+| WB-22 | SaveEmail returns true for new, false for duplicate |
+| WB-23 | Rows read back have the code\'s column names and the default status |
+| WB-24 | ListEmails sorts newest first and respects the limit |
+| WB-25 | GetEmail returns null for an id that does not exist |
+| WB-26 | Text with quotes and SQL is saved as it is |
+| WB-27 | A failed migration is rolled back fully and not recorded |
+| WB-28 | Non-.sql files in the migrations folder are ignored, order follows the name |
 
-### White box: rute, halaman, dan hitungan (`src/app.ts`, `src/web.tsx`, `src/metrics.ts`)
+### White box: routes, pages, and counters (`src/app.ts`, `src/web.tsx`, `src/metrics.ts`)
 
-Berkas: `test/wb-app.test.js`
+File: `test/wb-app.test.js`
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| WB-30 | /sehat menjawab "hidup" |
-| WB-31 | Daftar kosong menampilkan state kosong |
-| WB-32 | Daftar menampilkan subjek, pengirim, dan waktu dalam WIB |
-| WB-33 | Email tanpa subjek diberi label |
-| WB-34 | Halaman email menampilkan semua kolom |
-| WB-35 | Halaman email: tiga keadaan isi teks |
-| WB-36 | Isi dari luar ditampilkan sebagai huruf, bukan tag |
-| WB-37 | Id yang bukan bilangan bulat positif dijawab 404 |
-| WB-38 | Alamat yang tidak ada dijawab 404 dengan halaman penjelasan |
-| WB-40 | Webhook: secret benar menyimpan, kiriman kedua "ganda" |
-| WB-41 | Webhook: tanpa secret, secret salah, dan skema lain dijawab 401 |
-| WB-42 | Webhook: secret yang belum dipasang menolak semua, termasuk secret kosong |
-| WB-43 | Webhook: JSON rusak dan bentuk salah dijawab 400 |
-| WB-44 | Webhook: badan di atas 5 MB dijawab 413 dan tidak disimpan |
-| WB-45 | Webhook hanya menerima POST |
-| WB-50 | Nama host di luar daftar ditolak di semua rute |
-| WB-51 | Tanpa daftar host (Cloudflare), nama host tidak diperiksa |
-| WB-52 | Header keamanan terpasang di halaman biasa dan 404 |
-| WB-60 | Error database: production menyembunyikan rincian |
-| WB-61 | Error database: development menampilkan rincian |
-| WB-62 | Error di webhook dijawab JSON 500 tanpa rincian |
-| WB-70 | Render memakai format teks Prometheus, status diurutkan |
-| WB-71 | Tanpa metrics, /metrics dijawab 404 |
-| WB-72 | Permintaan dihitung per status, termasuk 403 dan 500, kecuali /metrics sendiri |
-| WB-73 | Email dihitung sebagai baru atau ganda, yang ditolak tidak dihitung |
-| WB-74 | /metrics ditolak untuk nama host asing |
-| WB-80 | Kerangka: nama Wragad, menu enam halaman, tautan lompat, landmark, catatan draf di kaki (TP-01..05) |
-| WB-81 | Daftar dikelompokkan per hari menurut WIB (TP-10, TP-11) |
-| WB-82 | Baris memuat subjek, pengirim, jam, dan status untuk manusia, dengan ringkasan di atas (TP-12, TP-13, TP-16) |
-| WB-83 | Hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya (TP-14, TP-15) |
-| WB-84 | Rincian: yang dibaca manusia di atas, rincian teknis terlipat (TP-20, TP-21) |
-| WB-85 | Halaman 500 berlencana "Butuh tindakan", halaman 404 tidak (TP-30) |
-| WB-86 | Halaman tidak memuat skrip, gambar, font, atau lembar gaya dari luar (TP-40) |
+| WB-30 | /sehat answers "hidup" |
+| WB-31 | An empty list shows the empty state |
+| WB-32 | The list shows subject, sender, and time in WIB |
+| WB-33 | An email without a subject gets a label |
+| WB-34 | The email page shows every field |
+| WB-35 | The email page: three states of the text body |
+| WB-36 | Outside content is shown as text, not tags |
+| WB-37 | An id that is not a positive integer gets a 404 |
+| WB-38 | A missing address gets a 404 with an explanation page |
+| WB-40 | Webhook: the right secret saves, the second submission is "ganda" |
+| WB-41 | Webhook: no secret, a wrong secret, and other schemes get a 401 |
+| WB-42 | Webhook: an unset secret rejects everything, including an empty secret |
+| WB-43 | Webhook: broken JSON and wrong shapes get a 400 |
+| WB-44 | Webhook: a body over 5 MB gets a 413 and is not saved |
+| WB-45 | The webhook accepts only POST |
+| WB-50 | Host names outside the list are rejected on every route |
+| WB-51 | Without a host list (Cloudflare), host names are not checked |
+| WB-52 | Security headers are set on normal pages and on the 404 |
+| WB-60 | Database error: production hides the details |
+| WB-61 | Database error: development shows the details |
+| WB-62 | A webhook error gets a JSON 500 without details |
+| WB-70 | Render uses the Prometheus text format, with statuses sorted |
+| WB-71 | Without metrics, /metrics gets a 404 |
+| WB-72 | Requests are counted per status, including 403 and 500, except /metrics itself |
+| WB-73 | Emails are counted as baru or ganda, rejected ones are not counted |
+| WB-74 | /metrics is rejected for unknown host names |
+| WB-80 | Frame: Wragad name, six-page menu, skip link, landmarks, draft note in the footer (TP-01..05) |
+| WB-81 | The list is grouped by WIB day (TP-10, TP-11) |
+| WB-82 | Rows hold subject, sender, time, and a human status, with a summary above (TP-12, TP-13, TP-16) |
+| WB-83 | Only the gagal status uses the accent, unknown statuses are shown as they are (TP-14, TP-15) |
+| WB-84 | Detail: what people read is on top, technical details are folded (TP-20, TP-21) |
+| WB-85 | The 500 page has a "Needs action" badge, the 404 page does not (TP-30) |
+| WB-86 | Pages load no outside scripts, images, fonts, or stylesheets (TP-40) |
 
-### White box: uang, waktu, formulir, dan transaksi
+### White box: money, time, forms, and transactions
 
-Berkas: `test/wb-transaksi.test.js`. Menguji `src/money.ts`, `src/waktu.ts`, `src/transaksi-form.ts`, transaksi di `src/store.ts`, `src/routes-transaksi.ts`, dan `src/web-transaksi.tsx`, dengan SQLite sungguhan di folder sementara.
+File: `test/wb-transaksi.test.js`. Tests `src/money.ts`, `src/waktu.ts`, `src/transaksi-form.ts`, the transactions in `src/store.ts`, `src/routes-transaksi.ts`, and `src/web-transaksi.tsx`, with real SQLite in a temporary folder.
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| WB-90 | ParseRupiah menerima angka polos, titik ribuan, dan awalan Rp |
-| WB-91 | ParseRupiah menolak koma, pecahan, nol, negatif, titik yang salah tempat, dan angka terlalu besar |
-| WB-92 | FormatRupiah memakai titik ribuan tanpa spasi |
-| WB-93 | WibToUtc menggeser tujuh jam dan menolak tanggal yang tidak ada |
-| WB-94 | Bulan: rentang mengikuti WIB, geser melewati pergantian tahun, nama dalam bahasa Indonesia |
-| WB-95 | Formulir yang sah menjadi kolom transaksi |
-| WB-96 | Formulir: tiap isian yang salah mendapat pesannya sendiri, dan isian lama dikembalikan |
-| WB-97 | Formulir menerima kategori yang ada |
-| WB-100 | Penyimpanan: tambah, baca, dan daftar dalam rentang, terbaru dulu |
-| WB-101 | Penyimpanan: kunci_dedup yang sama tidak tercatat dua kali, tanpa kunci boleh berulang |
-| WB-102 | Penyimpanan: ubah, hapus, pulihkan |
-| WB-103 | Penyimpanan: database menolak jumlah nol, arah asing, dan kategori yang tidak ada |
-| WB-104 | Penyimpanan: kategori unik dan terurut, ringkasan menjumlah per arah dan kategori |
-| WB-110 | Layar Transaksi kosong menyebut bulannya dan langkah berikutnya |
-| WB-111 | Bulan yang tidak sah diganti bulan sekarang, bukan error |
-| WB-112 | Formulir kosong berisi hari ini, arah keluar, dan tanpa pilihan kategori kalau belum ada kategori |
-| WB-113 | Menyimpan transaksi: dialihkan ke bulannya, lalu tampil dengan tanda, jumlah, hari, dan jam WIB |
-| WB-114 | Uang masuk diberi tanda tambah dan teks, tanpa kategori ditulis apa adanya |
-| WB-115 | Isian salah: dijawab 400, tidak tersimpan, pesan tersambung ke kolomnya, isian lama tetap ada |
-| WB-116 | Mengubah transaksi: formulir terisi nilai lama, lalu nilai baru tersimpan |
-| WB-117 | Hapus lalu urungkan: hilang dari daftar, tombol Urungkan muncul, lalu kembali |
-| WB-118 | Nomor transaksi yang tidak ada atau tidak sah dijawab 404 di semua rute |
-| WB-119 | Formulir dari situs lain atau tanpa Origin ditolak 403 dan tidak tersimpan |
-| WB-120 | Isi formulir ditampilkan sebagai huruf, bukan tag |
-| WB-121 | Badan formulir di atas batas ditolak 413 |
-| WB-122 | Layar Bulan ini kosong: dua jumlah nol, lalu blok yang menyebut kenapa dan langkah berikutnya |
-| WB-123 | Layar Bulan ini menjumlah keluar dan masuk, lalu merinci uang keluar per kategori |
-| WB-124 | Bulan yang hanya berisi uang masuk tidak menampilkan tabel kosong |
-| WB-125 | Dasbor bulan menampilkan lima transaksi terakhir saja, dan hari tanpa uang keluar tetap punya jumlah |
+| WB-90 | ParseRupiah accepts plain numbers, thousands dots, and an Rp prefix |
+| WB-91 | ParseRupiah rejects commas, fractions, zero, negatives, misplaced dots, and numbers that are too large |
+| WB-92 | FormatRupiah uses thousands dots without spaces |
+| WB-93 | WibToUtc shifts seven hours and rejects dates that do not exist |
+| WB-94 | Months: the range follows WIB, shifting crosses the year boundary, names are in English |
+| WB-95 | A valid form becomes transaction fields |
+| WB-96 | Form: each wrong field gets its own message, and the old input is returned |
+| WB-97 | The form accepts an existing category |
+| WB-100 | Storage: add, read, and list within a range, newest first |
+| WB-101 | Storage: the same kunci_dedup is not recorded twice, no key may repeat |
+| WB-102 | Storage: edit, delete, restore |
+| WB-103 | Storage: the database rejects a zero amount, an unknown direction, and a missing category |
+| WB-104 | Storage: categories are unique and sorted, the summary totals by direction and category |
+| WB-110 | An empty Transactions screen names its month and the next step |
+| WB-111 | An invalid month is replaced by the current month, not an error |
+| WB-112 | An empty form holds today, direction out, and no category choice if there are no categories |
+| WB-113 | Saving a transaction: redirected to its month, then shown with sign, amount, day, and WIB time |
+| WB-114 | Income gets a plus sign and text, no category is written as it is |
+| WB-115 | Wrong input: 400, not saved, messages linked to their fields, old input kept |
+| WB-116 | Editing a transaction: the form holds old values, then new values are saved |
+| WB-117 | Delete then undo: gone from the list, the Undo button appears, then it comes back |
+| WB-118 | Missing or invalid transaction IDs get a 404 on every route |
+| WB-119 | Forms from other sites or without Origin get a 403 and are not saved |
+| WB-120 | Form input is shown as text, not tags |
+| WB-121 | A form body over the limit gets a 413 |
+| WB-122 | Empty Overview screen: zero totals, then a block that says why and the next step |
+| WB-123 | The Overview screen totals expenses and income, then breaks expenses down by category |
+| WB-124 | A month with only income shows no empty table |
+| WB-125 | The overview shows only the five latest transactions, and a day with no expenses still has a total |
 
-### White box: aturan penyedia, Sumber, dan Pengaturan
+### White box: provider rules, Sources, and Settings
 
-Berkas: `test/wb-pengaturan.test.js`. Menguji `src/providers.ts`, `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx`, dan bagian penyedia serta pengaturan di `src/store.ts`.
+File: `test/wb-pengaturan.test.js`. Tests `src/providers.ts`, `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx`, and the provider and settings parts of `src/store.ts`.
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| WB-130 | SenderDomain mengambil domain dari alamat polos maupun yang bernama |
-| WB-131 | Classify: domain yang sama dan subdomainnya diterima, domain yang hanya mirip tidak |
-| WB-132 | Classify: penyedia mati diabaikan, kata tolak menang, kata terima wajib ada kalau diisi |
-| WB-133 | Formulir penyedia: alamat lengkap dipotong jadi domain, isian salah diberi pesan |
-| WB-134 | Bawaan dipasang sekali saja: penyedia yang diubah pemakai tidak ditimpa lagi |
-| WB-135 | Penyimpanan penyedia: domain unik saat menambah maupun mengubah, aktif kembali sebagai boolean |
-| WB-136 | Penyimpanan pengaturan dan kategori: nilai ditimpa, ganti nama menolak nama kembar |
-| WB-137 | Ingest memberi status menurut aturan, dan tanpa aturan semuanya baru |
-| WB-140 | Layar Sumber: menjelaskan aturannya, memuat penyedia bawaan, dan jujur bahwa penarik Gmail belum ada |
-| WB-141 | Layar Sumber menghitung email per status setelah ada yang masuk |
-| WB-142 | Menambah penyedia: tersimpan, muncul di daftar, dan domain kembar ditolak dengan pesan di kolomnya |
-| WB-143 | Mengubah penyedia: formulir terisi, centang yang dikosongkan mematikan, nomor asing dijawab 404 |
-| WB-144 | Penyedia bawaan yang hilang bisa dipasang lagi tanpa menyentuh yang lain |
-| WB-145 | Webhook memakai aturan penyedia yang tersimpan |
-| WB-150 | Layar Pengaturan kosong: nama, keadaan kosong kategori, dan penjelasan soal rahasia |
-| WB-151 | Nama tampilan: tersimpan, tampil di ringkasan bulan, boleh dikosongkan lagi, terlalu panjang ditolak |
-| WB-152 | Kategori: tambah, kembar ditolak dengan pesan, ganti nama, nama kosong ditolak, nomor asing 404 |
-| WB-153 | Isi formulir Sumber dan Pengaturan ditampilkan sebagai huruf, bukan tag |
+| WB-130 | SenderDomain takes the domain from plain and named addresses |
+| WB-131 | Classify: the same domain and its subdomains are accepted, look-alike domains are not |
+| WB-132 | Classify: an off provider is ignored, reject words win, accept words are required if set |
+| WB-133 | Provider form: a full address is cut to its domain, wrong input gets a message |
+| WB-134 | Defaults are installed only once: providers the user changed are not overwritten |
+| WB-135 | Provider storage: domains are unique when adding and editing, active comes back as a boolean |
+| WB-136 | Settings and category storage: values are overwritten, renaming rejects duplicate names |
+| WB-137 | Ingest sets the status by the rules, and without rules everything is baru |
+| WB-140 | Sources screen: explains the rules, lists the default providers, and is honest when no email has arrived |
+| WB-141 | The Sources screen counts emails per status once some have arrived |
+| WB-142 | Adding a provider: saved, shown in the list, and a duplicate domain is rejected with a message on its field |
+| WB-143 | Editing a provider: the form is filled, an unchecked box turns it off, unknown IDs get a 404 |
+| WB-144 | Missing default providers can be restored without touching the others |
+| WB-145 | The webhook uses the saved provider rules |
+| WB-150 | Empty Settings screen: name, empty category state, and a note about secrets |
+| WB-151 | Display name: saved, shown on the overview, can be cleared again, too long is rejected |
+| WB-152 | Categories: add, duplicates rejected with a message, rename, empty name rejected, unknown ID 404 |
+| WB-153 | Sources and Settings form input is shown as text, not tags |
 
-### White box: pintu MCP
+### White box: MCP endpoint
 
-Berkas: `test/wb-mcp.test.js`. Menguji `src/mcp.ts` dan rute `/mcp` di `src/app.ts`, dengan JSON-RPC seperti yang dikirim klien MCP.
+File: `test/wb-mcp.test.js`. Tests `src/mcp.ts` and the `/mcp` route in `src/app.ts`, with JSON-RPC like an MCP client sends.
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| WB-160 | Pintu MCP tidak ada kalau token kosong, dan menolak token yang salah atau tidak dikirim |
-| WB-161 | Perkenalan menyebut nama server, dan daftar alatnya lima |
-| WB-162 | Mencatat lewat MCP: tersimpan dengan sumber mcp, lalu terbaca di daftar dan ringkasan |
-| WB-163 | Isian yang salah ditolak dengan pesan dan tidak tersimpan |
-| WB-164 | Membaca email lalu mencatatnya: email ditandai terbaca dan tidak bisa dicatat dua kali |
-| WB-165 | Isi email yang sangat panjang dipotong dan ditandai terpotong |
-| WB-166 | Daftar email menyaring di penyimpanan, jadi email lama yang cocok tidak hilang di balik yang baru |
-| WB-167 | Badan permintaan MCP yang terlalu besar dijawab JSON 413, bukan halaman HTML |
+| WB-160 | The MCP endpoint does not exist if the token is empty, and rejects a wrong or missing token |
+| WB-161 | Initialization names the server, and the tool list has five tools |
+| WB-162 | Recording through MCP: saved with source mcp, then readable in the list and summary |
+| WB-163 | Wrong input is rejected with a message and not saved |
+| WB-164 | Reading an email then recording it: the email is marked read and cannot be recorded twice |
+| WB-165 | A very long email body is cut and marked as truncated |
+| WB-166 | The email list filters in storage, so a matching older email is not hidden behind newer ones |
+| WB-167 | An oversized MCP request body gets a JSON 413, not an HTML page |
 
-### White box: menarik email dari Gmail
+### White box: pulling email from Gmail
 
-Berkas: `test/wb-sinkron.test.js`. Menguji `src/sync.ts` dengan kotak surat tiruan, tombol tarik di halaman Email masuk, dan `src/imap.ts` dengan klien IMAP tiruan.
+File: `test/wb-sinkron.test.js`. Tests `src/sync.ts` with a fake mailbox, the pull button on the Inbox page, and `src/imap.ts` with a fake IMAP client.
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| WB-170 | Penarikan menyimpan email baru dengan waktu dari kotak surat, dan hanya meminta penyedia yang aktif |
-| WB-171 | Penarikan kedua tidak mengunduh ulang dan tidak menggandakan |
-| WB-172 | Tanpa penyedia yang aktif tidak ada sambungan yang dibuka |
-| WB-173 | Email di atas 5 MB tidak diunduh, hanya pengirim dan subjeknya yang disimpan |
-| WB-174 | Satu penarikan dibatasi, yang terbaru dulu, sisanya ditarik berikutnya |
-| WB-175 | Kegagalan dicatat dengan jenisnya, masuk log, dan tampil di halaman tanpa pesan aslinya |
-| WB-176 | Dua panggilan bersamaan hanya membuka satu sambungan |
-| WB-177 | Email tanpa Message-ID diberi sidik jari dari isinya dan tetap tidak tergandakan |
-| WB-178 | Tanpa penarik tidak ada tombol dan alamat /sinkron tidak ada |
-| WB-179 | Tombol tarik menjalankan penarikan, kembali ke daftar, dan hasilnya tertulis di sana |
-| WB-180 | Catatan penarikan yang rusak dianggap belum pernah menarik |
-| WB-181 | Gagal menutup sambungan tidak menggantikan hasil penarikan |
-| WB-182 | Sesi IMAP membuka kotak surat baca saja, di folder Semua Email kalau ada |
-| WB-183 | Sesi IMAP membedakan login ditolak, sambungan gagal, pencarian ditolak, dan sambungan putus |
+| WB-170 | A pull saves new emails with the mailbox time, and asks only for active providers |
+| WB-171 | A second pull does not download again and does not duplicate |
+| WB-172 | Without an active provider no connection is opened |
+| WB-173 | Emails over 5 MB are not downloaded, only their sender and subject are saved |
+| WB-174 | One pull is capped, newest first, and the rest are pulled next time |
+| WB-175 | Failures are recorded by type, logged, and shown on the page without the original message |
+| WB-176 | Two calls at once open only one connection |
+| WB-177 | An email without a Message-ID gets a fingerprint from its content and is still not duplicated |
+| WB-178 | Without a puller there is no button and no /sync route |
+| WB-179 | The pull button runs a pull, returns to the list, and the result is written there |
+| WB-180 | A broken pull record counts as never pulled |
+| WB-181 | Failing to close the connection does not replace the pull result |
+| WB-182 | The IMAP session opens the mailbox read-only, in the All Mail folder if it exists |
+| WB-183 | The IMAP session tells apart a rejected login, a failed connection, a rejected search, and a dropped connection |
 
-### White box: data latih dan notebook
+### White box: training data and notebook
 
-Berkas: `test/wb-latih.test.js`. Menguji `scripts/ekspor-latih.mjs` dan menjaga notebook tetap tanpa keluaran.
+File: `test/wb-latih.test.js`. Tests `scripts/ekspor-latih.mjs` and keeps the notebook free of output.
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| WB-190 | Notebook di repo tidak menyimpan keluaran, karena keluarannya bisa memuat email asli |
-| WB-191 | CSV bolak-balik utuh walau isinya memuat koma, tanda kutip, dan baris baru |
-| WB-192 | Teks untuk model: HTML dibuang tagnya, spasi dirapikan, dan dipotong |
-| WB-193 | Ekspor menulis satu baris per email dengan tebakan label dari yang sudah diketahui aplikasi |
-| WB-194 | Ekspor ulang tidak menimpa label yang diisi tangan |
+| WB-190 | The notebook in the repo stores no outputs, because outputs can hold real emails |
+| WB-191 | CSV round-trips intact even with commas, quotes, and line breaks |
+| WB-192 | Text for the model: HTML tags removed, spaces tidied, and cut |
+| WB-193 | Export writes one row per email, with the app\'s guess kept apart from the still-empty label |
+| WB-194 | Re-export keeps hand labels and recomputes guesses |
 
-### White box: layar Tinjau dan pembaca AI
+### White box: Review screen and AI reader
 
-Berkas: `test/wb-tinjau.test.js`. Menguji `src/ai.ts` dengan model tiruan, layar Tinjau, dan mencatat dengan tangan dari halaman email. Syaratnya di `15-spesifikasi-tinjau-ai.md`.
+File: `test/wb-tinjau.test.js`. Tests `src/ai.ts` with a fake model, the Review screen, and adding transactions by hand from the email page. The requirements are in `15-spesifikasi-tinjau-ai.md`.
 
-| No | Kasus |
+| No. | Case |
 |---|---|
-| WB-200 | Pesan ke model memuat pengirim, subjek, waktu WIB, dan isi yang dipotong, tanpa header (TA-11, TA-12) |
-| WB-201 | Jawaban model diperiksa dengan aturan formulir, dan permintaannya tidak membawa kunci di badan (TA-03, TA-20, TA-26) |
-| WB-202 | Membaca email Belum diproses: transaksi masuk antrean, bukan transaksi diabaikan, gagal tercatat (TA-10, TA-21..TA-25) |
-| WB-203 | Model yang tidak bisa dihubungi menghentikan pembacaan, sisa email tetap Belum diproses (TA-24, TA-36) |
-| WB-204 | Layar Tinjau: menu pertama, antrean, email gagal, dan keadaan kosong dengan atau tanpa AI (TA-02, TA-30, TA-31, TA-34, TA-37) |
-| WB-205 | Aksi di Tinjau: Benar, Ubah, dan Bukan transaksi dengan Urungkan, semuanya kembali ke Tinjau (TA-32, TA-33) |
-| WB-206 | Transaksi Perlu dicek tidak ikut dihitung sampai ditandai benar (TA-35) |
-| WB-207 | Mencatat dengan tangan dan membaca dengan AI dari halaman email (TA-40..TA-43) |
+| WB-200 | The message to the model holds sender, subject, WIB time, and the cut body, without headers (TA-11, TA-12) |
+| WB-201 | The model reply is checked with the form rules, and the request carries no key in its body (TA-03, TA-20, TA-26) |
+| WB-202 | Reading Not processed emails: transactions join the queue, non-transactions are ignored, failures are recorded (TA-10, TA-21..TA-25) |
+| WB-203 | A model that cannot be reached stops the reading, the remaining emails stay Not processed (TA-24, TA-36) |
+| WB-204 | Review screen: first in the menu, the queue, failed emails, and empty states with or without AI (TA-02, TA-30, TA-31, TA-34, TA-37) |
+| WB-205 | Review actions: Confirm, Edit, and Not a transaction with Undo, all returning to Review (TA-32, TA-33) |
+| WB-206 | A transaction that needs review is not counted until confirmed (TA-35) |
+| WB-207 | Recording by hand and reading with AI from the email page (TA-40..TA-43) |
 
-### Black box: server sungguhan lewat HTTP
+### Black box: real server over HTTP
 
-Berkas: `test/bb-server.test.js`
+File: `test/bb-server.test.js`
 
-| No | Yang diperiksa |
+| No. | What is checked |
 |---|---|
-| BB-01 | Server menyala dan /sehat menjawab |
-| BB-02 | Tanpa NODE_ENV, aplikasi jalan sebagai production |
-| BB-03 | Pemakai baru melihat daftar kosong |
-| BB-04 | Webhook menolak tanpa secret dan dengan secret salah |
-| BB-05 | Email yang dikirim muncul di daftar dan bisa dibuka |
-| BB-06 | Email yang sama dikirim lagi tidak menambah baris |
-| BB-07 | Kiriman yang salah bentuk ditolak dengan pesan |
-| BB-08 | Kiriman di atas 5 MB ditolak |
-| BB-09 | Isi berbahaya tampil sebagai huruf |
-| BB-10 | Alamat yang salah dijawab 404 dengan jalan pulang |
-| BB-11 | Metode selain yang disediakan dijawab 404 |
-| BB-12 | Nama host asing ditolak, nama bawaan diterima |
-| BB-13 | Header keamanan terkirim dan CORS tertutup |
-| BB-14 | Secret tidak pernah muncul di log |
-| BB-15 | SIGTERM menghentikan server dengan rapi, data bertahan setelah dinyalakan lagi |
-| BB-16 | ALLOWED_HOSTS menambah nama host yang diterima |
-| BB-17 | Tanpa WEBHOOK_SECRET, webhook menolak semua dan memberi tahu di log |
-| BB-18 | NODE_ENV=development tercatat di log |
-| BB-19 | /metrics menyajikan hitungan dan angkanya naik setelah ada permintaan |
-| BB-20 | /metrics tidak memuat isi email |
-| BB-21 | Mencatat transaksi lewat formulir, melihatnya di daftar dan di ringkasan bulan |
-| BB-22 | Formulir dari situs lain ditolak dan tidak mengubah data |
-| BB-23 | Transaksi bertahan setelah server dimatikan dan dinyalakan lagi, lalu bisa dihapus dan diurungkan |
-| BB-24 | Menu membawa ke enam halaman yang semuanya ada |
-| BB-25 | Email dari penyedia yang dikenali berstatus belum diproses, dari pengirim lain diabaikan |
-| BB-26 | Penyedia yang dimatikan lewat layar Sumber membuat emailnya diabaikan, dan aturan itu bertahan |
-| BB-27 | Kategori yang ditambah di Pengaturan muncul di formulir transaksi |
-| BB-28 | Tanpa akun Gmail di environment tidak ada tombol tarik dan alamat /sinkron tidak ada |
+| BB-01 | The server starts and /sehat answers |
+| BB-02 | Without NODE_ENV, the app runs as production |
+| BB-03 | A new user sees an empty list |
+| BB-04 | The webhook rejects requests without a secret or with a wrong secret |
+| BB-05 | A sent email appears in the list and can be opened |
+| BB-06 | Sending the same email again adds no row |
+| BB-07 | Malformed submissions are rejected with a message |
+| BB-08 | Submissions over 5 MB are rejected |
+| BB-09 | Dangerous content is shown as text |
+| BB-10 | Wrong addresses get a 404 with a way back |
+| BB-11 | Methods other than the provided ones get a 404 |
+| BB-12 | Unknown host names are rejected, default names are accepted |
+| BB-13 | Security headers are sent and CORS is closed |
+| BB-14 | The secret never appears in the log |
+| BB-15 | SIGTERM stops the server cleanly, and data survives a restart |
+| BB-16 | ALLOWED_HOSTS adds accepted host names |
+| BB-17 | Without WEBHOOK_SECRET, the webhook rejects everything and says so in the log |
+| BB-18 | NODE_ENV=development is written to the log |
+| BB-19 | /metrics serves counters and they go up after requests |
+| BB-20 | /metrics contains no email content |
+| BB-21 | Adding a transaction through the form, seeing it in the list and in the overview |
+| BB-22 | Forms from other sites are rejected and change no data |
+| BB-23 | Transactions survive a server restart, then can be deleted and restored |
+| BB-24 | The menu leads to six pages that all exist |
+| BB-25 | Email from a recognized provider is not processed yet, email from other senders is ignored |
+| BB-26 | A provider turned off on the Sources screen makes its emails ignored, and that rule persists |
+| BB-27 | A category added in Settings appears in the transaction form |
+| BB-28 | Without a Gmail account in the environment there is no pull button and no /sync route |

@@ -1,10 +1,10 @@
 import type { ReadSummary } from './ai.js'
 import { formatRupiah } from './money.js'
 import type { StoredEmail, Transaction } from './store.js'
-import { AI_PROBLEMS, EmptyState, formatDay, formatTime, Layout } from './web.js'
+import { AI_PROBLEMS, count, EmptyState, formatDay, formatTime, Layout } from './web.js'
 import { Amount } from './web-transaksi.js'
 
-export type ReviewNotice = { kind: 'benar' } | { kind: 'dipulihkan' } | { kind: 'dihapus'; id: number }
+export type ReviewNotice = { kind: 'confirmed' } | { kind: 'restored' } | { kind: 'deleted'; id: number }
 
 export type ReviewView = {
   unconfirmed: Transaction[]
@@ -21,15 +21,15 @@ function NoticeBox(props: { notice: ReviewNotice }) {
   const n = props.notice
   return (
     <div class="kabar" role="status">
-      {n.kind === 'benar' && <p>Transaksi ditandai benar dan sekarang ikut dihitung.</p>}
-      {n.kind === 'dipulihkan' && <p>Transaksi dikembalikan ke antrean.</p>}
-      {n.kind === 'dihapus' && (
+      {n.kind === 'confirmed' && <p>Transaction confirmed. It is now counted.</p>}
+      {n.kind === 'restored' && <p>Transaction returned to the queue.</p>}
+      {n.kind === 'deleted' && (
         <>
-          <p>Transaksi dibuang dari antrean.</p>
-          <form method="post" action={`/transaksi/${n.id}/pulihkan`}>
-            <input type="hidden" name="dari" value="tinjau" />
+          <p>Transaction removed from the queue.</p>
+          <form method="post" action={`/transactions/${n.id}/restore`}>
+            <input type="hidden" name="from" value="review" />
             <button class="tombol kedua" type="submit">
-              Urungkan
+              Undo
             </button>
           </form>
         </>
@@ -46,8 +46,8 @@ function ReadBox(props: { view: ReviewView }) {
     return (
       <div class="kabar tarik" role="status">
         <p>
-          {pending} email Belum diproses. Pembaca AI mati, jadi email itu dicatat dengan tangan dari halaman emailnya. Cara
-          menyalakan AI ada di README, bagian "Pembaca AI".
+          Not processed: {count(pending, 'email')}. The AI reader is off, so record them by hand from each email's page.
+          How to turn on the AI reader is in the README, section "AI reader (optional)".
         </p>
       </div>
     )
@@ -57,19 +57,20 @@ function ReadBox(props: { view: ReviewView }) {
     <div class={stopped ? 'kabar tarik gagal' : 'kabar tarik'} role="status">
       {summary && (
         <p>
-          Baca terakhir: {summary.added} menjadi transaksi, {summary.skipped} bukan transaksi, {summary.failed} gagal dibaca.
-          {stopped && ` Berhenti di tengah. ${AI_PROBLEMS[stopped]}`}
+          Last read: {summary.added} became transactions, {summary.skipped} not transactions, {summary.failed} couldn't be
+          read.
+          {stopped && ` Stopped partway. ${AI_PROBLEMS[stopped]}`}
         </p>
       )}
       <p>
         {pending === 0
-          ? `Tidak ada email yang menunggu dibaca ${aiModel}.`
-          : `${pending} email menunggu dibaca ${aiModel}. Sekali baca paling banyak 10.`}
+          ? `No emails are waiting to be read by ${aiModel}.`
+          : `${count(pending, 'email')} waiting to be read by ${aiModel}. Each read handles at most 10.`}
       </p>
       {pending > 0 && (
-        <form method="post" action="/tinjau/baca">
+        <form method="post" action="/review/read">
           <button class={props.view.unconfirmed.length === 0 ? 'tombol' : 'tombol kedua'} type="submit">
-            {stopped ? 'Coba baca lagi' : 'Baca email yang menunggu'}
+            {stopped ? 'Try reading again' : 'Read waiting emails'}
           </button>
         </form>
       )}
@@ -81,7 +82,7 @@ function ReadBox(props: { view: ReviewView }) {
 // supaya pembaca layar tahu tombol itu milik baris yang mana.
 function ReviewRow(props: { t: Transaction }) {
   const { t } = props
-  const label = `${t.merchant}, ${t.direction === 'keluar' ? 'keluar' : 'masuk'} ${formatRupiah(t.amount)}`
+  const label = `${t.merchant}, ${t.direction === 'keluar' ? 'expense' : 'income'} ${formatRupiah(t.amount)}`
   return (
     <li class="cek">
       <div class="cek-isi">
@@ -92,23 +93,23 @@ function ReviewRow(props: { t: Transaction }) {
         </span>
         {t.emailId !== null && (
           <a class="asal" href={`/email/${t.emailId}`}>
-            Lihat email asal<span class="sr">: {t.merchant}</span>
+            View source email<span class="sr">: {t.merchant}</span>
           </a>
         )}
       </div>
       <div class="aksi">
-        <form method="post" action={`/transaksi/${t.id}/benar`}>
+        <form method="post" action={`/transactions/${t.id}/confirm`}>
           <button class="tombol" type="submit">
-            Benar<span class="sr">: {label}</span>
+            Confirm<span class="sr">: {label}</span>
           </button>
         </form>
-        <a href={`/transaksi/${t.id}?dari=tinjau`}>
-          Ubah<span class="sr">: {label}</span>
+        <a href={`/transactions/${t.id}?from=review`}>
+          Edit<span class="sr">: {label}</span>
         </a>
-        <form method="post" action={`/transaksi/${t.id}/hapus`}>
-          <input type="hidden" name="dari" value="tinjau" />
+        <form method="post" action={`/transactions/${t.id}/delete`}>
+          <input type="hidden" name="from" value="review" />
           <button class="tombol kedua" type="submit">
-            Bukan transaksi<span class="sr">: {label}</span>
+            Not a transaction<span class="sr">: {label}</span>
           </button>
         </form>
       </div>
@@ -119,26 +120,26 @@ function ReviewRow(props: { t: Transaction }) {
 export function reviewPage(view: ReviewView) {
   const { unconfirmed, failed, pending, aiModel } = view
   return (
-    <Layout title="Tinjau" current="tinjau">
-      <h1>Tinjau</h1>
-      <p class="ringkas">Transaksi yang dibaca dari email menunggu di sini sampai kamu memeriksanya. Yang belum dicek tidak ikut dihitung.</p>
+    <Layout title="Review" current="review">
+      <h1>Review</h1>
+      <p class="ringkas">Transactions read from email wait here until you check them. Unchecked ones are not counted.</p>
       {view.notice && <NoticeBox notice={view.notice} />}
       <ReadBox view={view} />
 
       <section class="kartu">
         <header class="kartu-kepala">
-          <h2>Perlu dicek</h2>
-          <span class="jam">{unconfirmed.length} transaksi</span>
+          <h2>Needs review</h2>
+          <span class="jam">{count(unconfirmed.length, 'transaction')}</span>
         </header>
         {unconfirmed.length === 0 ? (
           <div class="isi">
             {aiModel && pending > 0 ? (
-              <EmptyState title="Tidak ada yang perlu dicek" as="h3">
-                <p>Ada {pending} email yang belum dibaca. Hasil bacanya muncul di sini setelah kamu menekan tombol baca di atas.</p>
+              <EmptyState title="Nothing to review" as="h3">
+                <p>Not read yet: {count(pending, 'email')}. The results appear here after you press the read button above.</p>
               </EmptyState>
             ) : (
-              <EmptyState title="Tidak ada yang perlu dicek" as="h3" action={{ href: '/', label: 'Buka Email masuk' }}>
-                <p>Transaksi yang dibaca dari email muncul di sini sebelum dihitung. Sekarang tidak ada yang menunggu dicek.</p>
+              <EmptyState title="Nothing to review" as="h3" action={{ href: '/', label: 'Open Inbox' }}>
+                <p>Transactions read from email appear here before they are counted. Nothing is waiting to be checked right now.</p>
               </EmptyState>
             )}
           </div>
@@ -154,16 +155,16 @@ export function reviewPage(view: ReviewView) {
       {failed.length > 0 && (
         <section class="kartu">
           <header class="kartu-kepala">
-            <h2>Gagal dibaca</h2>
-            <span class="jam">{failed.length} email</span>
+            <h2>Couldn't read</h2>
+            <span class="jam">{count(failed.length, 'email')}</span>
           </header>
           <ul class="daftar">
             {failed.map((e) => (
               <li>
                 <a href={`/email/${e.id}`}>
                   <span>
-                    <span class="subjek">{e.subject || '(tanpa subjek)'}</span>
-                    <span class="pengirim">{e.readNote ?? 'Alasannya tidak tercatat.'}</span>
+                    <span class="subjek">{e.subject || '(no subject)'}</span>
+                    <span class="pengirim">{e.readNote ?? 'No reason was recorded.'}</span>
                   </span>
                   <span class="jam">{formatDay(e.receivedAt)}</span>
                 </a>

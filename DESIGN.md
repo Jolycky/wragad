@@ -1,160 +1,160 @@
-# Arah desain Wragad
+# Wragad design direction
 
-Status: draf. Disusun 18 Desember 2026 dari pilihan pemilik, belum ditinjau pemilik setelah jadi tampilan. Selama status ini draf, kaki halaman aplikasi menyebutnya.
+Status: draft. Put together on 18 December 2026 from the owner's choices, not yet reviewed by the owner since it became the interface. While this status is draft, the app's page footer says so.
 
-## Dibaca sebagai
+## Reads as
 
-Aplikasi kerja pribadi untuk satu developer yang membukanya sebentar tiap hari, bergaya terang dan lapang dengan daftar yang rapi.
+A personal work app for one developer who opens it briefly every day, light and spacious in style, with tidy lists.
 
 Dial: ENERGY 2 / RHYTHM 2 / MOTION 1
 
-ENERGY dinaikkan dari 1 ke 2 pada 18 Desember 2026. Pemilik menilai tampilan pertama terlalu datar.
+ENERGY was raised from 1 to 2 on 18 December 2026. The owner judged the first interface too flat.
 
-| Dial | Nilai | Artinya di sini |
+| Dial | Value | What it means here |
 |---|---|---|
-| ENERGY | 2 | Tetap tenang, tetapi punya kedalaman: isi berdiri di atas kanvas, dan tiap layar punya satu titik fokus yang jelas paling berat. |
-| RHYTHM | 2 | Daftar dan rincian punya susunan berbeda, tetapi memakai jarak dan huruf yang sama. |
-| MOTION | 1 | Hanya perubahan saat disentuh atau difokus. Tidak ada animasi. |
+| ENERGY | 2 | Still calm, but with depth: content stands on a canvas, and each screen has one clear focal point that is the heaviest. |
+| RHYTHM | 2 | Lists and details have different arrangements, but use the same spacing and type. |
+| MOTION | 1 | Only changes on touch or focus. No animation. |
 
-## Tiga kata sifat
+## Three adjectives
 
-Tenang, jujur, cepat.
+Calm, honest, fast.
 
-- **Tenang**: latar netral hangat, satu warna aksen yang jarang muncul.
-- **Jujur**: tidak ada angka contoh, tidak ada menu ke layar yang belum ada, status ditulis apa adanya.
-- **Cepat**: jawaban atas "ada yang perlu saya lihat?" terbaca dalam lima detik di HP.
+- **Calm**: a warm neutral background, one accent colour that appears rarely.
+- **Honest**: no example numbers, no menu items for screens that do not exist yet, statuses written as they are.
+- **Fast**: the answer to "is there anything I need to look at?" can be read in five seconds on a phone.
 
-## Warna
+## Colour
 
-Semua rasio diukur dengan `contrast-check.py` dari skill antislop-human, bukan dikira-kira.
+All ratios are measured with `contrast-check.py` from the antislop-human skill, not estimated.
 
-| Token | Terang | Gelap | Dipakai untuk |
+| Token | Light | Dark | Used for |
 |---|---|---|---|
-| `--kanvas` | `#f3f1ec` | `#0f0e0d` | Latar halaman, lapis paling belakang |
-| `--bg` | `#ffffff` | `#161513` | Latar kartu dan bilah atas, lapis depan |
-| `--surface` | `#f6f5f2` | `#211f1c` | Kepala kartu, kotak isi email, lencana netral, baris yang disorot |
-| `--fg` | `#1c1b19` | `#eceae5` | Teks utama, tautan di dalam isi, menu yang sedang dibuka, cincin fokus |
-| `--muted` | `#5c5a55` | `#a9a59c` | Teks pendukung, dan menu yang tidak sedang dibuka |
-| `--garis` | `#e3e0d9` | `#33302c` | Garis pemisah. Hiasan, tidak membawa arti |
-| `--batas` | `#85827a` | `#8c887f` | Tepi lencana dan kotak. Membawa arti, jadi minimal 3:1 |
-| `--aksen` | `#8a3c06` | `#f5b783` | Teks lencana "butuh tindakan" |
-| `--aksen-latar` | `#fdebd9` | `#3a2312` | Latar lencana "butuh tindakan" |
-| `--aksen-batas` | `#b4530b` | `#d98a47` | Tepi lencana "butuh tindakan" |
+| `--kanvas` | `#f3f1ec` | `#0f0e0d` | Page background, the rearmost layer |
+| `--bg` | `#ffffff` | `#161513` | Card and top bar background, the front layer |
+| `--surface` | `#f6f5f2` | `#211f1c` | Card headers, the email body box, neutral badges, highlighted rows |
+| `--fg` | `#1c1b19` | `#eceae5` | Main text, links inside content, the open menu item, focus ring |
+| `--muted` | `#5c5a55` | `#a9a59c` | Supporting text, and menu items that are not open |
+| `--garis` | `#e3e0d9` | `#33302c` | Divider lines. Decorative, carries no meaning |
+| `--batas` | `#85827a` | `#8c887f` | Edges of badges and boxes. Carries meaning, so at least 3:1 |
+| `--aksen` | `#8a3c06` | `#f5b783` | Text of the "needs action" badge |
+| `--aksen-latar` | `#fdebd9` | `#3a2312` | Background of the "needs action" badge |
+| `--aksen-batas` | `#b4530b` | `#d98a47` | Edge of the "needs action" badge |
 
-| Pasangan | Terang | Gelap | Batas |
+| Pair | Light | Dark | Minimum |
 |---|---|---|---|
-| `--fg` di `--bg` | 17,21 | 15,18 | 4,5 |
-| `--fg` di `--surface` | 15,79 | 13,67 | 4,5 |
-| `--fg` di `--kanvas` | 15,25 | 16,04 | 4,5 |
-| `--bg` di `--fg` (kartu angka utama) | 17,21 | 15,18 | 4,5 |
-| `--muted` di `--bg` | 6,89 | 7,43 | 4,5 |
-| `--muted` di `--surface` | 6,32 | 6,69 | 4,5 |
-| `--muted` di `--kanvas` | 6,10 | 7,85 | 4,5 |
-| `--aksen` di `--aksen-latar` | 6,62 | 8,39 | 4,5 |
-| `--batas` di `--bg` | 3,84 | 5,16 | 3 |
-| `--batas` di `--surface` | 3,52 | 4,65 | 3 |
-| `--batas` di `--kanvas` | 3,40 | 5,46 | 3 |
-| `--aksen-batas` di `--aksen-latar` | 4,32 | 5,37 | 3 |
+| `--fg` on `--bg` | 17.21 | 15.18 | 4.5 |
+| `--fg` on `--surface` | 15.79 | 13.67 | 4.5 |
+| `--fg` on `--kanvas` | 15.25 | 16.04 | 4.5 |
+| `--bg` on `--fg` (main number card) | 17.21 | 15.18 | 4.5 |
+| `--muted` on `--bg` | 6.89 | 7.43 | 4.5 |
+| `--muted` on `--surface` | 6.32 | 6.69 | 4.5 |
+| `--muted` on `--kanvas` | 6.10 | 7.85 | 4.5 |
+| `--aksen` on `--aksen-latar` | 6.62 | 8.39 | 4.5 |
+| `--batas` on `--bg` | 3.84 | 5.16 | 3 |
+| `--batas` on `--surface` | 3.52 | 4.65 | 3 |
+| `--batas` on `--kanvas` | 3.40 | 5.46 | 3 |
+| `--aksen-batas` on `--aksen-latar` | 4.32 | 5.37 | 3 |
 
-**Aksen: oranye tua.** Dipakai untuk satu hal saja: yang butuh tindakan pemilik. Sekarang itu berarti email berstatus gagal, penarikan Gmail yang gagal, pembacaan AI yang berhenti, dan halaman error 500. Oranye terbaca sebagai "perhatikan ini" tanpa terasa seperti alarm. Tautan dan fokus sengaja tidak memakainya, supaya saat aksen muncul, ia berarti sesuatu.
+**Accent: dark orange.** Used for one thing only: what needs the owner's action. Right now that means emails with the failed status, failed Gmail pulls, AI reading that stopped, and the 500 error page. Orange reads as "pay attention to this" without feeling like an alarm. Links and focus deliberately do not use it, so that when the accent appears, it means something.
 
-Netralnya condong hangat, bukan abu-abu murni, supaya halaman putih tidak terasa seperti formulir kosong.
+The neutrals lean warm, not pure grey, so a white page does not feel like an empty form.
 
-## Huruf
+## Type
 
-Font sistem (`system-ui`). Alasannya dua: aturan keamanan aplikasi (CSP) melarang font dari luar, dan angka harus terbaca cepat tanpa menunggu berkas font. Jam dan judul tanggal memakai angka tabular supaya sejajar ke bawah.
+System font (`system-ui`). Two reasons: the app's security policy (CSP) forbids external fonts, and numbers must be readable quickly without waiting for a font file. Times and date headings use tabular figures so they line up vertically.
 
-| Peran | Ukuran | Tebal |
+| Role | Size | Weight |
 |---|---|---|
-| Judul halaman | `clamp(1.5rem, 1.25rem + 1.2vw, 2rem)` | 700 |
-| Judul kelompok hari | 0,875rem | 600 |
-| Teks utama | 1rem | 400, subjek email 600 |
-| Teks pendukung dan lencana | 0,875rem | 400, lencana 600 |
+| Page title | `clamp(1.5rem, 1.25rem + 1.2vw, 2rem)` | 700 |
+| Day group heading | 0.875rem | 600 |
+| Main text | 1rem | 400, email subject 600 |
+| Supporting text and badges | 0.875rem | 400, badges 600 |
 
-Huruf kapital hanya di awal kalimat dan nama diri. Tidak ada label kapital dengan jarak huruf lebar.
+Capital letters only at the start of a sentence and in proper names. No all-caps labels with wide letter spacing.
 
-## Bentuk dan jarak
+## Shape and spacing
 
-- **Sudut 6 px** untuk lencana, tombol, dan isian. **Sudut 10 px** untuk kartu, karena kartu membungkus benda bersudut 6 px dan sudut luar perlu lebih besar supaya lengkungnya sejajar. Baris daftar tidak bersudut. Nilai 10 px ini baru dan belum dipilih pemilik.
-- **Jarak antar bagian** dari satu skala: 0,25 / 0,5 / 0,75 / 1 / 1,5 / 2,5 rem. Dalam satu kartu rapat, antar kartu 1 rem. Sebelum ada kartu jarak antar hari 2,5 rem, karena jarak itulah satu-satunya pemisah. Sekarang tepi kartu yang memisahkan. Di luar skala itu hanya ada tiga nilai, masing-masing dengan alasan: 0,125 rem untuk isi lencana, 0,625 rem supaya pelipat setinggi 44 px, dan 2 rem di atas judul bagian.
-- **Dua lapis permukaan.** Kanvas di belakang, kartu di depan. Kartu berlatar `--bg`, bergaris tepi `--garis`, dan punya satu bayangan tipis. Di tema gelap bayangan tidak terlihat, jadi yang membedakan lapis adalah beda terang latar dan garis tepinya.
-- **Bayangan hanya untuk yang berdiri di atas kanvas:** kartu, tombol utama, dan pemberitahuan. Blok kosong sengaja tidak berbayang dan tidak berlatar, supaya terbaca sebagai tempat yang belum terisi.
-- **Jarak ke dalam kartu** 1 rem di kiri dan kanan, sama untuk kepala, baris daftar, dan isi, supaya judul kartu segaris dengan isinya.
-- **Menu yang bisa digeser** di layar sempit tidak punya bilah gulir. Tandanya bayangan tipis di tepi yang masih punya isi.
-- **Kepala kartu** berlatar `--surface`: judul kelompok di kiri, ringkasan kelompok itu di kanan (jumlah email, atau uang keluar hari itu).
-- **Tanpa gradasi.**
+- **6 px corners** for badges, buttons, and inputs. **10 px corners** for cards, because cards wrap things with 6 px corners and the outer corner needs to be larger so the curves run parallel. List rows have no corners. This 10 px value is new and has not been chosen by the owner.
+- **Spacing between parts** comes from one scale: 0.25 / 0.5 / 0.75 / 1 / 1.5 / 2.5 rem. Tight inside a card, 1 rem between cards. Before there were cards, the spacing between days was 2.5 rem, because that spacing was the only separator. Now the card edges do the separating. Outside that scale there are only three values, each with a reason: 0.125 rem for badge padding, 0.625 rem so the toggle is 44 px tall, and 2 rem above section headings.
+- **Two surface layers.** Canvas at the back, cards in front. Cards have a `--bg` background, a `--garis` edge line, and one thin shadow. In the dark theme the shadow is not visible, so what separates the layers is the difference in background lightness and the edge line.
+- **Shadows only for things that stand on the canvas:** cards, the primary button, and notices. Empty blocks deliberately have no shadow and no background, so they read as a place that has not been filled yet.
+- **Padding inside cards** is 1 rem on the left and right, the same for headers, list rows, and content, so the card title lines up with its content.
+- **Scrollable menus** on narrow screens have no scrollbar. The cue is a thin shadow at the edge that still has content.
+- **Card headers** have a `--surface` background: the group title on the left, that group's summary on the right (number of emails, or that day's expenses).
+- **No gradients.**
 
-## Motif identitas: lembar buku kas
+## Identity motif: cash-book sheet
 
-Tiap hari adalah satu lembar: kartu dengan kepala berisi tanggal di kiri dan jumlah hari itu di kanan, lalu baris-barisnya dipisah garis tipis. Jam dan jumlah uang berdiri di kolom kanan dengan angka tabular. Motif yang sama dipakai di Email masuk dan di Transaksi.
+Each day is one sheet: a card with a header holding the date on the left and that day's total on the right, then its rows separated by thin lines. Times and amounts of money stand in the right column with tabular figures. The same motif is used in Inbox and in Transactions.
 
-## Titik fokus
+## Focal point
 
-Tiap layar punya satu benda yang paling berat, dan hanya satu.
+Each screen has one heaviest element, and only one.
 
-- **Bulan ini:** kartu Uang keluar. Latarnya `--fg` (warna tinta), angkanya paling besar di halaman. Uang masuk dan Selisih berdiri di sebelahnya dengan kartu biasa dan angka lebih kecil.
-- **Transaksi dan Email masuk:** judul halaman, lalu lembar hari terbaru.
-- **Formulir:** kartu formulirnya, dengan satu tombol utama di bawah.
-- **Layar kosong:** blok kosong dan tombolnya.
+- **Overview:** the Expenses card. Its background is `--fg` (the ink colour), and its number is the largest on the page. Income and Net stand next to it in regular cards with smaller numbers.
+- **Transactions and Inbox:** the page title, then the latest day sheet.
+- **Forms:** the form card, with one primary button at the bottom.
+- **Empty screens:** the empty block and its button.
 
-Warna tinta sebagai latar hanya dipakai untuk kartu angka utama dan tombol utama. Aksen jingga tetap hanya untuk yang butuh tindakan.
+The ink colour as a background is only used for the main number card and the primary button. The orange accent is still only for what needs action.
 
-## Rincian per kategori
+## Breakdown by category
 
-Daftar, bukan tabel: nama kategori dan jumlahnya di satu baris, di bawahnya batang yang panjangnya sebanding dengan bagian kategori itu dari seluruh uang keluar, lalu keterangan jumlah transaksi dan persennya. Batang berwarna `--fg` di atas lintasan `--garis`. Batangnya hiasan bagi pembaca layar, karena persennya sudah tertulis sebagai teks.
+A list, not a table: the category name and its total on one line, below it a bar whose length is proportional to that category's share of all expenses, then a note with the number of transactions and the percentage. The bar is `--fg` on a `--garis` track. The bar is decoration for screen readers, because the percentage is already written as text.
 
-## Rujukan
+## References
 
-Satu layar dasbor aplikasi keuangan pribadi (Monarch) dilihat di Mobbin pada 18 Desember 2026. Akun gratis hanya membuka dua layar per pencarian, jadi rujukannya memang hanya itu. Yang diambil adalah prinsipnya, bukan rupanya: isi dikelompokkan dalam kartu di atas kanvas, tiap kartu punya kepala dengan judul di kiri dan ringkasan di kanan, bagian anggaran digambar sebagai batang, dan transaksi terakhir tampil di sebelah ringkasan. Yang tidak diambil: sidebar, ikon kategori, grafik garis, dan warna mereknya.
+One dashboard screen from a personal finance app (Monarch) was viewed on Mobbin on 18 December 2026. A free account only opens two screens per search, so that is really the only reference. What was taken is the principle, not the look: content grouped in cards on a canvas, each card with a header that has the title on the left and a summary on the right, the budget section drawn as bars, and recent transactions shown next to the summary. What was not taken: the sidebar, category icons, line charts, and their brand colours.
 
-Logo belum ada. Nama "Wragad" ditulis sebagai teks.
+There is no logo yet. The name "Wragad" is written as text.
 
-## Tata letak
+## Layout
 
-HP dulu. Tiga keadaan, ditentukan oleh kapan isinya berhenti muat:
+Phone first. Three states, decided by when the content stops fitting:
 
-| Lebar | Daftar email |
+| Width | Email list |
 |---|---|
-| Di bawah 34rem | Satu kolom: subjek, pengirim, lalu lencana dan jam sebaris |
-| 34rem ke atas | Dua kolom: subjek dan pengirim di kiri, lencana dan jam di kanan |
-| 56rem ke atas | Sama, dengan lebar isi berhenti di 56rem dan jarak tepi lebih lega |
+| Below 34rem | One column: subject, sender, then badge and time on one line |
+| 34rem and up | Two columns: subject and sender on the left, badge and time on the right |
+| 56rem and up | The same, with the content width stopping at 56rem and roomier edge spacing |
 
-Navigasi adalah bilah atas. Ini ditinjau lagi pada 18 Desember 2026 saat menunya bertambah, dan pemilik memilih tetap bilah atas: di layar sempit barisnya digeser ke samping, isi halaman tetap selebar layar. Menunya lima: Email masuk, Transaksi, Bulan ini, Sumber, Pengaturan.
+Navigation is a top bar. This was reviewed again on 18 December 2026 when the menu grew, and the owner chose to keep the top bar: on narrow screens the row scrolls sideways, and the page content stays the full width of the screen. There are five menu items: Inbox, Transactions, Overview, Sources, Settings.
 
-## Formulir dan tombol
+## Forms and buttons
 
-- **Tombol utama** berlatar `--fg` dengan teks `--bg`. Satu per layar. Tombol kedua berbingkai `--batas` di atas `--bg`.
-- Tombol tidak memakai aksen. Aksen tetap hanya untuk yang butuh tindakan, dan di formulir itu berarti pesan isian yang salah.
-- **Isian** setinggi minimal 44 px, berbingkai `--batas`, dengan label yang selalu terlihat di atasnya. Petunjuk di bawah label, pesan salah di bawah petunjuk.
-- **Pesan salah** berupa teks yang diawali "Perlu diperbaiki:", berwarna `--aksen`, dan isiannya berbingkai lebih tebal. Artinya tidak dibawa warna saja.
-- **Jumlah uang** rata kanan dengan angka tabular. Arahnya dibawa tanda minus atau plus dan teks untuk pembaca layar, tanpa warna.
-- **Pemberitahuan** setelah menyimpan atau menghapus berlatar `--bg` dengan bayangan, seperti kartu kecil. Setelah menghapus, tombol Urungkan ada di dalamnya.
-- **Antrean Tinjau** memakai kelas `antrean`, bukan `daftar`: barisnya tidak bisa diklik seluruhnya, karena tiap baris punya tiga aksi. Benar satu-satunya tombol tinta di baris itu, Bukan transaksi tombol kedua, Ubah tautan biasa. Jumlah uang lebih besar dari teks baris (1,125rem), karena angka itulah yang diperiksa.
-- **Kabar baca** di layar Tinjau mengikuti aturan kabar penarikan di bawah, termasuk warna aksen saat pembacaan berhenti karena model tidak bisa dihubungi.
-- **Kabar penarikan** di halaman Email masuk selalu ada selama penarik diatur: kapan terakhir ditarik, hasilnya, dan tombol tarik. Garisnya setenang kartu. Kalau penarikan gagal, kabar itu memakai warna aksen, karena butuh tindakan. Saat daftar kosong tombol tariknya menjadi tombol utama halaman, dan blok kosong tidak membawa tombol sendiri.
+- **The primary button** has a `--fg` background with `--bg` text. One per screen. The secondary button has a `--batas` border on `--bg`.
+- Buttons do not use the accent. The accent is still only for what needs action, and in forms that means a message about an invalid input.
+- **Inputs** are at least 44 px tall, with a `--batas` border, and a label that is always visible above them. A hint goes below the label, an error message below the hint.
+- **Error messages** are text that starts with "Fix this:", coloured `--aksen`, and the input gets a thicker border. The meaning is not carried by colour alone.
+- **Amounts of money** are right-aligned with tabular figures. Their direction is carried by a minus or plus sign and text for screen readers, without colour.
+- **Notices** after saving or deleting have a `--bg` background with a shadow, like a small card. After deleting, the Undo button is inside it.
+- **The Review queue** uses the `antrean` class, not `daftar`: its rows are not clickable as a whole, because each row has three actions. Confirm is the only ink button in the row, Not a transaction is the secondary button, Edit is a plain link. The amount of money is larger than the row text (1.125rem), because that number is what gets checked.
+- **The reading notice** on the Review screen follows the sync notice rules below, including the accent colour when reading stops because the model cannot be reached.
+- **The sync notice** on the Inbox page is always there while the puller is configured: when the last pull happened, its result, and the pull button. Its line is as calm as a card. If the pull failed, the notice uses the accent colour, because it needs action. When the list is empty, the pull button becomes the page's primary button, and the empty block does not carry its own button.
 
-## Keadaan kosong
+## Empty state
 
-Layar yang belum punya isi tidak dibiarkan berupa satu kalimat abu-abu. Tiap daftar kosong diganti satu blok yang sama bentuknya di semua layar.
+A screen with no content yet is not left as a single grey sentence. Every empty list is replaced by one block that has the same shape on every screen.
 
-- **Satu bidang, satu kelompok.** Judul, alasan, dan tombol ditaruh dalam satu bidang berbingkai. Jaraknya ke dalam lebih rapat daripada jaraknya ke isi lain, jadi ketiganya terbaca sebagai satu hal (kedekatan dan bidang bersama dalam prinsip Gestalt).
-- **Bingkai putus-putus** berarti tempat ini menunggu isi. Pemberitahuan memakai bingkai utuh, supaya keduanya tidak tertukar.
-- **Urutan baca tetap:** apa yang kosong (judul, tebal), kenapa atau apa yang nanti muncul (satu sampai dua kalimat, `--muted`), lalu paling banyak satu tombol utama. Kalau langkah berikutnya adalah isian yang sudah ada tepat di bawah blok, seperti menambah kategori, blok tidak membawa tombol dan kalimatnya menunjuk ke isian itu.
-- **Satu tombol utama per layar.** Saat kosong, tombol di luar blok disembunyikan. Tombol di dalam blok menjadi satu-satunya ajakan.
-- **Kerangka tetap tampil kalau isinya memang benar.** Ringkasan bulan yang kosong tetap menampilkan dua jumlah sebagai Rp0, karena nol adalah jumlah yang benar. Data contoh karangan tidak pernah dipakai untuk mengisi layar.
-- Blok yang berada di dalam bagian berjudul memakai judul satu tingkat di bawahnya, supaya urutan judul tidak melompat.
+- **One area, one group.** The title, the reason, and the button sit in one bordered area. The spacing inside is tighter than the spacing to other content, so the three read as one thing (proximity and common region in Gestalt principles).
+- **A dashed border** means this place is waiting for content. Notices use a solid border, so the two are not confused.
+- **Fixed reading order:** what is empty (title, bold), why or what will show up later (one to two sentences, `--muted`), then at most one primary button. If the next step is an input that is already right below the block, such as adding a category, the block carries no button and its sentence points to that input.
+- **One primary button per screen.** When empty, buttons outside the block are hidden. The button inside the block becomes the only call to action.
+- **The frame still shows if its content is actually correct.** An empty monthly overview still shows two totals as Rp0, because zero is the correct total. Made-up example data is never used to fill a screen.
+- A block inside a titled section uses a heading one level below it, so the heading order does not skip.
 
-## Tema
+## Theme
 
-Terang dan gelap, mengikuti pengaturan sistem. Tidak ada tombol ganti tema: aplikasi ini tanpa JavaScript, dan pengaturan sistem sudah menjawabnya.
+Light and dark, following the system setting. There is no theme toggle: this app has no JavaScript, and the system setting already answers it.
 
-## Teks antarmuka
+## UI text
 
-- Bahasa Indonesia sehari-hari, kalimat pendek, subjek jelas.
-- Status ditulis untuk manusia: "Belum diproses", bukan `baru`.
-- Pesan gagal menyebut apa yang gagal dan langkah berikutnya.
-- Tanpa emoji, tanpa em dash, tanpa kata promosi.
+- Plain English, short sentences, clear subject. The interface switched from Indonesian to English on 18 December 2026, at the owner's request.
+- Statuses are written for people: "Not processed", not `baru`.
+- Failure messages say what failed and what the next step is.
+- No emoji, no em dashes, no promotional words.
 
-## Yang sengaja tidak ada
+## Deliberately absent
 
-Grafik, sidebar, ikon, ilustrasi, animasi, dan menu ke layar yang belum dibuat. Kartu angka di Bulan ini ada sejak 18 Desember 2026, dan isinya selalu jumlah sungguhan.
+Charts, a sidebar, icons, illustrations, animation, and menu items for screens that have not been built. The number cards on Overview exist since 18 December 2026, and their content is always a real total.

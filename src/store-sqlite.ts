@@ -45,8 +45,8 @@ function migrate(db: DatabaseSync, dir: string) {
       db.exec('COMMIT')
     } catch (err) {
       db.exec('ROLLBACK')
-      throw new Error(`Migrasi ${file} gagal`, { cause: err })
+      throw new Error(`Migration ${file} failed`, { cause: err })
     }
-    console.log(`migrasi dijalankan: ${file}`)
+    console.log(`migration applied: ${file}`)
   }
 }

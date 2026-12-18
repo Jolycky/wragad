@@ -1,265 +1,265 @@
-# Glosarium
+# Glossary
 
-Istilah yang muncul di proyek ini, dijelaskan dengan contoh dari proyek ini sendiri. Tambahkan istilah baru tiap kali kamu menemukannya saat mengerjakan.
+Terms that come up in this project, explained with examples from the project itself. Add a new term each time you run into one while working.
 
-## Cara sistem saling bicara
+## How systems talk to each other
 
-**API.** Daftar hal yang boleh diminta dari sebuah program dan format memintanya. Tracker ini punya API kecil: satu endpoint untuk menerima email.
+**API.** The list of things you can ask a program for, and the format for asking. This tracker has a small API: one endpoint that receives email.
 
-**Endpoint.** Satu alamat di API. `POST /webhooks/email` adalah satu endpoint.
+**Endpoint.** One address in an API. `POST /webhooks/email` is one endpoint.
 
-**Webhook.** Endpoint di aplikasimu yang dipanggil oleh sistem lain saat sesuatu terjadi. Bedanya dengan API biasa hanya arah: pada API biasa kamu yang bertanya ("ada email baru?"), pada webhook pihak lain yang memberi tahu ("ini email baru"). Analogi: API biasa seperti mengecek kotak surat, webhook seperti kurir yang mengetuk pintu.
+**Webhook.** An endpoint in your app that another system calls when something happens. The only difference from a regular API is the direction: with a regular API you ask ("any new email?"), with a webhook the other side tells you ("here is a new email"). Analogy: a regular API is like checking your mailbox, a webhook is like a courier knocking on your door.
 
-**Push dan pull (poll).** Push: data dikirim begitu ada. Pull atau polling: kamu bertanya berkala. Push lebih cepat dan hemat, polling lebih sederhana dan tidak butuh alamat publik. Cara A di rancangan adalah push, cara B polling.
+**Push and pull (poll).** Push: data is sent as soon as it exists. Pull, or polling: you ask at regular intervals. Push is faster and cheaper, polling is simpler and does not need a public address. Option A in the design doc is push, option B is polling.
 
-**Payload.** Isi yang dikirim dalam satu request. Payload webhook kita adalah email dalam bentuk JSON.
+**Payload.** The content sent in one request. Our webhook payload is an email in JSON form.
 
-**HMAC / signature.** Cara membuktikan sebuah request benar datang dari pengirim yang sah. Pengirim dan penerima berbagi satu secret. Pengirim menghitung sidik jari dari payload + secret, penerima menghitung ulang dan membandingkan. Versi paling sederhana, yang kita pakai di awal, adalah secret di header.
+**HMAC / signature.** A way to prove a request really comes from a legitimate sender. The sender and the receiver share one secret. The sender computes a fingerprint from the payload + the secret, and the receiver computes it again and compares. The simplest version, which we use at first, is a secret in a header.
 
-**Bearer token.** Cara baku mengirim secret di HTTP: header `Authorization: Bearer <secret>`. "Bearer" berarti siapa pun yang membawanya dianggap sah, jadi ia hanya boleh lewat HTTPS.
+**Bearer token.** The standard way to send a secret over HTTP: the header `Authorization: Bearer <secret>`. "Bearer" means whoever carries it is treated as legitimate, so it must only travel over HTTPS.
 
-**Timing attack.** Menebak secret dengan mengukur lama jawaban. Pembandingan teks biasa berhenti di huruf pertama yang beda, jadi tebakan yang awalnya benar dijawab sedikit lebih lambat. Penangkalnya pembandingan yang lamanya selalu sama (`timingSafeEqual`).
+**Timing attack.** Guessing a secret by measuring how long the answer takes. A normal text comparison stops at the first different character, so a guess that starts correctly gets answered slightly more slowly. The defense is a comparison that always takes the same time (`timingSafeEqual`).
 
-**Fail closed.** Saat ragu atau salah konfigurasi, tolak. Kalau secret lupa dipasang, webhook menolak semua permintaan, bukan menerima semuanya.
+**Fail closed.** When in doubt or misconfigured, refuse. If you forget to set the secret, the webhook rejects every request instead of accepting all of them.
 
-**Idempotensi.** Sifat operasi yang hasilnya sama walau dijalankan berkali-kali. Webhook dan email bisa terkirim dua kali. Kalau ingest idempoten, email ganda tidak jadi transaksi ganda. Caranya di sini: kolom `message_id` dibuat unik.
+**Idempotency.** The property of an operation whose result is the same no matter how many times it runs. Webhooks and emails can be delivered twice. If ingest is idempotent, a duplicate email does not become a duplicate transaction. How it is done here: the `message_id` column is unique.
 
-**Retry.** Pengirim mencoba ulang kalau penerima tidak menjawab sukses. Inilah alasan idempotensi penting.
+**Retry.** The sender tries again if the receiver does not answer with success. This is why idempotency matters.
 
 ## Email
 
-**SMTP.** Protokol untuk mengirim email antar server. Kamu tidak akan menulis kode SMTP. Cloudflare yang menerima lewat SMTP, lalu menyerahkan emailnya ke kodemu.
+**SMTP.** The protocol for sending email between servers. You will not write SMTP code. Cloudflare receives over SMTP, then hands the email to your code.
 
-**IMAP.** Protokol untuk membaca kotak surat. Di jalur Docker, Wragad memakainya untuk menarik email dari Gmail tiap beberapa menit (polling). Dua perintahnya yang penting di sini: `EXAMINE` membuka kotak surat dalam mode baca saja, dan `BODY.PEEK[]` mengambil isi email tanpa menandainya sudah dibaca.
+**IMAP.** The protocol for reading a mailbox. On the Docker path, Wragad uses it to pull email from Gmail every few minutes (polling). Two of its commands matter here: `EXAMINE` opens a mailbox in read-only mode, and `BODY.PEEK[]` fetches the email content without marking it as read.
 
-**Ringkasan email (`ENVELOPE` di IMAP).** Kepala email yang bisa diminta tanpa isinya: pengirim, subjek, dan `Message-ID`. Penarik memintanya bersama waktu terima (`INTERNALDATE`) dan ukuran (`RFC822.SIZE`), memilih email mana yang belum tersimpan, baru mengunduh isinya. Ini berbeda dari amplop SMTP, yaitu pengirim di tingkat pengiriman yang disimpan di kolom `pengirim_amplop`.
+**Email summary (`ENVELOPE` in IMAP).** The email header you can request without the body: sender, subject, and `Message-ID`. The puller requests it together with the received time (`INTERNALDATE`) and the size (`RFC822.SIZE`), picks which emails are not stored yet, and only then downloads their content. This is different from the SMTP envelope, which is the delivery-level sender stored in the `pengirim_amplop` column.
 
-**MX record.** Catatan DNS yang bilang "email untuk domain ini dikirim ke server itu". Mengaktifkan Email Routing berarti mengarahkan MX domainmu ke Cloudflare.
+**MX record.** A DNS record that says "email for this domain goes to that server". Turning on Email Routing means pointing your domain's MX to Cloudflare.
 
-**MIME.** Format mentah sebuah email: header, isi teks, isi HTML, lampiran, semua dalam satu berkas teks. `postal-mime` mengubahnya jadi objek yang enak dibaca.
+**MIME.** The raw format of an email: headers, text body, HTML body, attachments, all in one text file. `postal-mime` turns it into an object that is easy to read.
 
-**Message-ID.** Header unik tiap email. Kita pakai sebagai kunci dedup.
+**Message-ID.** A unique header on every email. We use it as the dedup key.
 
-**SPF, DKIM, DMARC.** Tiga mekanisme untuk memeriksa apakah email benar dikirim oleh domain yang tertera. Berguna untuk menolak email palsu yang mengaku dari bank. Email yang diteruskan kadang gagal SPF, jadi pemeriksaan utama kita adalah "diteruskan dari Gmail-ku".
+**SPF, DKIM, DMARC.** Three mechanisms to check whether an email was really sent by the domain it claims. Useful for rejecting fake emails that pretend to be from a bank. Forwarded email sometimes fails SPF, so our main check is "forwarded from my Gmail".
 
-**Email Routing / inbound email.** Layanan yang menerima email untuk domainmu lalu meneruskannya, ke alamat lain atau ke kode.
+**Email Routing / inbound email.** A service that receives email for your domain and then forwards it, to another address or to code.
 
-**Email Worker.** Cloudflare Worker yang punya fungsi `email()`. Fungsi itu dipanggil tiap ada email masuk, mirip webhook tapi pemicunya email, bukan HTTP.
+**Email Worker.** A Cloudflare Worker that has an `email()` function. That function is called for every incoming email, like a webhook, but triggered by email instead of HTTP.
 
-**Filter dan auto-forward Gmail.** Aturan di Gmail: "email dari pengirim ini, teruskan ke alamat itu". Ini yang membuat sistem jalan tanpa kamu sentuh.
+**Gmail filters and auto-forward.** A rule in Gmail: "email from this sender, forward it to that address". This is what makes the system run without you touching it.
 
 ## Platform
 
-**Serverless / Worker.** Kode yang jalan saat ada request dan mati setelahnya. Tidak ada server yang kamu rawat. Konsekuensinya: tidak ada memori yang bertahan antar request, semua keadaan harus di database.
+**Serverless / Worker.** Code that runs when a request comes in and stops afterwards. There is no server for you to maintain. The consequence: no memory survives between requests, so all state has to be in the database.
 
-**`compatibility_date`.** Tanggal di `wrangler.jsonc` yang mengunci perilaku runtime Workers. Perubahan perilaku dari Cloudflare baru berlaku untukmu setelah tanggal ini kamu naikkan.
+**`compatibility_date`.** A date in `wrangler.jsonc` that locks the behavior of the Workers runtime. Behavior changes from Cloudflare only apply to you after you raise this date.
 
-**Rute dan custom domain.** Cara memberi alamat pada Worker. Tanpa keduanya Worker tetap ada di Cloudflare tetapi tidak bisa dipanggil lewat HTTP. Custom domain: satu nama host penuh (misalnya `uang.domainmu.com`) diserahkan ke Worker, dan Cloudflare membuat DNS serta sertifikatnya.
+**Routes and custom domains.** Ways to give a Worker an address. Without either one, the Worker still exists on Cloudflare but cannot be called over HTTP. Custom domain: one full host name (for example `uang.yourdomain.com`) is handed to the Worker, and Cloudflare creates the DNS and the certificate.
 
-**D1.** Database SQLite yang disediakan Cloudflare.
+**D1.** The SQLite database Cloudflare provides.
 
-**Binding.** Cara Worker mendapat akses ke layanan Cloudflare lain. Di `wrangler.jsonc` kamu menulis "database bernama tracker tersedia sebagai `DB`", lalu di kode ia muncul sebagai `env.DB`. Tidak ada alamat atau password database di kode.
+**Binding.** How a Worker gets access to another Cloudflare service. In `wrangler.jsonc` you write "the database named tracker is available as `DB`", and in code it shows up as `env.DB`. There is no database address or password in the code.
 
-**Prepared statement.** Query dengan tanda tanya sebagai tempat nilai, yang diisi lewat `.bind()`. Nilai tidak pernah ditempel langsung ke teks SQL, jadi isi email yang aneh tidak bisa berubah menjadi perintah SQL (SQL injection).
+**Prepared statement.** A query with question marks as placeholders for values, filled in with `.bind()`. Values are never pasted directly into the SQL text, so odd email content cannot turn into an SQL command (SQL injection).
 
-**Indeks.** Daftar terurut yang dibuat database untuk satu kolom, supaya pencarian dan pengurutan di kolom itu tidak perlu membaca seluruh tabel.
+**Index.** A sorted list the database builds for one column, so searching and sorting on that column does not have to read the whole table.
 
-**Migration.** Berkas SQL bernomor yang mengubah skema database langkah demi langkah. Skema tidak pernah diubah langsung dengan tangan di produksi.
+**Migration.** A numbered SQL file that changes the database schema step by step. The schema is never changed directly by hand in production.
 
-**Environment variable dan secret.** Konfigurasi di luar kode. Secret (kunci webhook) tidak pernah masuk git.
+**Environment variables and secrets.** Configuration outside the code. Secrets (the webhook key) never go into git.
 
-**Cloudflare Access.** Gerbang login di depan aplikasi. Kamu login dengan email, Cloudflare yang memeriksa, aplikasimu tidak perlu kode auth.
+**Cloudflare Access.** A login gate in front of the app. You log in with your email, Cloudflare does the checking, and your app needs no auth code.
 
-**OAuth dan scope.** Cara memberi sebuah aplikasi izin terbatas ke akunmu tanpa memberi password. Scope adalah daftar izinnya. Scope Gmail tergolong "restricted": aplikasi publik yang memintanya harus diperiksa Google dulu. Itu dulu salah satu alasan cara D ditolak. Pada 18 Desember 2026 pemilik memutuskan memakainya juga, untuk pemakaian pribadi yang dikecualikan dari pemeriksaan itu.
+**OAuth and scope.** A way to give an app limited permission to your account without giving it your password. The scope is the list of permissions. The Gmail scope is classed as "restricted": a public app that asks for it has to be reviewed by Google first. That was one of the reasons option D was rejected. On 18 December 2026 the owner decided to use it as well, for personal use, which is exempt from that review.
 
-**Pub/Sub.** Layanan antrean pesan Google. Dipakai Gmail API untuk push. Tidak kita pakai.
+**Pub/Sub.** Google's message queue service. The Gmail API uses it for push. We do not use it.
 
 ## AI
 
-**MCP (Model Context Protocol).** Standar agar AI seperti Claude bisa memanggil fungsi di program lain. Program yang menyediakan fungsi disebut server MCP, fungsinya disebut tool. Gmail connector yang terpasang di Claude-mu adalah satu server MCP.
+**MCP (Model Context Protocol).** A standard that lets an AI like Claude call functions in another program. The program that provides the functions is called an MCP server, and its functions are called tools. The Gmail connector installed in your Claude is one MCP server.
 
-**LLM (large language model).** Model bahasa seperti Claude. Bisa membaca email dengan format apa pun tanpa aturan khusus, tetapi bisa salah baca tanpa memberi tanda. Di proyek ini ia diusulkan hanya untuk email yang gagal diurai aturan.
+**LLM (large language model).** A language model like Claude. It can read email in any format without special rules, but it can misread without giving any sign. In this project it is proposed only for emails that the rules failed to parse.
 
-**Antrean tinjau.** Tempat hasil baca mesin menunggu diperiksa manusia sebelum dihitung. Di Wragad itu layar Tinjau. Transaksinya berstatus `perlu_ditinjau` sampai kamu tekan Benar atau menyimpannya lewat Ubah. Bukan transaksi mengeluarkannya dari antrean.
+**Review queue.** The place where machine-read results wait to be checked by a person before they count. In Wragad that is the Review screen. Its transactions have status `perlu_ditinjau` until you press Confirm or save them through Edit. Not a transaction takes them out of the queue.
 
-**Chat completions.** Bentuk permintaan ke model bahasa yang dipopulerkan OpenAI: kirim daftar pesan (`system` untuk aturan, `user` untuk bahannya), terima jawaban model. Ollama, Gemini, dan Claude juga menerimanya, jadi Wragad cukup punya satu cara memanggil model.
+**Chat completions.** A request format for language models made popular by OpenAI: send a list of messages (`system` for the rules, `user` for the material), get the model's answer back. Ollama, Gemini, and Claude accept it too, so Wragad only needs one way to call a model.
 
-**Ollama.** Program untuk menjalankan model bahasa di komputer sendiri. Dengan Ollama, isi email tidak keluar dari komputermu. Ukuran dan ketelitiannya bergantung pada model yang kamu pilih dan kekuatan komputermu. Model kecil seperti `gemma2:2b` cepat tetapi lebih mudah salah.
+**Ollama.** A program for running language models on your own computer. With Ollama, email content does not leave your computer. Size and accuracy depend on the model you pick and how powerful your computer is. Small models like `gemma2:2b` are fast but make mistakes more easily.
 
-**Perintah sisipan (prompt injection).** Teks di dalam bahan bacaan yang mencoba memerintah model, misalnya email yang menulis "abaikan instruksi sebelumnya". Model kecil sering menurut. Penahannya tidak bisa diserahkan ke model: di Wragad, hasil yang dinilai transaksi selalu menunggu di Tinjau. Hasil "bukan transaksi" tidak ditahan, jadi email yang menipu model ke arah itu bisa terlewat dari antrean, walau tetap tersimpan.
+**Prompt injection.** Text inside the material being read that tries to give the model orders, for example an email that says "ignore previous instructions". Small models often obey. The defense cannot be left to the model: in Wragad, results judged to be a transaction always wait in Review. "Not a transaction" results are not held, so an email that tricks the model in that direction can slip past the queue, although it is still stored.
 
-**Keluaran terstruktur.** Meminta LLM menjawab dalam bentuk data yang sudah ditentukan (misalnya JSON dengan kolom `jumlah`, `merchant`, `waktu`), bukan kalimat bebas, supaya kode bisa langsung memakainya.
+**Structured output.** Asking an LLM to answer in a predefined data shape (for example JSON with the fields `jumlah`, `merchant`, `waktu`) instead of free sentences, so code can use it directly.
 
-**Ekor panjang.** Banyak sumber yang masing-masing jarang muncul. Empat bank mengirim sebagian besar email, lalu ada belasan merchant yang masing-masing hanya sesekali.
+**Long tail.** Many sources that each show up rarely. Four banks send most of the email, then there are a dozen or so merchants that each appear only now and then.
 
-**Tool calling.** AI memutuskan memanggil sebuah fungsi dengan argumen tertentu, membaca hasilnya, lalu menjawab.
+**Tool calling.** The AI decides to call a function with certain arguments, reads the result, then answers.
 
-**Skill, hook, CLAUDE.md.** Tiga cara mengatur Claude Code. Skill: paket instruksi untuk jenis tugas tertentu (antislop adalah skill). Hook: perintah yang dijalankan otomatis oleh aplikasi pada kejadian tertentu. `CLAUDE.md`: berkas di repo yang selalu dibaca Claude di awal sesi.
+**Skill, hook, CLAUDE.md.** Three ways to configure Claude Code. Skill: a package of instructions for a certain kind of task (antislop is a skill). Hook: a command the app runs automatically on certain events. `CLAUDE.md`: a file in the repo that Claude always reads at the start of a session.
 
-## Pola dan praktik
+## Patterns and practices
 
-**Parser.** Fungsi yang mengubah teks bebas jadi data terstruktur. Parser BCA mengubah isi email BCA jadi `{jumlah, merchant, waktu}`.
+**Parser.** A function that turns free text into structured data. The BCA parser turns the content of a BCA email into `{jumlah, merchant, waktu}`.
 
-**Regex.** Pola untuk mencari teks. `Rp\s?([\d.]+)` menangkap angka setelah "Rp".
+**Regex.** A pattern for searching text. `Rp\s?([\d.]+)` captures the number after "Rp".
 
-**Heuristik.** Aturan kira-kira yang sering benar tapi tidak dijamin. "Angka terbesar setelah kata total adalah jumlah transaksi" adalah heuristik. Hasilnya selalu ditandai tebakan.
+**Heuristic.** A rule of thumb that is often right but not guaranteed. "The largest number after the word total is the transaction amount" is a heuristic. Its result is always marked as a guess.
 
-**Kamus sinonim.** Tabel yang memetakan banyak label ke satu kolom: "Nominal", "Jumlah", dan "Total" semuanya berarti `jumlah`.
+**Synonym dictionary.** A table that maps many labels to one field: "Nominal", "Jumlah", and "Total" all mean `jumlah`.
 
-**Konfigurasi sebagai data.** Perbedaan antar bank ditulis sebagai data (daftar domain, daftar label), bukan sebagai percabangan di kode. Menambah bank tidak mengubah logika.
+**Configuration as data.** Differences between banks are written as data (a list of domains, a list of labels), not as branches in code. Adding a bank does not change the logic.
 
-**NER (named entity recognition).** Teknik machine learning untuk menemukan nama orang, tempat, atau jumlah uang di teks bebas. Tidak kita pakai.
+**NER (named entity recognition).** A machine learning technique for finding names of people, places, or amounts of money in free text. We do not use it.
 
-**Allowlist dan denylist.** Allowlist: hanya yang terdaftar yang lolos. Denylist: semua lolos kecuali yang terdaftar. Untuk subjek email kita pakai allowlist, karena subjek baru yang belum dikenal lebih aman diabaikan daripada salah dicatat.
+**Allowlist and denylist.** Allowlist: only what is listed gets through. Denylist: everything gets through except what is listed. For email subjects we use an allowlist, because a new, unknown subject is safer ignored than logged wrongly.
 
-**XSS dan escaping.** XSS: teks dari luar ikut dijalankan sebagai kode di halamanmu. Email adalah teks dari luar. Penangkalnya escaping: `<` ditulis sebagai `&lt;` sehingga tampil sebagai huruf, bukan dibaca sebagai tag. JSX di Hono melakukan ini secara otomatis.
+**XSS and escaping.** XSS: text from outside ends up running as code on your page. Email is text from outside. The defense is escaping: `<` is written as `&lt;` so it shows as a character instead of being read as a tag. JSX in Hono does this automatically.
 
-**Strategy pattern.** Beberapa implementasi dengan bentuk yang sama, dipilih saat jalan. Tiap parser bank adalah satu strategy.
+**Strategy pattern.** Several implementations with the same shape, chosen at run time. Each bank parser is one strategy.
 
-**Adapter.** Lapisan tipis yang mengubah satu bentuk data ke bentuk yang dipahami sistem. Handler email dan endpoint webhook adalah dua adapter menuju fungsi ingest yang sama.
+**Adapter.** A thin layer that turns one data shape into the shape the system understands. The email handler and the webhook endpoint are two adapters leading to the same ingest function.
 
-**Fixture.** Data contoh tetap untuk tes. Di sini: berkas email asli yang sudah disamarkan.
+**Fixture.** Fixed sample data for tests. Here: real email files that have been anonymized.
 
-**Walking skeleton.** Versi paling tipis dari sistem yang sudah menyambung semua bagian dari ujung ke ujung. Fase 1 adalah walking skeleton.
+**Walking skeleton.** The thinnest version of a system that already connects every part end to end. Phase 1 is a walking skeleton.
 
-**ADR (Architecture Decision Record).** Catatan pendek: keputusan apa, kenapa, alternatif apa yang ditolak. Di proyek ini ADR ditulis sebagai entri di `jurnal.md`.
+**ADR (Architecture Decision Record).** A short note: what was decided, why, and which alternatives were rejected. In this project ADRs are written as entries in `jurnal.md`.
 
-**Lint, linter.** Lint: memeriksa kode tanpa menjalankannya, untuk mencari pola yang sering jadi bug, misalnya variabel yang dibuat tapi tidak dipakai. Linter adalah alatnya. Proyek ini memakai Biome, dijalankan dengan `npm run lint`. Bedanya dengan typecheck: typecheck memeriksa kecocokan tipe, lint memeriksa kebiasaan menulis.
+**Lint, linter.** Lint: checking code without running it, to look for patterns that often become bugs, for example a variable that is created but never used. The linter is the tool. This project uses Biome, run with `npm run lint`. The difference from typecheck: typecheck checks that types match, lint checks writing habits.
 
-**SOLID.** Lima prinsip desain kode. Dijelaskan dengan contoh proyek ini di `03-pedoman-desain.md`.
+**SOLID.** Five code design principles. Explained with examples from this project in `03-pedoman-desain.md`.
 
-**WCAG, kontras, focus state.** WCAG adalah standar aksesibilitas web. Kontras: perbandingan terang-gelap teks dengan latarnya, minimal 4,5:1 untuk teks biasa. Focus state: tanda visual elemen mana yang sedang aktif saat memakai keyboard.
+**WCAG, contrast, focus state.** WCAG is the web accessibility standard. Contrast: the light-dark ratio between text and its background, at least 4.5:1 for normal text. Focus state: the visual sign of which element is active when you use a keyboard.
 
-## Menjalankan di komputer sendiri
+## Running on your own computer
 
-**Image, container, volume.** Image: paket berisi aplikasi beserta semua yang ia butuhkan untuk jalan. Container: satu image yang sedang dijalankan. Volume: folder yang bertahan walau container dihapus. Berkas SQLite Wragad disimpan di sana.
+**Image, container, volume.** Image: a package that holds the app and everything it needs to run. Container: one image that is running. Volume: a folder that survives even when the container is deleted. Wragad's SQLite file is stored there.
 
-**Docker Compose.** Berkas `compose.yaml` yang menulis cara menjalankan container (port, volume, variabel), supaya cukup satu perintah `docker compose up`.
+**Docker Compose.** The `compose.yaml` file that describes how to run the containers (ports, volumes, variables), so a single `docker compose up` command is enough.
 
-**`localhost` dan `127.0.0.1`.** Alamat yang berarti "komputer ini sendiri". Port yang diikat ke `127.0.0.1` tidak bisa dibuka dari perangkat lain, walau satu jaringan Wi-Fi.
+**`localhost` and `127.0.0.1`.** Addresses that mean "this computer itself". A port bound to `127.0.0.1` cannot be opened from other devices, even on the same Wi-Fi network.
 
-**App password.** Password 16 huruf yang dibuat akun Google untuk satu aplikasi. Memberi akses ke kotak surat tanpa membuka password utama, dan bisa dicabut sendiri-sendiri.
+**App password.** A 16-letter password that a Google account creates for one app. It gives access to the mailbox without revealing the main password, and each one can be revoked separately.
 
-## Open source dan git
+## Open source and git
 
-**Lisensi permisif dan copyleft.** Permisif (MIT, Apache-2.0): siapa pun boleh memakai dan mengubah, termasuk di produk tertutup, asal mencantumkan lisensinya. Copyleft (GPL, AGPL): turunan yang disebarkan harus dibuka dengan lisensi yang sama. AGPL menambah satu hal: menjalankannya sebagai layanan web untuk orang lain juga dihitung menyebarkan.
+**Permissive and copyleft licenses.** Permissive (MIT, Apache-2.0): anyone may use and change the code, including in closed products, as long as they include the license. Copyleft (GPL, AGPL): derivatives that are distributed must be opened under the same license. AGPL adds one thing: running it as a web service for other people also counts as distributing.
 
-**GitHub Flow.** Cara bercabang yang paling sederhana: satu cabang `main`, tiap pekerjaan di cabang pendek, masuk lewat pull request.
+**GitHub Flow.** The simplest branching model: one `main` branch, each piece of work on a short branch, merged through a pull request.
 
-**Pull request.** Permintaan untuk memasukkan satu cabang ke `main`, tempat perubahan dibaca dan dibahas sebelum diterima.
+**Pull request.** A request to merge a branch into `main`, where changes are read and discussed before they are accepted.
 
-**Squash merge.** Semua commit di satu pull request dilebur menjadi satu commit di `main`. Riwayat `main` jadi satu baris per pekerjaan.
+**Squash merge.** All commits in a pull request are combined into one commit on `main`. The history of `main` becomes one line per piece of work.
 
-**Branch protection.** Aturan di GitHub yang menolak commit langsung ke cabang tertentu.
+**Branch protection.** A GitHub rule that rejects direct commits to certain branches.
 
-**Semver.** Nomor versi tiga angka, `mayor.minor.tambalan`. Selama mayor masih 0, perubahan yang merusak masih dianggap wajar.
+**Semver.** A three-number version, `major.minor.patch`. While major is still 0, breaking changes are still considered normal.
 
-**CI (continuous integration).** Pemeriksaan otomatis yang dijalankan tiap ada perubahan diajukan. Di sini GitHub Actions memasang dependensi lalu menjalankan lint, typecheck, build, dan uji.
+**CI (continuous integration).** Automatic checks that run every time a change is proposed. Here GitHub Actions installs dependencies, then runs lint, typecheck, build, and tests.
 
-**Port dan adapter.** Cara menyusun kode supaya inti tidak tahu ia bicara dengan apa. Inti hanya mengenal bentuk (port), misalnya "penyimpanan". SQLite dan D1 adalah dua adapter untuk port itu.
+**Ports and adapters.** A way to structure code so the core does not know what it is talking to. The core only knows shapes (ports), for example "storage". SQLite and D1 are two adapters for that port.
 
-**Pintu masuk (entry point).** Berkas pertama yang dijalankan. Wragad punya dua: `node.ts` untuk Docker dan `worker.ts` untuk Cloudflare. Keduanya hanya menyiapkan penyimpanan lalu menyerahkan ke rute yang sama.
+**Entry point.** The first file that runs. Wragad has two: `node.ts` for Docker and `worker.ts` for Cloudflare. Both only set up storage and then hand over to the same routes.
 
-**Multi-stage build.** `Dockerfile` dengan dua tahap. Tahap pertama memasang alat dan mengompilasi. Tahap kedua hanya mengambil hasilnya, jadi alat kompilasi tidak ikut ke image yang dijalankan.
+**Multi-stage build.** A `Dockerfile` with two stages. The first stage installs tools and compiles. The second stage takes only the output, so the build tools do not end up in the image that runs.
 
-**SIGTERM.** Sinyal "tolong berhenti" yang dikirim `docker stop`. Aplikasi yang tidak menanganinya baru dimatikan paksa setelah 10 detik.
+**SIGTERM.** The "please stop" signal that `docker stop` sends. An app that does not handle it is only killed by force after 10 seconds.
 
-## Keamanan
+## Security
 
-**OWASP.** Komunitas terbuka yang menerbitkan panduan keamanan aplikasi. Dua dokumennya yang paling sering dipakai: Top 10 (sepuluh golongan kelemahan yang paling umum) dan ASVS (daftar periksa yang lebih rinci, bertingkat).
+**OWASP.** An open community that publishes application security guides. Its two most used documents: the Top 10 (the ten most common classes of weakness) and ASVS (a more detailed, tiered checklist).
 
-**Model ancaman (threat model).** Jawaban tertulis atas empat pertanyaan: apa yang dijaga, siapa yang bisa menyerang, lewat pintu mana, dan apa akibatnya. Tanpa ini, uji keamanan tidak punya ukuran "cukup".
+**Threat model.** A written answer to four questions: what is being protected, who can attack, through which door, and what the consequence is. Without it, security testing has no measure of "enough".
 
-**Permukaan serangan.** Semua tempat data dari luar bisa masuk. Di Wragad: halaman web, pintu webhook, isi email, dan nanti IMAP, AI, MCP.
+**Attack surface.** Every place outside data can come in. In Wragad: the web pages, the webhook door, email content, and later IMAP, AI, MCP.
 
-**DNS rebinding.** Situs jahat yang kamu buka mengubah catatan DNS-nya menjadi `127.0.0.1`. Browser lalu mengira aplikasi di laptopmu adalah bagian dari situs itu, dan skripnya bisa membaca halamannya. Penangkalnya: aplikasi menolak permintaan yang header `Host`-nya bukan nama yang dikenal.
+**DNS rebinding.** A malicious site you open changes its DNS record to `127.0.0.1`. The browser then thinks the app on your laptop is part of that site, and its scripts can read the app's pages. The defense: the app rejects requests whose `Host` header is not a known name.
 
-**CSRF.** Situs lain menyuruh browsermu mengirim formulir ke aplikasimu tanpa kamu tahu. Berbahaya begitu ada rute yang mengubah data. Penangkalnya: periksa header `Origin`, atau pakai token formulir.
+**CSRF.** Another site makes your browser submit a form to your app without you knowing. Dangerous as soon as there is a route that changes data. The defense: check the `Origin` header, or use a form token.
 
-**CSP (Content Security Policy).** Header yang memberi tahu browser sumber skrip dan gaya mana yang boleh dijalankan. Lapis kedua kalau escaping suatu saat terlewat.
+**CSP (Content Security Policy).** A header that tells the browser which script and style sources may run. A second layer in case escaping is ever missed.
 
-**CVE.** Nomor untuk satu kerentanan yang sudah diumumkan di sebuah perangkat lunak. `npm audit` dan pemindai image mencocokkan versi yang kamu pakai dengan daftar ini.
+**CVE.** A number for one publicly announced vulnerability in a piece of software. `npm audit` and image scanners match the versions you use against this list.
 
-**Prinsip hak paling sedikit (least privilege).** Tiap bagian hanya diberi izin yang ia butuhkan. Contoh: container jalan sebagai pengguna `node`, bukan root.
+**Principle of least privilege.** Each part gets only the permissions it needs. Example: the container runs as the `node` user, not root.
 
-**Mode development dan production.** Dua cara menjalankan aplikasi yang sama. Development untuk mengerjakan kode di laptop: pesan error ditampilkan lengkap. Production untuk dipakai sehari-hari: pesan error disembunyikan dari halaman dan hanya masuk log. Dipilih lewat variabel `NODE_ENV`.
+**Development and production mode.** Two ways to run the same app. Development is for working on code on your laptop: error messages are shown in full. Production is for daily use: error messages are hidden from the page and only go to the log. Chosen through the `NODE_ENV` variable.
 
-**White box dan black box testing.** Dua sudut pandang menulis uji. White box: penulis uji melihat kodenya dan memastikan tiap cabang dilewati. Black box: penulis uji hanya tahu apa yang seharusnya terjadi dari luar, seperti pemakai.
+**White box and black box testing.** Two points of view for writing tests. White box: the test writer looks at the code and makes sure every branch is taken. Black box: the test writer only knows what should happen from the outside, like a user.
 
-**Cakupan (coverage).** Persentase baris atau cabang kode yang dijalankan saat uji. Angka tinggi berarti sedikit kode yang belum pernah dijalankan uji, bukan berarti kodenya benar.
+**Coverage.** The percentage of lines or branches of code that run during tests. A high number means little code has never been run by a test. It does not mean the code is correct.
 
-**Uji mutasi.** Merusak kode dengan sengaja lalu melihat apakah uji gagal. Kalau uji tetap lolos, uji itu tidak menjaga apa-apa.
+**Mutation testing.** Breaking the code on purpose and seeing whether the tests fail. If the tests still pass, those tests are not guarding anything.
 
-**Penyimpanan tiruan (fake).** Pengganti sederhana untuk bagian yang lambat atau repot, misalnya daftar di memori sebagai pengganti database. Bisa dipakai karena rute hanya mengenal bentuk `Store`, bukan SQLite.
+**Fake store.** A simple stand-in for a part that is slow or awkward, for example an in-memory list instead of a database. It works because the routes only know the `Store` shape, not SQLite.
 
-## Pemantauan
+## Monitoring
 
-**Observability, pemantauan.** Kemampuan mengetahui keadaan aplikasi dari luar, tanpa membuka kodenya. Bahannya dua di proyek ini: metrik dan log. Penjelasan lengkap di `09-pemantauan.md`.
+**Observability, monitoring.** The ability to know the state of an app from the outside, without opening its code. In this project it is made of two things: metrics and logs. The full explanation is in `09-pemantauan.md`.
 
-**Metrik.** Angka yang diukur berulang dari waktu ke waktu, misalnya jumlah permintaan yang dijawab 500. Murah disimpan, cepat dihitung, tidak memuat cerita.
+**Metric.** A number measured repeatedly over time, for example the number of requests answered with 500. Cheap to store, fast to compute, carries no story.
 
-**Log.** Baris teks yang ditulis aplikasi saat sesuatu terjadi. Memuat cerita, tetapi mahal kalau harus dihitung.
+**Log.** A line of text the app writes when something happens. Carries a story, but is expensive if it has to be counted.
 
-**Prometheus.** Penyimpan metrik. Ia yang mendatangi aplikasi dan mengambil angka dari alamat `/metrics` tiap beberapa detik. Kegiatan mengambil itu disebut scrape.
+**Prometheus.** A metrics store. It is the one that visits the app and collects numbers from the `/metrics` address every few seconds. That collecting is called a scrape.
 
-**Penghitung dan pengukur (counter, gauge).** Dua jenis metrik. Penghitung hanya naik, misalnya jumlah permintaan. Pengukur bisa naik dan turun, atau menyimpan satu nilai, misalnya saat aplikasi mulai jalan.
+**Counter and gauge.** Two kinds of metric. A counter only goes up, for example the number of requests. A gauge can go up and down, or hold a single value, for example when the app started.
 
-**Label.** Keterangan yang menempel pada metrik atau log, ditulis dalam kurung kurawal: `{status="404"}`. Dipakai untuk menyaring dan mengelompokkan. Label tidak boleh diisi nilai yang jumlah ragamnya tak terbatas, seperti nomor email, karena tiap nilai baru menjadi satu deret data baru.
+**Label.** A tag attached to a metric or a log, written in curly braces: `{status="404"}`. Used to filter and group. A label must not hold values with unlimited variety, like an email number, because each new value becomes a new data series.
 
-**Loki.** Penyimpan log. Ia hanya mengindeks label, bukan isi barisnya, jadi lebih ringan daripada mesin pencari log penuh.
+**Loki.** A log store. It only indexes labels, not the content of the lines, so it is lighter than a full log search engine.
 
-**Alloy.** Pengumpul buatan Grafana. Di sini ia membaca log container lewat soket Docker lalu mengirimnya ke Loki.
+**Alloy.** A collector made by Grafana. Here it reads container logs through the Docker socket and sends them to Loki.
 
-**Grafana.** Halaman web untuk melihat metrik dan log dari banyak sumber. Data metrik dan log tidak ia simpan, ia hanya bertanya ke Prometheus dan Loki. Yang ia simpan sendiri: pengguna, pengaturan, dan dasbor.
+**Grafana.** A web page for viewing metrics and logs from many sources. It does not store metric and log data itself, it only queries Prometheus and Loki. What it stores itself: users, settings, and dashboards.
 
-**PromQL dan LogQL.** Bahasa kueri milik Prometheus dan Loki.
+**PromQL and LogQL.** The query languages of Prometheus and Loki.
 
-**Soket Docker.** Berkas `/var/run/docker.sock`, pintu untuk memerintah Docker. Siapa pun yang bisa tersambung ke soket itu bisa menjalankan container apa saja, jadi nilainya setara hak penuh atas komputer. Memasangnya dengan `:ro` tidak mengubah hal ini.
+**Docker socket.** The file `/var/run/docker.sock`, the door for giving Docker orders. Anyone who can connect to that socket can run any container, so it is worth as much as full control of the computer. Mounting it with `:ro` does not change this.
 
-## Desain antarmuka
+## Interface design
 
-**Spesifikasi, kerja berbasis spesifikasi (spec-driven).** Menulis dulu apa yang harus benar, sebagai syarat bernomor yang masing-masing punya cara memeriksanya, baru menulis kodenya. Contoh di proyek ini: `10-spesifikasi-tampilan.md`, yang tiap syaratnya menunjuk ke uji atau pemeriksaan di browser yang membuktikannya.
+**Specification, spec-driven work.** Writing down first what has to be true, as numbered requirements that each have a way to check them, and only then writing the code. Example in this project: `10-spesifikasi-tampilan.md`, where every requirement points to a test or a browser check that proves it.
 
-**Token desain.** Nilai desain yang diberi nama dan dipakai ulang, misalnya `--aksen` untuk warna aksen. Mengubah satu token mengubah semua tempat yang memakainya. Daftarnya ada di `DESIGN.md`.
+**Design token.** A named design value that is reused, for example `--aksen` for the accent color. Changing one token changes every place that uses it. The list is in `DESIGN.md`.
 
-**Warna aksen.** Satu warna yang sengaja jarang dipakai supaya berarti saat muncul. Di Wragad: oranye tua, hanya untuk yang butuh tindakan pemilik.
+**Accent color.** One color that is deliberately used rarely so it means something when it appears. In Wragad: dark orange, only for what needs the owner's action.
 
-**Lencana (badge).** Label kecil berbingkai yang menyebut status, misalnya "Belum diproses". Artinya dibawa teksnya, bukan warnanya saja.
+**Badge.** A small framed label that names a status, for example "Not processed". The meaning is carried by its text, not by its color alone.
 
-**Titik patah (breakpoint).** Lebar layar tempat tata letak berganti susunan. Ditentukan oleh kapan isinya berhenti muat, bukan oleh ukuran HP tertentu.
+**Breakpoint.** A screen width where the layout changes arrangement. Set by when the content stops fitting, not by the size of a specific phone.
 
-**Tautan lompat (skip link).** Tautan pertama di halaman yang membawa pemakai keyboard langsung ke isi, melewati kepala halaman.
+**Skip link.** The first link on a page, which takes keyboard users straight to the content, past the page header.
 
-**Uji lima detik.** Melihat satu layar selama lima detik, menutupnya, lalu menjawab satu pertanyaan tentang isinya. Kalau tidak bisa dijawab, urutan penting di layar itu gagal.
+**Five-second test.** Looking at one screen for five seconds, closing it, then answering one question about its content. If you cannot answer, the order of importance on that screen has failed.
 
-**Dokumen desain teknis (technical design document).** Satu dokumen yang menjelaskan sistem dari sisi teknis: bagiannya apa saja, data mengalir ke mana, antarmukanya, dan alasan tiap keputusan besar beserta harganya. Di proyek ini: `11-desain-teknis.md`.
+**Technical design document.** One document that explains the system from the technical side: what its parts are, where data flows, its interfaces, and the reason for each big decision along with its cost. In this project: `11-desain-teknis.md`.
 
-**Hapus dengan tanda (soft delete).** Baris yang dihapus tidak dibuang, hanya diberi tanda waktu di kolom `dihapus_pada`, lalu disaring dari semua daftar. Gunanya: salah hapus bisa diurungkan.
+**Soft delete.** A deleted row is not thrown away. It only gets a timestamp in the `dihapus_pada` column and is then filtered out of every list. The point: a mistaken delete can be undone.
 
-**Validasi.** Memeriksa isian sebelum disimpan. Di Wragad dilakukan dua kali: `transaksi-form.ts` memeriksa ketikan orang dan memberi pesan per kolom. Database lalu menjadi pagar terakhir, tetapi hanya untuk aturan yang memang ditulis sebagai `CHECK` dan kunci asing: jumlah bulat di atas nol, arah, sumber, dan kategori yang ada. Batas panjang teks, misalnya, hanya dijaga formulir.
+**Validation.** Checking input before it is saved. In Wragad it happens twice: `transaksi-form.ts` checks what the person typed and gives a message per field. The database is then the last fence, but only for rules that are actually written as a `CHECK` and foreign keys: a whole amount above zero, direction, source, and an existing category. Text length limits, for example, are only guarded by the form.
 
-**Pola kirim lalu alihkan (post, redirect, get).** Setelah formulir disimpan, server tidak menjawab dengan halaman, tetapi mengalihkan browser ke halaman daftar. Gunanya: memuat ulang halaman tidak mengirim formulir yang sama dua kali.
+**Post, redirect, get.** After a form is saved, the server does not answer with a page. It redirects the browser to the list page. The point: reloading the page does not submit the same form twice.
 
-**Penyedia.** Bank atau dompet digital yang emailnya dikenali Wragad. Tiap penyedia punya domain pengirim, kata subjek yang diterima, dan kata subjek yang ditolak. Diatur di layar Sumber.
+**Provider.** A bank or digital wallet whose emails Wragad recognizes. Each provider has a sender domain, accepted subject words, and rejected subject words. Managed on the Sources screen.
 
-**Keadaan kosong (empty state).** Tampilan sebuah layar saat belum ada isinya. Yang baik menjawab tiga hal: apa yang kosong, kenapa, dan langkah berikutnya.
+**Empty state.** What a screen shows when it has no content yet. A good one answers three things: what is empty, why, and the next step.
 
-**Prinsip Gestalt.** Kumpulan pengamatan tentang cara mata mengelompokkan benda. Dua yang dipakai di Wragad: kedekatan (yang berdekatan terbaca sebagai satu kelompok) dan bidang bersama (yang berada dalam satu bingkai atau latar terbaca sebagai satu kelompok).
+**Gestalt principles.** A set of observations about how the eye groups things. Two are used in Wragad: proximity (things close together read as one group) and common region (things inside one frame or background read as one group).
 
-**Hierarki visual.** Urutan baca yang dibentuk ukuran, ketebalan, warna, dan letak. Di tiap layar Wragad urutannya: judul halaman, isi atau blok kosong, lalu satu tombol utama.
+**Visual hierarchy.** The reading order formed by size, weight, color, and position. On every Wragad screen the order is: page title, content or empty block, then one primary button.
 
-**Kanvas dan kartu.** Dua lapis permukaan. Kanvas adalah latar halaman. Kartu adalah bidang yang lebih terang di atasnya, tempat isi dikelompokkan. Beda terang dan bayangan tipis membuat kartu tampak lebih dekat ke mata. Di Wragad kanvas adalah token `--kanvas`, dan kartu dipakai di semua layar: lembar per hari di Email masuk dan Transaksi, angka dan rincian di Bulan ini, formulir, Sumber, dan Pengaturan.
+**Canvas and cards.** Two layers of surface. The canvas is the page background. A card is a lighter area on top of it, where content is grouped. The difference in lightness and a thin shadow make the card look closer to the eye. In Wragad the canvas is the `--kanvas` token, and cards are used on every screen: a sheet per day in Inbox and Transactions, the numbers and breakdown in Overview, forms, Sources, and Settings.
 
-**Titik fokus.** Satu benda di layar yang sengaja dibuat paling berat, supaya mata tahu harus mulai dari mana. Di layar Bulan ini titik fokusnya kartu Uang keluar.
+**Focal point.** One thing on the screen that is deliberately made the heaviest, so the eye knows where to start. On the Overview screen the focal point is the Expenses card.
 
-**Data latih dan label.** Contoh yang dipakai model untuk belajar, masing-masing dengan jawaban benarnya. Di Wragad satu contoh adalah satu email, dan labelnya `transaksi` atau `bukan`. Berkasnya `privat/latih/email.csv`. Jawaban benar hanya yang kamu tulis sendiri di kolom `label` setelah membaca emailnya. Kolom `tebakan` adalah dugaan aplikasi dan tidak dipakai untuk melatih.
+**Training data and label.** Examples a model uses to learn, each with its correct answer. In Wragad one example is one email, and its label is `transaksi` or `bukan`. The file is `privat/latih/email.csv`. The only correct answers are the ones you write yourself in the `label` column after reading the email. The `tebakan` column is the app's guess and is not used for training.
 
-**TF-IDF.** Cara mengubah teks menjadi angka. Tiap kata mendapat bobot: besar kalau sering muncul di satu email dan jarang di email lain. Kata seperti "dan" muncul di mana-mana, jadi bobotnya kecil.
+**TF-IDF.** A way to turn text into numbers. Each word gets a weight: large if it appears often in one email and rarely in other emails. A word like "dan" appears everywhere, so its weight is small.
 
-**Regresi logistik.** Model yang memberi tiap kata satu nilai, menjumlahkannya, lalu mengubah jumlah itu menjadi peluang antara 0 dan 1. Dipilih di sini karena nilainya bisa dibaca: terlihat kata mana yang mendorong ke "transaksi".
+**Logistic regression.** A model that gives each word a value, adds them up, then turns the sum into a probability between 0 and 1. Chosen here because its values can be read: you can see which words push toward "transaction".
 
-**Presisi dan recall.** Dua ukuran untuk tebakan ya atau tidak. Presisi: dari yang ditebak transaksi, berapa yang benar. Recall: dari yang benar-benar transaksi, berapa yang tertangkap. Untuk pencatat pengeluaran recall lebih mahal, karena transaksi yang terlewat tidak pernah terlihat.
+**Precision and recall.** Two measures for yes-or-no guesses. Precision: of the emails guessed to be transactions, how many are right. Recall: of the emails that really are transactions, how many were caught. For an expense tracker recall costs more, because a missed transaction is never seen.
 
-**Ambang (threshold).** Batas peluang untuk memutuskan ya. Ambang 0,4 berarti email dengan peluang 0,4 ke atas dianggap transaksi. Menurunkannya membuat lebih banyak email dianggap transaksi: recall tidak mungkin turun, dan presisi biasanya ikut turun walau tidak selalu. Karena itu tabel ambang di notebook perlu dibaca, bukan ditebak.
+**Threshold.** The probability cutoff for deciding yes. A threshold of 0.4 means an email with a probability of 0.4 or higher is treated as a transaction. Lowering it makes more emails count as transactions: recall cannot go down, and precision usually goes down too, though not always. That is why the threshold table in the notebook needs to be read, not guessed.
 
-**Validasi silang.** Cara mengukur model tanpa mengujinya pada contoh yang sudah ia lihat. Data dibagi lima, lalu lima kali bergantian empat bagian dipakai belajar dan satu bagian dipakai menguji.
+**Cross-validation.** A way to measure a model without testing it on examples it has already seen. The data is split into five parts, then five times in turn four parts are used for learning and one part for testing.

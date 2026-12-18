@@ -30,8 +30,8 @@ async function start(env = {}) {
   })
   child.stdout.on('data', (d) => (log += d))
   child.stderr.on('data', (d) => (log += d))
-  for (let i = 0; i < 50 && !log.includes('jalan di'); i++) await new Promise((r) => setTimeout(r, 100))
-  assert.match(log, /jalan di/, `server tidak menyala: ${log}`)
+  for (let i = 0; i < 50 && !log.includes('running at'); i++) await new Promise((r) => setTimeout(r, 100))
+  assert.match(log, /running at/, `server did not start: ${log}`)
 }
 
 async function stop() {
@@ -66,31 +66,31 @@ after(async () => {
   if (child.exitCode === null) await stop()
 })
 
-test('BB-01 server menyala dan /sehat menjawab', async () => {
+test('BB-01 the server starts and /sehat answers', async () => {
   const res = await get('/sehat')
   assert.equal(res.status, 200)
   assert.equal(await res.text(), 'hidup')
 })
 
-test('BB-02 tanpa NODE_ENV, aplikasi jalan sebagai production', () => {
+test('BB-02 without NODE_ENV, the app runs as production', () => {
   assert.match(log, /Wragad \(production\)/)
 })
 
-test('BB-03 pemakai baru melihat daftar kosong', async () => {
+test('BB-03 a new user sees an empty list', async () => {
   const res = await get('/')
   assert.equal(res.status, 200)
   assert.match(res.headers.get('content-type'), /text\/html/)
-  assert.match(await res.text(), /Belum ada email/)
+  assert.match(await res.text(), /No emails have arrived yet/)
 })
 
-test('BB-04 webhook menolak tanpa secret dan dengan secret salah', async () => {
+test('BB-04 the webhook rejects requests without a secret or with a wrong secret', async () => {
   const body = { messageId: 'bb-1', from: 'bank@contoh.test' }
   assert.equal((await post(body, null)).status, 401)
   assert.equal((await post(body, 'Bearer salah')).status, 401)
-  assert.match(await (await get('/')).text(), /Belum ada email/)
+  assert.match(await (await get('/')).text(), /No emails have arrived yet/)
 })
 
-test('BB-05 email yang dikirim muncul di daftar dan bisa dibuka', async () => {
+test('BB-05 a sent email appears in the list and can be opened', async () => {
   const res = await post({
     messageId: 'bb-1',
     from: 'bank@contoh.test',
@@ -109,30 +109,30 @@ test('BB-05 email yang dikirim muncul di daftar dan bisa dibuka', async () => {
   const page = await (await get(href)).text()
   assert.match(page, /Label A: nilai A/)
   assert.match(page, /bb-1/)
-  assert.match(page, /Sumber HTML/)
+  assert.match(page, /HTML source/)
 })
 
-test('BB-06 email yang sama dikirim lagi tidak menambah baris', async () => {
+test('BB-06 sending the same email again adds no row', async () => {
   const res = await post({ messageId: 'bb-1', from: 'bank@contoh.test' })
   assert.deepEqual(await res.json(), { status: 'ganda' })
   const list = await (await get('/')).text()
   assert.equal(list.match(/href="\/email\//g).length, 1)
 })
 
-test('BB-07 kiriman yang salah bentuk ditolak dengan pesan', async () => {
+test('BB-07 malformed submissions are rejected with a message', async () => {
   for (const body of ['{rusak', {}, { messageId: 'x' }]) {
     const res = await post(body)
     assert.equal(res.status, 400)
-    assert.match((await res.json()).error, /butuh JSON/)
+    assert.match((await res.json()).error, /needs JSON/)
   }
 })
 
-test('BB-08 kiriman di atas 5 MB ditolak', async () => {
+test('BB-08 submissions over 5 MB are rejected', async () => {
   const res = await post({ messageId: 'bb-besar', from: 'a', subject: 'S'.repeat(6_000_000) })
   assert.equal(res.status, 413)
 })
 
-test('BB-09 isi berbahaya tampil sebagai huruf', async () => {
+test('BB-09 dangerous content is shown as text', async () => {
   await post({
     messageId: 'bb-xss',
     from: '<img src=x onerror=alert(1)>',
@@ -147,15 +147,15 @@ test('BB-09 isi berbahaya tampil sebagai huruf', async () => {
   }
 })
 
-test('BB-10 alamat yang salah dijawab 404 dengan jalan pulang', async () => {
+test('BB-10 wrong addresses get a 404 with a way back', async () => {
   for (const path of ['/tidak-ada', '/email/99999', '/email/abc', '/.env', '/migrations/0001_email_mentah.sql']) {
     const res = await get(path)
     assert.equal(res.status, 404, path)
-    assert.match(await res.text(), /Kembali ke daftar email/)
+    assert.match(await res.text(), /Back to inbox/)
   }
 })
 
-test('BB-11 metode selain yang disediakan dijawab 404', async () => {
+test('BB-11 methods other than the provided ones get a 404', async () => {
   const sameSite = { Origin: `http://127.0.0.1:${port}` }
   assert.equal((await fetch(url('/'), { method: 'DELETE', headers: sameSite })).status, 404)
   assert.equal((await fetch(url('/email/1'), { method: 'PUT', headers: sameSite })).status, 404)
@@ -164,14 +164,14 @@ test('BB-11 metode selain yang disediakan dijawab 404', async () => {
   assert.equal((await get('/webhooks/email')).status, 404)
 })
 
-test('BB-12 nama host asing ditolak, nama bawaan diterima', async () => {
+test('BB-12 unknown host names are rejected, default names are accepted', async () => {
   assert.equal(await getWithHost('jahat.example'), 403)
   assert.equal(await getWithHost(`localhost.jahat.example:${port}`), 403)
   assert.equal(await getWithHost(`localhost:${port}`), 200)
   assert.equal(await getWithHost(`127.0.0.1:${port}`), 200)
 })
 
-test('BB-13 header keamanan terkirim dan CORS tertutup', async () => {
+test('BB-13 security headers are sent and CORS is closed', async () => {
   const res = await fetch(url('/'), { headers: { Origin: 'https://jahat.example' } })
   assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
   assert.equal(res.headers.get('x-frame-options'), 'DENY')
@@ -179,21 +179,21 @@ test('BB-13 header keamanan terkirim dan CORS tertutup', async () => {
   assert.equal(res.headers.get('access-control-allow-origin'), null)
 })
 
-test('BB-14 secret tidak pernah muncul di log', () => {
+test('BB-14 the secret never appears in the log', () => {
   assert.ok(!log.includes(SECRET))
 })
 
-test('BB-15 SIGTERM menghentikan server dengan rapi, data bertahan setelah dinyalakan lagi', async () => {
+test('BB-15 SIGTERM stops the server cleanly, and data survives a restart', async () => {
   const started = Date.now()
   assert.equal(await stop(), 0)
-  assert.ok(Date.now() - started < 3000, 'berhenti dalam 3 detik')
+  assert.ok(Date.now() - started < 3000, 'stops within 3 seconds')
 
   await start()
-  assert.doesNotMatch(log, /migrasi dijalankan/, 'migrasi tidak diulang')
+  assert.doesNotMatch(log, /migration applied/, 'migrations are not repeated')
   assert.match(await (await get('/')).text(), /\[UJI\] Subjek kotak hitam/)
 })
 
-test('BB-16 ALLOWED_HOSTS menambah nama host yang diterima', async () => {
+test('BB-16 ALLOWED_HOSTS adds accepted host names', async () => {
   await stop()
   await start({ ALLOWED_HOSTS: 'wragad.test, Lain.Test' })
   assert.equal(await getWithHost('wragad.test'), 200)
@@ -201,21 +201,21 @@ test('BB-16 ALLOWED_HOSTS menambah nama host yang diterima', async () => {
   assert.equal(await getWithHost('jahat.example'), 403)
 })
 
-test('BB-17 tanpa WEBHOOK_SECRET, webhook menolak semua dan memberi tahu di log', async () => {
+test('BB-17 without WEBHOOK_SECRET, the webhook rejects everything and says so in the log', async () => {
   await stop()
   await start({ WEBHOOK_SECRET: '' })
-  assert.match(log, /WEBHOOK_SECRET kosong/)
+  assert.match(log, /WEBHOOK_SECRET is empty/)
   assert.equal((await post({ messageId: 'bb-2', from: 'a' }, 'Bearer ')).status, 401)
   assert.equal((await post({ messageId: 'bb-2', from: 'a' }, null)).status, 401)
 })
 
-test('BB-18 NODE_ENV=development tercatat di log', async () => {
+test('BB-18 NODE_ENV=development is written to the log', async () => {
   await stop()
   await start({ NODE_ENV: 'development' })
   assert.match(log, /Wragad \(development\)/)
 })
 
-test('BB-19 /metrics menyajikan hitungan dan angkanya naik setelah ada permintaan', async () => {
+test('BB-19 /metrics serves counters and they go up after requests', async () => {
   const count = async () => {
     const res = await get('/metrics')
     assert.equal(res.status, 200)
@@ -230,7 +230,7 @@ test('BB-19 /metrics menyajikan hitungan dan angkanya naik setelah ada permintaa
   assert.equal(await count(), before + 1)
 })
 
-test('BB-20 /metrics tidak memuat isi email', async () => {
+test('BB-20 /metrics contains no email content', async () => {
   await stop()
   await start()
   await post({ messageId: 'bb-rahasia', from: 'pengirim-uji@contoh.test', subject: 'SUBJEK-UJI-UNIK' })
@@ -251,69 +251,69 @@ const trx = (over = {}) => ({
   tanggal: '2026-01-02', jam: '00:30', jumlah: '25.000', arah: 'keluar', merchant: '[UJI] Toko kotak hitam', ...over,
 })
 
-test('BB-21 mencatat transaksi lewat formulir, melihatnya di daftar dan di ringkasan bulan', async () => {
-  const res = await postForm('/transaksi', trx())
+test('BB-21 adding a transaction through the form, seeing it in the list and in the overview', async () => {
+  const res = await postForm('/transactions', trx())
   assert.equal(res.status, 303)
   const list = await (await get(res.headers.get('location'))).text()
-  assert.match(list, /Transaksi tersimpan\./)
+  assert.match(list, /Transaction saved\./)
   assert.match(list, /\[UJI\] Toko kotak hitam/)
   assert.match(list, /Rp25\.000/)
-  const month = await (await get('/bulan?bulan=2026-01')).text()
-  assert.match(month, /<dt>Uang keluar<\/dt><dd>Rp25\.000<\/dd>/)
+  const month = await (await get('/overview?month=2026-01')).text()
+  assert.match(month, /<dt>Expenses<\/dt><dd>Rp25\.000<\/dd>/)
 })
 
-test('BB-22 formulir dari situs lain ditolak dan tidak mengubah data', async () => {
-  assert.equal((await postForm('/transaksi', trx({ merchant: '[UJI] Dari situs lain' }), 'http://jahat.example')).status, 403)
-  assert.equal((await postForm('/transaksi', trx({ merchant: '[UJI] Dari situs lain' }), null)).status, 403)
-  assert.doesNotMatch(await (await get('/transaksi?bulan=2026-01')).text(), /Dari situs lain/)
+test('BB-22 forms from other sites are rejected and change no data', async () => {
+  assert.equal((await postForm('/transactions', trx({ merchant: '[UJI] Dari situs lain' }), 'http://jahat.example')).status, 403)
+  assert.equal((await postForm('/transactions', trx({ merchant: '[UJI] Dari situs lain' }), null)).status, 403)
+  assert.doesNotMatch(await (await get('/transactions?month=2026-01')).text(), /Dari situs lain/)
 })
 
-test('BB-23 transaksi bertahan setelah server dimatikan dan dinyalakan lagi, lalu bisa dihapus dan diurungkan', async () => {
+test('BB-23 transactions survive a server restart, then can be deleted and restored', async () => {
   await stop()
   await start()
-  const list = await (await get('/transaksi?bulan=2026-01')).text()
-  const id = list.match(/href="\/transaksi\/(\d+)"/)[1]
-  const gone = await postForm(`/transaksi/${id}/hapus`, {})
+  const list = await (await get('/transactions?month=2026-01')).text()
+  const id = list.match(/href="\/transactions\/(\d+)"/)[1]
+  const gone = await postForm(`/transactions/${id}/delete`, {})
   assert.doesNotMatch(await (await get(gone.headers.get('location'))).text(), /Toko kotak hitam/)
-  await postForm(`/transaksi/${id}/pulihkan`, {})
-  assert.match(await (await get('/transaksi?bulan=2026-01')).text(), /Toko kotak hitam/)
+  await postForm(`/transactions/${id}/restore`, {})
+  assert.match(await (await get('/transactions?month=2026-01')).text(), /Toko kotak hitam/)
 })
 
-test('BB-24 menu membawa ke enam halaman yang semuanya ada', async () => {
+test('BB-24 the menu leads to six pages that all exist', async () => {
   const home = await (await get('/')).text()
   const links = [...home.match(/<nav[^>]*>.*?<\/nav>/s)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])
-  assert.deepEqual(links, ['/tinjau', '/', '/transaksi', '/bulan', '/sumber', '/pengaturan'])
+  assert.deepEqual(links, ['/review', '/', '/transactions', '/overview', '/sources', '/settings'])
   for (const link of links) assert.equal((await get(link)).status, 200, link)
 })
 
-test('BB-25 email dari penyedia yang dikenali berstatus belum diproses, dari pengirim lain diabaikan', async () => {
+test('BB-25 email from a recognized provider is not processed yet, email from other senders is ignored', async () => {
   await post({ messageId: 'bb-dikenal', from: 'Notifikasi <info@mail.seabank.co.id>', subject: '[UJI] dikenal' })
   await post({ messageId: 'bb-asing', from: 'promo@toko.test', subject: '[UJI] asing' })
   const home = await (await get('/')).text()
   const statusOf = (subject) => home.match(new RegExp(`${subject}.*?class="lencana[^"]*">([^<]+)<`, 's'))?.[1]
-  assert.equal(statusOf('\\[UJI\\] dikenal'), 'Belum diproses')
-  assert.equal(statusOf('\\[UJI\\] asing'), 'Diabaikan')
+  assert.equal(statusOf('\\[UJI\\] dikenal'), 'Not processed')
+  assert.equal(statusOf('\\[UJI\\] asing'), 'Ignored')
 })
 
-test('BB-26 penyedia yang dimatikan lewat layar Sumber membuat emailnya diabaikan, dan aturan itu bertahan', async () => {
-  const sources = await (await get('/sumber')).text()
-  const id = sources.match(/href="\/sumber\/(\d+)">\s*<span>\s*<span class="subjek">SeaBank/)[1]
-  const saved = await postForm(`/sumber/${id}`, { nama: 'SeaBank', domain: 'seabank.co.id', kata_terima: '', kata_tolak: '' })
+test('BB-26 a provider turned off on the Sources screen makes its emails ignored, and that rule persists', async () => {
+  const sources = await (await get('/sources')).text()
+  const id = sources.match(/href="\/sources\/(\d+)">\s*<span>\s*<span class="subjek">SeaBank/)[1]
+  const saved = await postForm(`/sources/${id}`, { nama: 'SeaBank', domain: 'seabank.co.id', kata_terima: '', kata_tolak: '' })
   assert.equal(saved.status, 303)
   await stop()
   await start()
   await post({ messageId: 'bb-mati', from: 'info@seabank.co.id', subject: '[UJI] setelah dimatikan' })
-  assert.match(await (await get('/')).text(), /\[UJI\] setelah dimatikan.*?class="lencana[^"]*">Diabaikan</s)
+  assert.match(await (await get('/')).text(), /\[UJI\] setelah dimatikan.*?class="lencana[^"]*">Ignored</s)
 })
 
-test('BB-27 kategori yang ditambah di Pengaturan muncul di formulir transaksi', async () => {
-  assert.doesNotMatch(await (await get('/transaksi/baru')).text(), /name="kategori"/)
-  assert.equal((await postForm('/pengaturan/kategori', { nama: '[UJI] Kategori kotak hitam' })).status, 303)
-  assert.match(await (await get('/transaksi/baru')).text(), /<option value="\d+">\[UJI\] Kategori kotak hitam<\/option>/)
-  assert.equal((await postForm('/pengaturan/kategori', { nama: 'x' }, 'http://jahat.example')).status, 403)
+test('BB-27 a category added in Settings appears in the transaction form', async () => {
+  assert.doesNotMatch(await (await get('/transactions/new')).text(), /name="kategori"/)
+  assert.equal((await postForm('/settings/categories', { nama: '[UJI] Kategori kotak hitam' })).status, 303)
+  assert.match(await (await get('/transactions/new')).text(), /<option value="\d+">\[UJI\] Kategori kotak hitam<\/option>/)
+  assert.equal((await postForm('/settings/categories', { nama: 'x' }, 'http://jahat.example')).status, 403)
 })
 
-test('BB-28 tanpa akun Gmail di environment tidak ada tombol tarik dan alamat /sinkron tidak ada', async () => {
-  assert.doesNotMatch(await (await get('/')).text(), /action="\/sinkron"/)
-  assert.equal((await postForm('/sinkron', {})).status, 404)
+test('BB-28 without a Gmail account in the environment there is no pull button and no /sync route', async () => {
+  assert.doesNotMatch(await (await get('/')).text(), /action="\/sync"/)
+  assert.equal((await postForm('/sync', {})).status, 404)
 })

@@ -30,7 +30,7 @@ export async function openImap(
     socketTimeout: 60_000,
   })
   // imapflow memancarkan 'error' saat sambungan putus. Tanpa pendengar, Node menghentikan seluruh aplikasi.
-  client.on('error', (err: Error) => console.error('Sambungan IMAP putus:', err.message))
+  client.on('error', (err: Error) => console.error('IMAP connection dropped:', err.message))
 
   try {
     await client.connect()
@@ -62,7 +62,7 @@ export async function openImap(
         guarded(async () => {
           const uids = await client.search({ since, or: domains.map((d) => ({ from: d })) }, { uid: true })
           // Bukan array berarti server menolak pencarian. Itu kegagalan, bukan kotak surat yang kosong.
-          if (!Array.isArray(uids)) throw new Error('Server surat menolak pencarian email')
+          if (!Array.isArray(uids)) throw new Error('The mail server rejected the email search')
           if (uids.length === 0) return []
           const envelopes: Envelope[] = []
           const query = { uid: true, envelope: true, internalDate: true, size: true }
@@ -83,7 +83,7 @@ export async function openImap(
           // source diambil pustaka dengan BODY.PEEK[], yang tidak menandai email sudah dibaca.
           const m = await client.fetchOne(uid, { source: true }, { uid: true })
           const source = m ? m.source : undefined
-          if (!source) throw new Error(`Email dengan UID ${uid} tidak bisa diambil dari server`)
+          if (!source) throw new Error(`Email with UID ${uid} could not be fetched from the server`)
           return source
         }),
       async close() {

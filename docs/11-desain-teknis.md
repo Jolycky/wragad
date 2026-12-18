@@ -1,57 +1,57 @@
-# Dokumen desain teknis
+# Technical design document
 
-Status: 18 Desember 2026. Menggambarkan sistem yang sudah ada kodenya di `main`. Yang masih rencana ditandai (rencana) dan rinciannya ada di `07-rencana-lokal.md`.
+Status: 18 December 2026. Describes the system whose code is already on `main`. Things that are still planned are marked (planned), and their details are in `07-rencana-lokal.md`.
 
-Dokumen ini untuk orang yang akan membaca atau mengubah kodenya. Ia menjawab: sistemnya terdiri dari apa, data mengalir ke mana, dan kenapa dibuat begitu.
+This document is for people who will read or change the code. It answers: what the system is made of, where data flows, and why it was built that way.
 
-## 1. Ringkasan
+## 1. Summary
 
-Wragad menerima email transaksi, menyimpannya utuh, lalu menampilkannya di halaman web. Mengurai email menjadi transaksi belum ada (rencana, fase 2).
+Wragad receives transaction emails, saves them whole, then shows them on a web page. Parsing emails into transactions does not exist yet (planned, phase 2).
 
-Satu proses Node, satu berkas SQLite, satu pemakai. Kode yang sama juga bisa jalan di Cloudflare Workers dengan D1.
+One Node process, one SQLite file, one user. The same code can also run on Cloudflare Workers with D1.
 
-| Hal | Nilai |
+| Item | Value |
 |---|---|
-| Bahasa | TypeScript, dijalankan Node 26 |
-| Kerangka web | Hono, HTML dirender di server dengan `hono/jsx` |
-| Database | SQLite lewat `node:sqlite`, atau D1 di Cloudflare |
-| Dependensi saat jalan | `hono`, `@hono/node-server`, `postal-mime`, lalu `@modelcontextprotocol/sdk` dan `zod` untuk pintu MCP, dan `imapflow` untuk penarik Gmail (ketiganya hanya dimuat di jalur Node) |
-| JavaScript di browser | Tidak ada |
-| Uji | 166, dengan pelari tes bawaan Node |
+| Language | TypeScript, run by Node 26 |
+| Web framework | Hono, HTML rendered on the server with `hono/jsx` |
+| Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
+| Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail puller (all three only loaded on the Node path) |
+| JavaScript in the browser | None |
+| Tests | 166, with Node's built-in test runner |
 
-## 2. Tujuan dan bukan tujuan
+## 2. Goals and non-goals
 
-**Tujuan**
+**Goals**
 
-- Email yang masuk tidak pernah hilang, walau nanti parsernya salah.
-- Email yang sama masuk dua kali tetap satu baris.
-- Bisa dijalankan orang lain dengan satu perintah Docker.
-- Kodenya bisa dibaca habis dan dirawat satu orang.
+- An incoming email is never lost, even if the parser is wrong later.
+- The same email arriving twice is still one row.
+- Other people can run it with one Docker command.
+- One person can read all of the code and maintain it.
 
-**Bukan tujuan**
+**Non-goals**
 
-- Banyak pemakai, login, atau peran.
-- Antrean pesan, layanan terpisah, atau API khusus untuk tampilan.
-- Aman dibuka ke internet. Aplikasi ini tidak punya login dan hanya untuk `127.0.0.1`.
+- Multiple users, login, or roles.
+- Message queues, separate services, or a dedicated API for the UI.
+- Being safe to expose to the internet. This app has no login and is only for `127.0.0.1`.
 
-## 3. Susunan
+## 3. Structure
 
 ```mermaid
 flowchart LR
-    subgraph masuk[Pintu masuk]
-        node[node.ts: Docker dan laptop]
+    subgraph masuk[Entry points]
+        node[node.ts: Docker and laptop]
         worker[worker.ts: Cloudflare]
     end
-    subgraph inti[Inti, tidak tahu ia jalan di mana]
-        app[app.ts: rute dan penjaga]
-        ingest[ingest.ts: periksa dan simpan]
-        web[web.tsx: halaman]
-        metrics[metrics.ts: hitungan]
-        sync[sync.ts: menarik email]
-        ai[ai.ts: pembaca AI]
+    subgraph inti[Core, does not know where it runs]
+        app[app.ts: routes and guards]
+        ingest[ingest.ts: check and save]
+        web[web.tsx: pages]
+        metrics[metrics.ts: counters]
+        sync[sync.ts: pull email]
+        ai[ai.ts: AI reader]
     end
-    subgraph simpan[Penyimpanan]
-        store[store.ts: bentuk dan SQL]
+    subgraph simpan[Storage]
+        store[store.ts: types and SQL]
         sqlite[store-sqlite.ts]
         d1[store-d1.ts]
     end
@@ -72,272 +72,272 @@ flowchart LR
     store --- d1
 ```
 
-Aturan yang menjaga susunan ini: inti tidak membaca `process.env` dan tidak tahu database mana yang dipakai. Pintu masuk yang membaca pengaturan, membuka penyimpanan, lalu menyerahkannya ke `createApp` sebagai `Deps`.
+The rule that keeps this structure: the core does not read `process.env` and does not know which database is used. The entry point reads the settings, opens the storage, then hands it to `createApp` as `Deps`.
 
-| Berkas | Tugas | Tidak boleh |
+| File | Job | Must not |
 |---|---|---|
-| `src/node.ts` | Baca environment, buka SQLite, jalankan server, tangani SIGTERM | Berisi aturan bisnis |
-| `src/worker.ts` | Pintu `fetch` dan `email` untuk Workers, mengurai MIME | Dipakai di jalur Docker |
-| `src/app.ts` | Rute, pemeriksaan host, header keamanan, batas ukuran, secret, halaman error | Menyentuh SQL |
-| `src/ingest.ts` | Memeriksa bentuk email, memotong kolom, menyimpan | Tahu soal HTTP |
-| `src/store.ts` | Tipe `Store`, semua SQL, dan satu implementasinya di atas tipe `Db` | Tahu database mana yang jalan |
-| `src/store-sqlite.ts` | Penghubung `Db` untuk SQLite dan pelari migrasi | Berisi SQL aplikasi |
-| `src/store-d1.ts` | Penghubung `Db` untuk D1 | Berisi SQL aplikasi |
-| `src/web.tsx` | Kerangka halaman, lembar gaya, halaman email | Mengambil data sendiri |
-| `src/web-transaksi.tsx` | Halaman Transaksi, formulir, ringkasan bulan | Mengambil data sendiri |
-| `src/routes-transaksi.ts` | Rute transaksi dan ringkasan bulan | Menyentuh SQL |
-| `src/providers.ts` | Penyedia bawaan, `classify`, dan pemeriksa formulir penyedia | Menyentuh jaringan |
-| `src/mcp.ts` | Server MCP dan lima alatnya. Satu-satunya berkas yang memuat SDK MCP | Memanggil model AI apa pun |
-| `src/sync.ts` | Mengatur satu penarikan: memilih email yang belum tersimpan, mengunduh, menyerahkan ke `ingest`, mencatat hasilnya | Tahu soal IMAP |
-| `src/imap.ts` | Sesi IMAP baca saja. Satu-satunya berkas yang memuat `imapflow` | Menulis apa pun ke kotak surat |
-| `src/ai.ts` | Perintah ke model, pemeriksaan jawabannya lewat aturan formulir, mencatat hasilnya sebagai transaksi Perlu dicek | Menandai email gagal karena model tidak bisa dihubungi |
-| `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Rute dan halaman layar Tinjau, tombol baca, tombol Benar | Menyentuh SQL |
-| `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Rute dan halaman Sumber serta Pengaturan | Menyimpan rahasia |
-| `src/transaksi-form.ts` | Memeriksa isi formulir. Fungsi murni | Menyentuh database |
-| `src/money.ts`, `src/waktu.ts` | Membaca dan menulis rupiah, mengubah WIB ke UTC, rentang bulan | Bergantung pada jam komputer |
-| `src/metrics.ts` | Hitungan di memori, format teks Prometheus | Menyimpan isi email |
+| `src/node.ts` | Read the environment, open SQLite, run the server, handle SIGTERM | Hold business rules |
+| `src/worker.ts` | `fetch` and `email` entry points for Workers, parse MIME | Be used on the Docker path |
+| `src/app.ts` | Routes, host check, security headers, size limits, secret, error pages | Touch SQL |
+| `src/ingest.ts` | Check the email's shape, trim columns, save | Know about HTTP |
+| `src/store.ts` | The `Store` type, all SQL, and its one implementation on top of the `Db` type | Know which database is running |
+| `src/store-sqlite.ts` | `Db` adapter for SQLite and the migration runner | Hold app SQL |
+| `src/store-d1.ts` | `Db` adapter for D1 | Hold app SQL |
+| `src/web.tsx` | Page frame, stylesheet, email pages | Fetch data itself |
+| `src/web-transaksi.tsx` | Transactions page, form, Overview | Fetch data itself |
+| `src/routes-transaksi.ts` | Transaction and Overview routes | Touch SQL |
+| `src/providers.ts` | Default providers, `classify`, and the provider form checker | Touch the network |
+| `src/mcp.ts` | The MCP server and its five tools. The only file that loads the MCP SDK | Call any AI model |
+| `src/sync.ts` | Runs one sync: picks emails not yet saved, downloads them, hands them to `ingest`, records the result | Know about IMAP |
+| `src/imap.ts` | Read-only IMAP session. The only file that loads `imapflow` | Write anything to the mailbox |
+| `src/ai.ts` | The prompt to the model, checking its answer with the form rules, recording the result as a Needs review transaction | Mark an email failed because the model could not be reached |
+| `src/routes-tinjau.ts`, `src/web-tinjau.tsx` | Routes and page for the Review screen, the read button, the Confirm button | Touch SQL |
+| `src/routes-pengaturan.ts`, `src/web-pengaturan.tsx` | Routes and pages for Sources and Settings | Store secrets |
+| `src/transaksi-form.ts` | Checks form input. A pure function | Touch the database |
+| `src/money.ts`, `src/waktu.ts` | Read and write rupiah, convert WIB to UTC, month ranges | Depend on the computer clock |
+| `src/metrics.ts` | In-memory counters, Prometheus text format | Store email contents |
 
 ## 4. Data
 
-Lima tabel. `email_mentah` dibuat oleh `migrations/0001_email_mentah.sql`, `transaksi` dan `kategori` oleh `migrations/0002_transaksi.sql`, `penyedia` dan `pengaturan` oleh `migrations/0003_penyedia_pengaturan.sql`. Kolom `catatan_baca` ditambahkan oleh `migrations/0004_catatan_baca.sql`.
+Five tables. `email_mentah` is created by `migrations/0001_email_mentah.sql`, `transaksi` and `kategori` by `migrations/0002_transaksi.sql`, `penyedia` and `pengaturan` by `migrations/0003_penyedia_pengaturan.sql`. The `catatan_baca` column is added by `migrations/0004_catatan_baca.sql`.
 
 **email_mentah**
 
-| Kolom | Jenis | Isi |
+| Column | Type | Content |
 |---|---|---|
-| `id` | integer, kunci utama | |
-| `message_id` | teks, unik | Kunci idempotensi |
-| `diterima_pada` | teks | UTC, ISO 8601 |
-| `pengirim` | teks | Dari header From |
-| `pengirim_amplop` | teks, boleh kosong | Pengirim di tingkat SMTP |
-| `subjek` | teks, boleh kosong | |
-| `isi_teks`, `isi_html` | teks, boleh kosong | Dikosongkan kalau gabungannya di atas 1.000.000 karakter |
-| `header_json` | teks, boleh kosong | Dikosongkan kalau di atas 100.000 karakter |
-| `ukuran` | integer | Jumlah karakter isi |
-| `status` | teks, bawaan `baru` | `baru` atau `diabaikan`, ditentukan aturan penyedia saat email masuk. `terparse` dan `gagal` dipakai mulai ada pembaca isi email |
-| `catatan_baca` | teks, boleh kosong | Kenapa statusnya begitu: alasan gagal dibaca, alasan AI menilainya bukan transaksi, atau siapa yang membacanya. Kosong untuk email yang belum pernah dibaca |
+| `id` | integer, primary key | |
+| `message_id` | text, unique | Idempotency key |
+| `diterima_pada` | text | UTC, ISO 8601 |
+| `pengirim` | text | From the From header |
+| `pengirim_amplop` | text, nullable | Sender at the SMTP level |
+| `subjek` | text, nullable | |
+| `isi_teks`, `isi_html` | text, nullable | Left empty if together they are over 1,000,000 characters |
+| `header_json` | text, nullable | Left empty if over 100,000 characters |
+| `ukuran` | integer | Number of body characters |
+| `status` | text, default `baru` | `baru` or `diabaikan`, set by the provider rules when the email arrives. `terparse` and `gagal` are used once there is an email body reader |
+| `catatan_baca` | text, nullable | Why the status is what it is: the reason it couldn't be read, the reason the AI judged it not a transaction, or who read it. Empty for emails that have never been read |
 
 **transaksi**
 
-| Kolom | Jenis | Isi |
+| Column | Type | Content |
 |---|---|---|
-| `id` | integer, kunci utama | |
-| `email_mentah_id` | integer, boleh kosong | Email asalnya. Kosong untuk yang dicatat manual |
-| `terjadi_pada` | teks | UTC, ISO 8601 |
-| `jumlah` | integer, di atas nol | Rupiah bulat, selalu positif |
-| `arah` | teks | `keluar` atau `masuk` |
-| `merchant` | teks | Tempat atau orangnya |
-| `akun` | teks, boleh kosong | Dibayar dengan apa |
-| `kategori_id` | integer, boleh kosong | Menunjuk ke `kategori` |
-| `status` | teks, bawaan `dikonfirmasi` | `perlu_ditinjau` dipakai nanti oleh parser |
-| `catatan` | teks, boleh kosong | |
-| `sumber` | teks | `manual`, `mcp`, atau `email` |
-| `kunci_dedup` | teks, unik, boleh kosong | Mencegah transaksi yang sama tercatat dua kali |
-| `dibuat_pada` | teks | UTC |
-| `dihapus_pada` | teks, boleh kosong | Terisi berarti dihapus dan masih bisa dipulihkan |
+| `id` | integer, primary key | |
+| `email_mentah_id` | integer, nullable | The source email. Empty for ones added manually |
+| `terjadi_pada` | text | UTC, ISO 8601 |
+| `jumlah` | integer, above zero | Whole rupiah, always positive |
+| `arah` | text | `keluar` or `masuk` |
+| `merchant` | text | The merchant or person |
+| `akun` | text, nullable | What it was paid with |
+| `kategori_id` | integer, nullable | Points to `kategori` |
+| `status` | text, default `dikonfirmasi` | `perlu_ditinjau` will be used later by the parser |
+| `catatan` | text, nullable | |
+| `sumber` | text | `manual`, `mcp`, or `email` |
+| `kunci_dedup` | text, unique, nullable | Prevents the same transaction from being recorded twice |
+| `dibuat_pada` | text | UTC |
+| `dihapus_pada` | text, nullable | Filled means deleted and still restorable |
 
-`kategori` hanya berisi `id` dan `nama` yang unik.
+`kategori` only holds `id` and a unique `nama`.
 
 **penyedia**
 
-| Kolom | Jenis | Isi |
+| Column | Type | Content |
 |---|---|---|
-| `id` | integer, kunci utama | |
-| `nama` | teks | Nama bank atau dompet |
-| `domain` | teks, unik | Domain pengirim, huruf kecil. Subdomainnya ikut dikenali |
-| `kata_terima` | teks | Dipisah koma. Kosong berarti semua subjek diterima |
-| `kata_tolak` | teks | Dipisah koma |
-| `aktif` | integer 0 atau 1 | |
+| `id` | integer, primary key | |
+| `nama` | text | Bank or wallet name |
+| `domain` | text, unique | Sender domain, lowercase. Its subdomains are recognized too |
+| `kata_terima` | text | Comma separated. Empty means every subject is accepted |
+| `kata_tolak` | text | Comma separated |
+| `aktif` | integer 0 or 1 | |
 
-`pengaturan` berisi pasangan `kunci` dan `nilai`: nama tampilan, dan tanda bahwa penyedia bawaan sudah pernah dipasang. Rahasia tidak pernah masuk ke tabel ini.
+`pengaturan` holds `kunci` and `nilai` pairs: the display name, and a flag that the default providers have been installed once. Secrets never go into this table.
 
-Saat email masuk, `classify` di `src/providers.ts` memberi status `baru` kalau pengirimnya penyedia yang aktif dan subjeknya lolos, selain itu `diabaikan`. Email yang diabaikan tetap disimpan utuh, jadi aturan yang salah tidak menghilangkan data.
+When an email arrives, `classify` in `src/providers.ts` gives it the status `baru` if the sender is an active provider and the subject passes, otherwise `diabaikan`. Ignored emails are still saved whole, so a wrong rule does not lose data.
 
-Batasan `CHECK` dan kunci asing ditaruh di database, bukan hanya di formulir, supaya pintu lain seperti MCP tidak bisa memasukkan data yang salah bentuk.
+`CHECK` constraints and foreign keys live in the database, not only in the form, so other entry points such as MCP cannot insert badly shaped data.
 
-Aturan data:
+Data rules:
 
-- Waktu disimpan UTC dan ditampilkan WIB.
-- Uang disimpan sebagai integer rupiah. `src/money.ts` menolak koma dan pecahan saat membaca ketikan orang.
-- Skema hanya berubah lewat berkas baru di `migrations/`. Di SQLite tiap berkas jalan dalam satu transaksi dan dicatat di tabel `_migrasi`. Di D1 migrasi dijalankan `wrangler`.
+- Time is stored in UTC and shown in WIB.
+- Money is stored as integer rupiah. `src/money.ts` rejects commas and fractions when reading what people type.
+- The schema only changes through a new file in `migrations/`. On SQLite each file runs in one transaction and is recorded in the `_migrasi` table. On D1 migrations are run by `wrangler`.
 
-## 5. Antarmuka
+## 5. Interface
 
-| Rute | Isi | Penjaga |
+| Route | Content | Guard |
 |---|---|---|
-| `GET /` | Daftar 50 email terbaru, dikelompokkan per hari, dengan kabar penarikan terakhir | Host |
-| `POST /sinkron` | Menarik email dari Gmail sekarang. Hanya di jalur Node, dan hanya ada kalau akun Gmail diisi | Host, asal formulir |
-| `GET /email/:id` | Rincian satu email | Host |
-| `GET /sehat` | Teks `hidup` | Host |
-| `GET /metrics` | Hitungan untuk Prometheus. Hanya di jalur Node | Host |
-| `POST /webhooks/email` | Menerima satu email sebagai JSON | Host, batas 5 MB, secret |
-| `GET /transaksi?bulan=` | Daftar transaksi satu bulan WIB | Host |
-| `GET /transaksi/baru`, `POST /transaksi` | Formulir catat dan penyimpanannya | Host, asal formulir, batas 20 KB |
-| `GET /transaksi/:id`, `POST /transaksi/:id` | Formulir ubah dan penyimpanannya | Sama |
-| `POST /transaksi/:id/hapus`, `/pulihkan` | Menandai dihapus dan mengembalikannya | Sama |
-| `GET /bulan?bulan=` | Jumlah keluar dan masuk, rincian per kategori | Host |
-| `GET /sumber`, `GET /sumber/baru`, `GET /sumber/:id` | Daftar penyedia, hitungan email per status, formulirnya | Host |
-| `POST /sumber`, `POST /sumber/:id`, `POST /sumber/bawaan` | Menambah, mengubah, dan memasang lagi penyedia bawaan | Host, asal formulir, batas 20 KB |
-| `GET /pengaturan` | Nama tampilan dan daftar kategori | Host |
-| `POST /mcp` | Pintu MCP untuk klien AI: lima alat untuk membaca dan mencatat. Hanya di jalur Node, dan hanya ada kalau `MCP_TOKEN` diisi | Host, batas 1 MB, token |
-| `POST /pengaturan/nama`, `/pengaturan/kategori`, `/pengaturan/kategori/:id` | Menyimpan nama, menambah kategori, mengganti namanya | Host, asal formulir, batas 20 KB |
+| `GET /` | List of the 50 newest emails, grouped per day, with the last sync notice | Host |
+| `POST /sync` | Pull emails from Gmail now. Node path only, and only exists if the Gmail account is set | Host, form origin |
+| `GET /email/:id` | Detail of one email | Host |
+| `GET /sehat` | The text `hidup` | Host |
+| `GET /metrics` | Counters for Prometheus. Node path only | Host |
+| `POST /webhooks/email` | Receives one email as JSON | Host, 5 MB limit, secret |
+| `GET /transactions?month=` | List of transactions for one WIB month | Host |
+| `GET /transactions/new`, `POST /transactions` | Add form and saving it | Host, form origin, 20 KB limit |
+| `GET /transactions/:id`, `POST /transactions/:id` | Edit form and saving it | Same |
+| `POST /transactions/:id/delete`, `/restore` | Mark as deleted and bring it back | Same |
+| `GET /overview?month=` | Expense and income totals, breakdown per category | Host |
+| `GET /sources`, `GET /sources/new`, `GET /sources/:id` | Provider list, email counts per status, its form | Host |
+| `POST /sources`, `POST /sources/:id`, `POST /sources/defaults` | Add, edit, and reinstall default providers | Host, form origin, 20 KB limit |
+| `GET /settings` | Display name and category list | Host |
+| `POST /mcp` | MCP endpoint for AI clients: five tools to read and record. Node path only, and only exists if `MCP_TOKEN` is set | Host, 1 MB limit, token |
+| `POST /settings/name`, `/settings/categories`, `/settings/categories/:id` | Save the name, add a category, rename it | Host, form origin, 20 KB limit |
 
-"Host" berarti nama di header Host harus `localhost`, `127.0.0.1`, `[::1]`, atau yang didaftarkan di `ALLOWED_HOSTS`.
+"Host" means the name in the Host header must be `localhost`, `127.0.0.1`, `[::1]`, or one listed in `ALLOWED_HOSTS`.
 
-**Kontrak webhook**
+**Webhook contract**
 
-Permintaan: header `Authorization: Bearer <WEBHOOK_SECRET>` dan badan JSON.
+Request: header `Authorization: Bearer <WEBHOOK_SECRET>` and a JSON body.
 
-| Kolom | Wajib | Catatan |
+| Field | Required | Note |
 |---|---|---|
-| `messageId` | Ya | Dipotong ke 1000 karakter |
-| `from` | Ya | Dipotong ke 1000 karakter |
-| `envelopeFrom`, `subject` | Tidak | Teks |
-| `text`, `html` | Tidak | Teks |
-| `headers` | Tidak | Objek berisi teks saja |
+| `messageId` | Yes | Trimmed to 1000 characters |
+| `from` | Yes | Trimmed to 1000 characters |
+| `envelopeFrom`, `subject` | No | Text |
+| `text`, `html` | No | Text |
+| `headers` | No | Object with text values only |
 
-| Jawaban | Arti |
+| Response | Meaning |
 |---|---|
-| 200 `{"status":"baru"}` | Tersimpan |
-| 200 `{"status":"ganda"}` | Sudah pernah masuk, tidak disimpan lagi |
-| 400 | Bentuk JSON salah |
-| 401 | Secret salah, kosong, atau belum dipasang di server |
-| 413 | Badan di atas 5 MB |
-| 500 | Gagal menyimpan. Rinciannya hanya di log |
+| 200 `{"status":"baru"}` | Saved |
+| 200 `{"status":"ganda"}` | Already received, not saved again |
+| 400 | Wrong JSON shape |
+| 401 | Secret wrong, empty, or not set on the server |
+| 413 | Body over 5 MB |
+| 500 | Failed to save. Details only in the log |
 
-## 6. Alur email masuk
+## 6. Incoming email flow
 
 ```mermaid
 sequenceDiagram
-    participant P as Pengirim
+    participant P as Sender
     participant A as app.ts
     participant I as ingest.ts
     participant S as Store
     P->>A: POST /webhooks/email
-    A->>A: periksa host, ukuran, secret
-    A->>I: parseIncoming(badan)
-    I-->>A: email atau null
+    A->>A: check host, size, secret
+    A->>I: parseIncoming(body)
+    I-->>A: email or null
     A->>I: ingest(store, email)
-    I->>I: potong kolom, buang isi yang terlalu besar
+    I->>I: trim columns, drop bodies that are too large
     I->>S: saveEmail
-    S-->>I: true kalau baris baru
-    I-->>A: baru atau ganda
-    A->>A: hitung di metrics
-    A-->>P: 200 dengan status
+    S-->>I: true if new row
+    I-->>A: new or duplicate
+    A->>A: count in metrics
+    A-->>P: 200 with status
 ```
 
-Di Cloudflare ada jalur kedua: handler `email` di `worker.ts` mengurai MIME dengan `postal-mime` lalu memanggil `ingest` yang sama. Email tanpa Message-ID diberi sidik jari SHA-256 dari isinya supaya tetap idempoten.
+On Cloudflare there is a second path: the `email` handler in `worker.ts` parses MIME with `postal-mime`, then calls the same `ingest`. Emails without a Message-ID get a SHA-256 fingerprint of their contents so they stay idempotent.
 
-## 7. Pengaturan
+## 7. Settings
 
-| Variabel | Bawaan | Guna |
+| Variable | Default | Purpose |
 |---|---|---|
-| `NODE_ENV` | production | `development` menampilkan pesan error asli di halaman 500 |
-| `HOST` | `127.0.0.1` | Alamat yang didengar |
+| `NODE_ENV` | production | `development` shows the real error message on the 500 page |
+| `HOST` | `127.0.0.1` | Address to listen on |
 | `PORT` | 8787 | |
 | `DB_PATH` | `./data/wragad.db` | |
-| `WEBHOOK_SECRET` | kosong | Kosong berarti webhook menolak semua |
-| `ALLOWED_HOSTS` | kosong | Nama host tambahan, dipisah koma |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | kosong | Akun untuk menarik email. Salah satu kosong berarti penarik tidak jalan |
-| `IMAP_HOST`, `IMAP_PORT` | `imap.gmail.com`, 993 | Server surat. Selalu lewat TLS |
-| `SYNC_INTERVAL_MINUTES` | 15 | Jeda penarikan otomatis. 0 berarti hanya lewat tombol |
-| `SYNC_SINCE_DAYS` | 30 | Seberapa jauh ke belakang email dicari |
-| `MCP_TOKEN` | kosong | Token pintu MCP, paling pendek 32 huruf |
-| `AI_BASE_URL`, `AI_MODEL` | kosong | Alamat chat completions dan nama model. Salah satu kosong berarti pembaca AI mati |
-| `AI_API_KEY` | kosong | Kunci penyedia awan. Boleh kosong untuk Ollama |
-| `GRAFANA_ADMIN_PASSWORD` | kosong | Hanya untuk tumpukan pemantauan |
+| `WEBHOOK_SECRET` | empty | Empty means the webhook rejects everything |
+| `ALLOWED_HOSTS` | empty | Extra host names, comma separated |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | empty | Account to pull email from. If either is empty, the puller does not run |
+| `IMAP_HOST`, `IMAP_PORT` | `imap.gmail.com`, 993 | Mail server. Always over TLS |
+| `SYNC_INTERVAL_MINUTES` | 15 | Gap between automatic syncs. 0 means only through the button |
+| `SYNC_SINCE_DAYS` | 30 | How far back to look for email |
+| `MCP_TOKEN` | empty | MCP endpoint token, at least 32 characters |
+| `AI_BASE_URL`, `AI_MODEL` | empty | Chat completions address and model name. If either is empty, the AI reader is off |
+| `AI_API_KEY` | empty | Cloud provider key. May be empty for Ollama |
+| `GRAFANA_ADMIN_PASSWORD` | empty | Only for the monitoring stack |
 
-Di Docker, `compose.yaml` menetapkan `NODE_ENV`, `HOST`, `PORT`, dan `DB_PATH` sendiri, jadi isi `.env` untuk keempatnya hanya berlaku di `npm run dev`.
+In Docker, `compose.yaml` sets `NODE_ENV`, `HOST`, `PORT`, and `DB_PATH` itself, so the `.env` values for those four only apply to `npm run dev`.
 
-## 8. Keamanan
+## 8. Security
 
-Model ancamannya: aplikasi tanpa login di komputer pemiliknya, berisi email keuangan.
+The threat model: an app without login on its owner's computer, holding financial emails.
 
-| Ancaman | Penangkal | Di mana |
+| Threat | Defense | Where |
 |---|---|---|
-| Dibuka dari jaringan | Port diikat ke `127.0.0.1` | `compose.yaml`, `node.ts` |
-| DNS rebinding | Nama host diperiksa | `app.ts` |
-| Skrip di dalam isi email | Escaping bawaan JSX, lalu CSP `default-src 'none'` sebagai lapis kedua | `web.tsx`, `app.ts` |
-| Halaman ditaruh di dalam bingkai situs lain | `frame-ancestors 'none'` | `app.ts` |
-| Badan permintaan raksasa | Batas 5 MB sebelum dibaca, batas per kolom saat disimpan | `app.ts`, `ingest.ts` |
-| Menebak secret lewat lama jawaban | Pembandingan lewat hash SHA-256 | `app.ts` |
-| App password Gmail bocor | Hanya dibaca dari environment, tidak pernah masuk database, log, atau halaman. Kegagalan login disimpan sebagai jenisnya saja | `node.ts`, `sync.ts` |
-| Penarik mengubah kotak surat | Kotak surat dibuka baca saja dan isi diambil tanpa menandai dibaca | `imap.ts` |
-| Klien MCP tanpa izin membaca atau mencatat | Token dari `.env`, paling pendek 32 huruf, dibandingkan lewat SHA-256. Tanpa token, pintunya tidak ada | `node.ts` (panjang token), `app.ts` (pembandingan) |
-| Isi email memerintah klien AI (prompt injection) | Deskripsi alat `get_email` menyebut isi email sebagai data. Ini hanya anjuran bagi klien, bukan jaminan | `mcp.ts` |
-| Isi email memerintah pembaca AI (prompt injection) | Tidak ditangkal di model. Hasil yang dinilai transaksi selalu berstatus Perlu dicek dan tidak dihitung sampai ditandai benar. Hasil "bukan transaksi" langsung diabaikan, jadi email transaksi yang disamarkan bisa terlewat, tetapi tetap tersimpan dengan catatannya. Pembacaan massal hanya mengambil email Belum diproses, yaitu dari penyedia aktif. Tombol "Baca dengan AI" di halaman satu email sengaja bisa membaca email apa pun yang belum Terbaca, termasuk yang diabaikan, karena pemilik yang memilihnya | `ai.ts`, `store.ts` |
-| Isi email bocor ke penyedia awan | Pembaca AI mati secara bawaan. Ollama lokal didukung. Header dan Message-ID tidak dikirim. Alamat tujuan ditulis di log saat mulai | `node.ts`, `ai.ts` |
-| Kunci API bocor | Hanya dibaca dari environment, hanya dikirim di header, tidak pernah ke log, database, atau halaman | `node.ts`, `ai.ts` |
-| Formulir dikirim dari situs lain (CSRF) | Header Origin atau Sec-Fetch-Site harus dari aplikasi sendiri | `app.ts` |
-| Rincian error bocor | Halaman 500 di production hanya berisi pesan umum | `app.ts` |
-| Container dibobol | Pengguna bukan root, sistem berkas baca-saja, semua hak Linux dicabut | `Dockerfile`, `compose.yaml` |
+| Opened from the network | Port bound to `127.0.0.1` | `compose.yaml`, `node.ts` |
+| DNS rebinding | Host name is checked | `app.ts` |
+| Scripts inside email contents | JSX's built-in escaping, then CSP `default-src 'none'` as a second layer | `web.tsx`, `app.ts` |
+| Page placed inside another site's frame | `frame-ancestors 'none'` | `app.ts` |
+| Huge request bodies | 5 MB limit before reading, per-column limits when saving | `app.ts`, `ingest.ts` |
+| Guessing the secret from response time | Comparison through a SHA-256 hash | `app.ts` |
+| Gmail app password leaks | Only read from the environment, never goes into the database, log, or pages. Login failures are saved as their type only | `node.ts`, `sync.ts` |
+| Puller changes the mailbox | Mailbox is opened read-only and contents are fetched without marking them read | `imap.ts` |
+| Unauthorized MCP client reads or records | Token from `.env`, at least 32 characters, compared through SHA-256. Without a token, the endpoint does not exist | `node.ts` (token length), `app.ts` (comparison) |
+| Email contents give orders to an AI client (prompt injection) | The `get_email` tool description calls email contents data. This is only advice for the client, not a guarantee | `mcp.ts` |
+| Email contents give orders to the AI reader (prompt injection) | Not defended in the model. Results judged to be transactions always have the Needs review status and are not counted until confirmed. A "not a transaction" result is ignored right away, so a disguised transaction email can be missed, but it is still saved with its note. Bulk reading only takes Not processed emails, which come from active providers. The "Read with AI" button on a single email page can read any email that is not yet Read on purpose, including ignored ones, because the owner chose it | `ai.ts`, `store.ts` |
+| Email contents leak to a cloud provider | The AI reader is off by default. Local Ollama is supported. Headers and Message-ID are not sent. The target address is written to the log at startup | `node.ts`, `ai.ts` |
+| API key leaks | Only read from the environment, only sent in a header, never to the log, database, or pages | `node.ts`, `ai.ts` |
+| Form submitted from another site (CSRF) | The Origin or Sec-Fetch-Site header must be from the app itself | `app.ts` |
+| Error details leak | The 500 page in production only holds a generic message | `app.ts` |
+| Container compromised | Non-root user, read-only file system, all Linux capabilities dropped | `Dockerfile`, `compose.yaml` |
 
-Yang belum ditangkal:
+Not defended yet:
 
-- Jawaban 403 dari pemeriksaan host tidak membawa header keamanan, karena pemeriksaan itu jalan lebih dulu.
+- The 403 response from the host check does not carry security headers, because that check runs first.
 
-## 9. Pemantauan
+## 9. Monitoring
 
-Opsional, lewat `compose.pantau.yaml`: Prometheus mengambil `/metrics`, Alloy mengirim log container ke Loki, Grafana menampilkan keduanya. Rincian dan harga keamanannya ada di `09-pemantauan.md`.
+Optional, through `compose.pantau.yaml`: Prometheus scrapes `/metrics`, Alloy sends container logs to Loki, Grafana shows both. Details and the security cost are in `09-pemantauan.md`.
 
-Log aplikasi sekarang hanya baris mulai, migrasi, dan error. Isi email tidak pernah dicatat.
+App logs right now are only startup, migration, and error lines. Email contents are never logged.
 
-## 10. Pengujian
+## 10. Testing
 
-| Jenis | Jumlah | Cara |
+| Kind | Count | How |
 |---|---|---|
-| White box | 138 | Mengimpor dari `dist/`, penyimpanan tiruan di memori atau SQLite sementara |
-| Black box | 28 | Menjalankan `node dist/node.js` di port acak, hanya lewat HTTP |
+| White box | 138 | Imports from `dist/`, in-memory fake storage or temporary SQLite |
+| Black box | 28 | Runs `node dist/node.js` on a random port, only over HTTP |
 
-CI di GitHub Actions menjalankan lint, typecheck, build, dan uji di tiap pull request. Daftar kasus ada di `08-kasus-uji.md`. Tampilan diperiksa dengan tangan menurut `10-spesifikasi-tampilan.md`.
+CI on GitHub Actions runs lint, typecheck, build, and tests on every pull request. The list of cases is in `08-kasus-uji.md`. The UI is checked by hand following `10-spesifikasi-tampilan.md`.
 
-Yang tidak punya uji otomatis: `worker.ts`, `store-d1.ts`, image Docker, dan tampilan di browser.
+Without automated tests: `worker.ts`, `store-d1.ts`, the Docker image, and the UI in the browser.
 
-## 11. Cara jalan
+## 11. How it runs
 
 | | Development | Production |
 |---|---|---|
-| Perintah | `npm run dev` | `docker compose up --build` |
-| Alamat | `http://localhost:8788` | `http://localhost:8787` |
+| Command | `npm run dev` | `docker compose up --build` |
+| Address | `http://localhost:8788` | `http://localhost:8787` |
 | Database | `./data/wragad.db` | Volume `wragad-data` |
-| Halaman error | Pesan asli | Pesan umum |
+| Error page | Real message | Generic message |
 
-Image dibangun tiga tahap: kompilasi, dependensi tanpa alat pengembangan, lalu image jalan tanpa `npm`.
+The image is built in three stages: compile, dependencies without development tools, then the runtime image without `npm`.
 
-## 12. Keputusan dan harganya
+## 12. Decisions and their cost
 
-| Keputusan | Alasan | Harga |
+| Decision | Reason | Cost |
 |---|---|---|
-| Simpan email mentah sebelum mengurai | Parser pasti pernah salah. Data asli harus bisa diurai ulang | Database lebih besar |
-| HTML dirender server, tanpa JavaScript | Satu bahasa, sedikit berkas, CSP bisa sangat ketat | Tiap aksi memuat ulang halaman |
-| Satu `Store` di atas penghubung `Db` yang kecil | Logika penyimpanan ditulis sekali. Yang berbeda antara SQLite dan D1 hanya dua fungsi | SQL harus cocok untuk keduanya, dan jalur D1 tetap tanpa uji otomatis |
-| Hapus dengan menandai, bukan membuang baris | Salah hapus bisa diurungkan tanpa JavaScript | Baris yang dihapus tetap ada di berkas database |
-| `node:sqlite` bawaan, bukan pustaka | Nol dependensi native | Butuh Node 26 |
-| `/metrics` tulisan tangan | Tiga angka tidak butuh pustaka | Tidak ada metrik proses Node |
-| Pelari tes bawaan Node | Nol dependensi, uji ditulis dalam JavaScript biasa | Uji mengimpor dari `dist/`, jadi harus build dulu |
-| Tanpa login | Satu pemakai di komputernya sendiri | Tidak boleh dibuka ke jaringan, dan pemeriksaan host menjadi wajib |
-| Hitungan metrik di memori | Sederhana | Kembali ke nol tiap mulai ulang, tidak berlaku di Workers |
-| Pembaca AI lewat `fetch` dengan bentuk chat completions, tanpa `response_format` dan `temperature` | Satu cara untuk empat penyedia, tanpa dependensi | Model tidak dipaksa menjawab JSON, jadi jawabannya dicari dan diperiksa sendiri. Jawaban bisa sedikit berbeda tiap kali |
-| Hasil baca AI tidak dihitung sampai ditandai benar | Model bisa salah dan bisa ditipu isi email | Satu langkah tambahan untuk tiap transaksi dari email |
+| Save the raw email before parsing | The parser will be wrong at some point. The original data must be parseable again | Bigger database |
+| HTML rendered on the server, no JavaScript | One language, few files, the CSP can be very strict | Every action reloads the page |
+| One `Store` on top of a small `Db` adapter | Storage logic is written once. Only two functions differ between SQLite and D1 | The SQL must work for both, and the D1 path still has no automated tests |
+| Delete by marking, not by removing the row | A mistaken delete can be undone without JavaScript | Deleted rows stay in the database file |
+| Built-in `node:sqlite`, not a library | Zero native dependencies | Needs Node 26 |
+| Hand-written `/metrics` | Three numbers do not need a library | No Node process metrics |
+| Node's built-in test runner | Zero dependencies, tests written in plain JavaScript | Tests import from `dist/`, so a build must run first |
+| No login | One user on their own computer | Must not be exposed to the network, and the host check becomes required |
+| Metric counters in memory | Simple | Go back to zero on every restart, do not work on Workers |
+| AI reader through `fetch` with the chat completions shape, without `response_format` and `temperature` | One way for four providers, no dependencies | The model is not forced to answer in JSON, so the answer is searched for and checked by the app. Answers can differ a little each time |
+| AI read results are not counted until confirmed | The model can be wrong and can be tricked by email contents | One extra step for every transaction from email |
 
-## 13. Batas yang diketahui
+## 13. Known limits
 
-- Daftar hanya menampilkan 50 email terbaru. Belum ada halaman berikutnya.
-- `/email/0x1` dianggap sama dengan `/email/1`, karena nomor dibaca dengan `Number()`.
-- Batas "1 MB" untuk isi email sebenarnya dihitung dalam karakter, bukan byte. Untuk teks berhuruf Latin keduanya hampir sama, untuk huruf lain bisa berbeda sampai beberapa kali lipat.
-- Loki tidak menghapus log lama.
-- Jalur Cloudflare tidak diuji CI.
-- Penarik Gmail baru dicoba terhadap server IMAP tiruan, belum terhadap Gmail yang sungguhan.
-- Tombol tarik membuat halaman menunggu sampai penarikan selesai. Batas 100 email baru per penarikan dimaksudkan menjaganya tetap singkat, tetapi lamanya belum pernah diukur terhadap Gmail, dan daftar ringkasan yang dibaca lebih dulu tidak dibatasi.
-- Pembaca AI baru dicoba dengan Ollama dan model `gemma2:2b`. Model itu menurut pada perintah sisipan di email karangan.
-- Tombol baca membuat halaman menunggu sampai pembacaan selesai: paling banyak sepuluh email, dan tidak ada email baru yang diambil sesudah 90 detik. Satu permintaan dibatasi 60 detik, jadi paling lama sekitar dua setengah menit. Dengan model lokal kecil, sepuluh email sekitar sepuluh detik. Jawaban model di atas 1 MB tidak dibaca.
-- Notebook pengenal email (`notebooks/`) tidak dijalankan CI, karena butuh Python dan data pribadi. Yang dijaga CI hanya bahwa notebook tidak menyimpan keluaran.
-- Semua tampilan masih draf sampai `DESIGN.md` disetujui.
+- The list only shows the 50 newest emails. There is no next page yet.
+- `/email/0x1` is treated the same as `/email/1`, because the number is read with `Number()`.
+- The "1 MB" limit for email bodies is actually counted in characters, not bytes. For Latin text the two are almost the same. For other scripts they can differ by several times.
+- Loki does not delete old logs.
+- The Cloudflare path is not tested by CI.
+- The Gmail puller has only been tried against a fake IMAP server, not against real Gmail.
+- The pull button makes the page wait until the sync finishes. The limit of 100 new emails per sync is meant to keep it short, but how long it takes has never been measured against Gmail, and the summary list that is read first has no limit.
+- The AI reader has only been tried with Ollama and the `gemma2:2b` model. That model obeyed injected instructions in made-up emails.
+- The read button makes the page wait until reading finishes: at most ten emails, and no new email is taken after 90 seconds. One request is limited to 60 seconds, so at most about two and a half minutes. With a small local model, ten emails take about ten seconds. Model answers over 1 MB are not read.
+- The email classifier notebook (`notebooks/`) is not run by CI, because it needs Python and personal data. CI only makes sure the notebook does not store output.
+- All UI is still a draft until `DESIGN.md` is approved.
 
-## 14. Yang berikutnya
+## 14. What comes next
 
-Urutannya di `07-rencana-lokal.md`. Yang paling dekat:
+The order is in `07-rencana-lokal.md`. The nearest items:
 
-1. Mencoba penarik terhadap Gmail yang sungguhan, setelah pemilik mengisi app password.
-2. Parser pertama sebagai fungsi murni dengan fixture yang sudah disamarkan (rencana, fase 2).
-3. Mencoba pembaca AI pada email bank asli, dengan model lokal yang lebih besar dan dengan satu penyedia awan kalau pemilik memilihnya.
+1. Try the puller against real Gmail, after the owner sets the app password.
+2. The first parser as a pure function with masked fixtures (planned, phase 2).
+3. Try the AI reader on real bank emails, with a bigger local model and with one cloud provider if the owner picks one.

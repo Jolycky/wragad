@@ -1,124 +1,124 @@
-# Cara berkontribusi
+# How to contribute
 
-Wragad mencatat pengeluaran dari email transaksi bank. Proyek ini kecil dan dirawat satu orang, jadi aturannya dibuat supaya kode tetap bisa dibaca dan dirawat dengan tangan.
+Wragad records expenses from bank transaction emails. The project is small and maintained by one person, so the rules exist to keep the code readable and maintainable by hand.
 
-Status dokumen: draf pertama, 6 Desember 2026. Repo belum publik.
+Document status: first draft, 6 December 2026. The repo is not public yet.
 
-## Sebelum mulai
+## Before you start
 
-- **Perbaikan kecil** (salah ketik, bug yang jelas): langsung buat pull request.
-- **Parser bank baru, fitur, atau perubahan skema**: buka issue dulu. Jelaskan masalahnya, bukan hanya solusinya. Tunggu jawaban sebelum menulis kode, supaya kerjamu tidak sia-sia.
-- Baca bagian "Yang sengaja tidak dibuat" di [docs/01-rancangan.md](docs/01-rancangan.md). Usulan yang masuk daftar itu kemungkinan besar ditolak.
+- **Small fixes** (typos, obvious bugs): open a pull request directly.
+- **A new bank parser, a feature, or a schema change**: open an issue first. Describe the problem, not only the solution. Wait for a reply before writing code, so your work is not wasted.
+- Read the "Deliberately not built" section in [docs/01-rancangan.md](docs/01-rancangan.md). A proposal that is on that list will most likely be rejected.
 
-## Data pribadi: aturan yang tidak bisa ditawar
+## Personal data: rules that are not negotiable
 
-Proyek ini bekerja dengan email bank. Satu fixture yang lolos tanpa disamarkan berarti data keuangan seseorang terbuka selamanya di riwayat git.
+This project works with bank emails. One fixture that slips through without being anonymized means someone's financial data is exposed forever in the git history.
 
-- Jangan pernah menempel email asli di issue, pull request, atau commit.
-- Fixture di `test/fixtures/` harus sudah disamarkan sebelum di-commit.
-- Email asli untuk percobaan sendiri disimpan di `test/fixtures/asli/`. Folder itu tidak masuk git.
-- Jangan menulis secret (app password, kunci API) ke berkas yang masuk git.
+- Never paste a real email into an issue, pull request, or commit.
+- Fixtures in `test/fixtures/` must be anonymized before they are committed.
+- Real emails for your own experiments go in `test/fixtures/asli/`. That folder is not in git.
+- Do not write secrets (app passwords, API keys) to files that go into git.
 
-Yang diganti saat menyamarkan fixture:
+What gets replaced when anonymizing a fixture:
 
-| Data | Diganti dengan |
+| Data | Replaced with |
 |---|---|
-| Nama orang | `NAMA PENGIRIM`, `NAMA PENERIMA` |
-| Nomor rekening, kartu, telepon | Angka pengganti dengan panjang dan pola bintang yang sama |
-| Alamat email | `pemilik@example.com` |
-| Saldo dan nominal | Angka lain dengan format yang sama (titik, koma, `Rp`) |
-| Nomor referensi | Karakter pengganti dengan panjang yang sama |
-| Message-ID dan header penerima | Nilai buatan |
+| People's names | `NAMA PENGIRIM`, `NAMA PENERIMA` |
+| Account, card, and phone numbers | Substitute digits with the same length and the same asterisk pattern |
+| Email addresses | `pemilik@example.com` |
+| Balances and amounts | Other numbers in the same format (dots, commas, `Rp`) |
+| Reference numbers | Substitute characters with the same length |
+| Message-ID and recipient headers | Made-up values |
 
-Yang tidak boleh diubah: struktur HTML, label, urutan baris, dan format tanggal. Parser diuji terhadap bentuk itu.
+What must not change: the HTML structure, labels, line order, and date format. Parsers are tested against that shape.
 
-Pull request yang memuat data yang tampak asli ditutup tanpa di-merge, dan cabangnya diminta dihapus.
+A pull request that contains data that looks real is closed without being merged, and its branch must be deleted.
 
-## Konvensi kode
+## Code conventions
 
-- Uang disimpan sebagai integer rupiah. Tidak ada pecahan.
-- Waktu disimpan dalam UTC dan ditampilkan dalam WIB.
-- Email mentah disimpan dulu, baru diurai. Ingest idempoten lewat `message_id`.
-- Satu penyedia satu berkas di `src/parsers/`.
-- Parser adalah fungsi murni: menerima email, mengembalikan transaksi atau `null`. Tanpa akses database, tanpa akses jaringan.
-- Tiap parser punya tes dengan fixture.
-- Email yang gagal diurai harus terlihat di layar Tinjau. Tidak ada `catch` kosong.
-- Skema berubah hanya lewat berkas baru di `migrations/`. Berkas migrasi yang sudah di-merge tidak diedit.
-- Jangan menambah dependensi tanpa dibahas di issue.
-- Nama variabel dan fungsi dalam bahasa Inggris. Dokumen, teks antarmuka, dan komentar dalam bahasa Indonesia.
-- Komentar menjelaskan alasan, bukan mengulang apa yang sudah terbaca dari kodenya.
+- Money is stored as an integer number of rupiah. No fractions.
+- Time is stored in UTC and shown in WIB.
+- Raw emails are stored first, then parsed. Ingest is idempotent through `message_id`.
+- One provider, one file in `src/parsers/`.
+- A parser is a pure function: it takes an email and returns a transaction or `null`. No database access, no network access.
+- Every parser has tests with fixtures.
+- Emails that fail to parse must be visible on the Review screen. No empty `catch`.
+- The schema changes only through a new file in `migrations/`. Migration files that are already merged are not edited.
+- Do not add dependencies without discussing them in an issue.
+- Variable and function names are in English. Documents and UI text are in English. Code comments may still be in Indonesian until they are translated.
+- Comments explain why, not repeat what the code already says.
 
-Aturan antarmuka ada di [docs/03-pedoman-desain.md](docs/03-pedoman-desain.md).
+UI rules are in [docs/03-pedoman-desain.md](docs/03-pedoman-desain.md).
 
-## Cabang
+## Branches
 
-Proyek ini memakai GitHub Flow: satu cabang utama dan cabang kerja yang berumur pendek.
+This project uses GitHub Flow: one main branch and short-lived working branches.
 
-- `main` selalu bisa dijalankan. Tidak ada yang commit langsung ke `main`, termasuk pemilik.
-- Tiap pekerjaan dibuat di cabang sendiri yang bercabang dari `main`, lalu masuk lewat pull request.
-- Tidak ada cabang `develop` atau cabang rilis. Rilis ditandai dengan tag.
+- `main` can always be run. Nobody commits directly to `main`, including the owner.
+- Each piece of work is done on its own branch, branched from `main`, and merged through a pull request.
+- There is no `develop` branch and no release branches. Releases are marked with tags.
 
-Nama cabang: `jenis/ringkasan-pendek`, huruf kecil, kata dipisah tanda hubung.
+Branch names: `type/short-summary`, lowercase, words separated by hyphens.
 
-| Awalan | Untuk | Contoh |
+| Prefix | For | Example |
 |---|---|---|
-| `feat/` | Fitur baru | `feat/manual-entry` |
-| `parser/` | Parser baru atau perubahan parser | `parser/seabank` |
-| `fix/` | Perbaikan bug | `fix/duplicate-ingest` |
-| `docs/` | Dokumen saja | `docs/install-guide` |
-| `chore/` | Perkakas, dependensi, konfigurasi | `chore/docker-compose` |
+| `feat/` | New feature | `feat/manual-entry` |
+| `parser/` | New parser or parser change | `parser/seabank` |
+| `fix/` | Bug fix | `fix/duplicate-ingest` |
+| `docs/` | Documents only | `docs/install-guide` |
+| `chore/` | Tooling, dependencies, configuration | `chore/docker-compose` |
 
-## Pesan commit
+## Commit messages
 
-Bentuknya `jenis: ringkasan`, dengan jenis yang sama seperti awalan cabang ditambah `test`. Ringkasan ditulis dalam bahasa Indonesia, kalimat perintah, tanpa titik, paling panjang 72 karakter.
+The form is `type: summary`, with the same types as the branch prefixes plus `test`. The summary is written in English (commits before 18 December 2026 are in Indonesian), in the imperative, without a period, at most 72 characters.
 
 ```
-parser: tambah parser SeaBank untuk transfer keluar
-fix: tolak email dengan message_id kosong
-docs: jelaskan cara membuat app password
+parser: add SeaBank parser for outgoing transfers
+fix: reject emails with an empty message_id
+docs: explain how to create an app password
 ```
 
-Kalau alasannya tidak terbaca dari ringkasan, tulis di badan commit setelah satu baris kosong.
+If the reason is not clear from the summary, write it in the commit body after one blank line.
 
-## Pull request
+## Pull requests
 
-- Satu pull request satu hal. Parser baru dan perbaikan bug yang tidak berhubungan dipisah.
-- Judul memakai bentuk yang sama dengan pesan commit.
-- Deskripsi menjawab tiga hal: apa yang berubah, kenapa, dan bagaimana kamu mengujinya.
-- `npm run lint`, `npm run typecheck`, dan `npm test` harus lolos. CI menjalankan ketiganya di tiap pull request.
-- Perubahan perilaku menyertakan uji. Beri nomor lanjutan (`WB-` atau `BB-`) dan tambahkan barisnya ke `docs/08-kasus-uji.md`.
-- Penyedia bawaan diubah di `src/providers/defaults.ts`, bukan lewat percabangan di kode.
-- Perubahan antarmuka menyertakan tangkapan layar dalam mode terang dan gelap.
-- Perubahan perilaku ikut memperbarui dokumen yang menyebutnya.
-- Pull request di-merge dengan squash, jadi satu pull request menjadi satu commit di `main`. Cabangnya dihapus setelah merge.
+- One pull request, one thing. A new parser and an unrelated bug fix are separate.
+- The title uses the same form as a commit message.
+- The description answers three things: what changed, why, and how you tested it.
+- `npm run lint`, `npm run typecheck`, and `npm test` must pass. CI runs all three on every pull request.
+- Behavior changes include tests. Give them the next number (`WB-` or `BB-`) and add their row to `docs/08-kasus-uji.md`.
+- Built-in providers are changed in `DEFAULT_PROVIDERS` in `src/providers.ts`, not through branching in the code.
+- UI changes include screenshots in light and dark mode.
+- Behavior changes also update the documents that mention that behavior.
+- Pull requests are squash merged, so one pull request becomes one commit on `main`. The branch is deleted after merging.
 
-Daftar periksa untuk parser baru:
+Checklist for a new parser:
 
-- [ ] Satu berkas di `src/parsers/`, tanpa akses database dan jaringan
-- [ ] Pengirim dikenali dari domain, bukan dari alamat lengkap
-- [ ] Subjek yang diterima ditulis sebagai allowlist
-- [ ] Fixture sudah disamarkan sesuai tabel di atas
-- [ ] Ada tes untuk tiap subjek di allowlist, dan satu tes untuk email yang harus ditolak
-- [ ] Penyedia ditambahkan ke tabel di `docs/05-strategi-parser.md`
+- [ ] One file in `src/parsers/`, with no database or network access
+- [ ] The sender is recognized by domain, not by full address
+- [ ] Accepted subjects are written as an allowlist
+- [ ] Fixtures are anonymized according to the table above
+- [ ] There is a test for each subject in the allowlist, and one test for an email that must be rejected
+- [ ] The provider is added to the table in `docs/05-strategi-parser.md`
 
-## Versi
+## Versions
 
-Versi mengikuti semver dan ditandai dengan tag `v0.1.0`, `v0.2.0`, dan seterusnya. Selama masih `0.x`, skema dan konfigurasi boleh berubah di antara versi, dan perubahannya ditulis di catatan rilis.
+Versions follow semver and are marked with the tags `v0.1.0`, `v0.2.0`, and so on. While still at `0.x`, the schema and configuration may change between versions, and the changes are written in the release notes.
 
-## Melaporkan celah keamanan
+## Reporting security vulnerabilities
 
-Jangan membuka issue publik untuk celah keamanan. Pakai tombol "Report a vulnerability" di tab Security repo, supaya laporannya hanya terbaca pemelihara sampai ada perbaikan.
+Do not open a public issue for a security vulnerability. Use the "Report a vulnerability" button in the repo's Security tab, so the report is only readable by maintainers until there is a fix.
 
-## Sikap
+## Conduct
 
-Bahas kodenya, bukan orangnya. Pertanyaan pemula diterima. Pemelihara boleh menutup diskusi yang berubah menjadi serangan pribadi.
+Discuss the code, not the person. Beginner questions are welcome. Maintainers may close a discussion that turns into personal attacks.
 
-## Lisensi
+## License
 
-Wragad berlisensi AGPL-3.0, lihat [LICENSE](LICENSE). Artinya untuk kamu:
+Wragad is licensed under AGPL-3.0, see [LICENSE](LICENSE). What it means for you:
 
-- Kamu bebas memakai, mengubah, dan membagikan Wragad.
-- Kalau kamu membagikan versi ubahanmu, atau menjalankannya sebagai layanan yang dipakai orang lain lewat jaringan, kode ubahan itu harus kamu buka dengan lisensi yang sama.
-- Memakainya sendiri di komputermu tidak mewajibkan apa pun.
+- You are free to use, change, and share Wragad.
+- If you share your changed version, or run it as a service that other people use over a network, you must open the changed code under the same license.
+- Using it yourself on your own computer does not require anything.
 
-Dengan mengirim pull request, kamu setuju kontribusimu dilisensikan dengan syarat yang sama. Tidak ada perjanjian tambahan yang perlu ditandatangani. Dependensi baru harus berlisensi yang cocok dengan AGPL-3.0, misalnya MIT, BSD, atau Apache-2.0.
+By sending a pull request, you agree that your contribution is licensed under the same terms. There is no extra agreement to sign. New dependencies must have a license compatible with AGPL-3.0, for example MIT, BSD, or Apache-2.0.

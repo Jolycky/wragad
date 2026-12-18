@@ -5,12 +5,12 @@ import { messagePage } from './web.js'
 import { type ReviewNotice, reviewPage } from './web-tinjau.js'
 
 // Hasil baca dibawa lewat alamat sesudah redirect, dalam bentuk "transaksi-bukan-gagal".
-const summaryParam = (s: ReadSummary) => `dibaca=${s.added}-${s.skipped}-${s.failed}${s.stopped ? `&henti=${s.stopped}` : ''}`
+const summaryParam = (s: ReadSummary) => `read=${s.added}-${s.skipped}-${s.failed}${s.stopped ? `&stopped=${s.stopped}` : ''}`
 
 function summaryOf(c: Context): ReadSummary | undefined {
-  const match = /^(\d+)-(\d+)-(\d+)$/.exec(c.req.query('dibaca') ?? '')
+  const match = /^(\d+)-(\d+)-(\d+)$/.exec(c.req.query('read') ?? '')
   if (!match) return undefined
-  const stopped = c.req.query('henti')
+  const stopped = c.req.query('stopped')
   return {
     added: Number(match[1]),
     skipped: Number(match[2]),
@@ -26,16 +26,16 @@ export function reviewRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps:
     return Number.isInteger(id) && id > 0 ? id : null
   }
 
-  app.get('/tinjau', async (c) => {
+  app.get('/review', async (c) => {
     const { store, ai } = deps(c.env)
-    const deleted = Number(c.req.query('dihapus'))
+    const deleted = Number(c.req.query('deleted'))
     const notice: ReviewNotice | undefined =
-      c.req.query('benar') !== undefined
-        ? { kind: 'benar' }
-        : c.req.query('dipulihkan') !== undefined
-          ? { kind: 'dipulihkan' }
+      c.req.query('confirmed') !== undefined
+        ? { kind: 'confirmed' }
+        : c.req.query('restored') !== undefined
+          ? { kind: 'restored' }
           : Number.isInteger(deleted) && deleted > 0
-            ? { kind: 'dihapus', id: deleted }
+            ? { kind: 'deleted', id: deleted }
             : undefined
     const stats = await store.emailStats()
     return c.html(
@@ -50,14 +50,14 @@ export function reviewRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps:
     )
   })
 
-  app.post('/tinjau/baca', async (c) => {
+  app.post('/review/read', async (c) => {
     const { store, ai } = deps(c.env)
     if (!ai) return c.notFound()
-    return c.redirect(`/tinjau?${summaryParam(await readPending(store, ai))}`, 303)
+    return c.redirect(`/review?${summaryParam(await readPending(store, ai))}`, 303)
   })
 
   // Tombol "Baca dengan AI" di halaman satu email.
-  app.post('/email/:id/baca', async (c) => {
+  app.post('/email/:id/read', async (c) => {
     const { store, ai } = deps(c.env)
     const id = idOf(c)
     const email = id ? await store.getEmail(id) : null
@@ -66,24 +66,24 @@ export function reviewRoutes<E extends object>(app: Hono<{ Bindings: E }>, deps:
       await readEmail(store, ai, email)
     } catch (err) {
       if (!(err instanceof AiUnavailable)) throw err
-      console.error(`Pembaca AI gagal (${err.reason}):`, err.message)
+      console.error(`AI reader failed (${err.reason}):`, err.message)
       return c.redirect(`/email/${email.id}?ai=${err.reason}`, 303)
     }
     return c.redirect(`/email/${email.id}`, 303)
   })
 
-  app.post('/transaksi/:id/benar', async (c) => {
+  app.post('/transactions/:id/confirm', async (c) => {
     const id = idOf(c)
     if (!id || !(await deps(c.env).store.confirmTransaction(id))) {
       return c.html(
         messagePage(
-          'Transaksi tidak ditemukan',
-          `Tidak ada transaksi dengan nomor "${c.req.param('id')}" yang bisa ditandai benar.`,
-          'Mungkin transaksinya sudah dibuang dari antrean.',
+          'Transaction not found',
+          `There is no transaction with ID "${c.req.param('id')}" that can be confirmed.`,
+          'The transaction may already have been removed from the queue.',
         ),
         404,
       )
     }
-    return c.redirect('/tinjau?benar', 303)
+    return c.redirect('/review?confirmed', 303)
   })
 }

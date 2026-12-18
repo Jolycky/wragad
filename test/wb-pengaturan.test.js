@@ -25,17 +25,17 @@ function setup() {
 
 // Penyedia uji. Domainnya memakai akhiran .test yang tidak pernah dipakai sungguhan.
 const provider = (over = {}) => ({ id: 1, name: '[UJI] Bank', domain: 'bank.test', acceptWords: '', rejectWords: '', active: true, ...over })
-const clashAgain = async (post) => (await post('/pengaturan/kategori/2', { nama: '[uji] A' })).text()
+const clashAgain = async (post) => (await post('/settings/categories/2', { nama: '[uji] A' })).text()
 const pform = (over = {}) => ({ nama: '[UJI] Bank', domain: 'bank.test', kata_terima: '', kata_tolak: '', aktif: 'ya', ...over })
 
-test('WB-130 senderDomain mengambil domain dari alamat polos maupun yang bernama', () => {
+test('WB-130 senderDomain takes the domain from plain and named addresses', () => {
   assert.equal(senderDomain('a@bank.test'), 'bank.test')
   assert.equal(senderDomain('Nama Bank <Info@Mail.Bank.TEST>'), 'mail.bank.test')
   assert.equal(senderDomain('"a@palsu.test" <b@bank.test>'), 'bank.test')
   assert.equal(senderDomain('bank.test'), 'bank.test')
 })
 
-test('WB-131 classify: domain yang sama dan subdomainnya diterima, domain yang hanya mirip tidak', () => {
+test('WB-131 classify: the same domain and its subdomains are accepted, look-alike domains are not', () => {
   const list = [provider()]
   assert.equal(classify('a@bank.test', 'x', list), 'baru')
   assert.equal(classify('a@mail.bank.test', 'x', list), 'baru')
@@ -50,7 +50,7 @@ test('WB-131 classify: domain yang sama dan subdomainnya diterima, domain yang h
   assert.equal(classify('a@bank.test', 'x', specific), 'baru')
 })
 
-test('WB-132 classify: penyedia mati diabaikan, kata tolak menang, kata terima wajib ada kalau diisi', () => {
+test('WB-132 classify: an off provider is ignored, reject words win, accept words are required if set', () => {
   assert.equal(classify('a@bank.test', 'x', [provider({ active: false })]), 'diabaikan')
   const rules = [provider({ acceptWords: 'Transfer, Pembayaran', rejectWords: 'tidak berhasil' })]
   assert.equal(classify('a@bank.test', 'TRANSFER masuk', rules), 'baru')
@@ -60,7 +60,7 @@ test('WB-132 classify: penyedia mati diabaikan, kata tolak menang, kata terima w
   assert.equal(classify('a@bank.test', null, [provider()]), 'baru')
 })
 
-test('WB-133 formulir penyedia: alamat lengkap dipotong jadi domain, isian salah diberi pesan', () => {
+test('WB-133 provider form: a full address is cut to its domain, wrong input gets a message', () => {
   const ok = readProviderForm(pform({ domain: ' Info@Mail.Bank.TEST ', aktif: '' }))
   assert.deepEqual(ok.fields, { name: '[UJI] Bank', domain: 'mail.bank.test', acceptWords: '', rejectWords: '', active: false })
   for (const domain of ['', 'bank', 'bank .test', 'bank.test/x', '-', 'a@', '-bank.test', 'bank-.test', 'bank.-test']) {
@@ -71,7 +71,7 @@ test('WB-133 formulir penyedia: alamat lengkap dipotong jadi domain, isian salah
   assert.equal(bad.fields, null)
 })
 
-test('WB-134 bawaan dipasang sekali saja: penyedia yang diubah pemakai tidak ditimpa lagi', async () => {
+test('WB-134 defaults are installed only once: providers the user changed are not overwritten', async () => {
   const { store } = setup()
   const first = await loadProviders(store)
   assert.equal(first.length, DEFAULT_PROVIDERS.length)
@@ -83,7 +83,7 @@ test('WB-134 bawaan dipasang sekali saja: penyedia yang diubah pemakai tidak dit
   assert.equal(second.some((p) => p.domain === 'seabank.co.id'), false)
 })
 
-test('WB-135 penyimpanan penyedia: domain unik saat menambah maupun mengubah, aktif kembali sebagai boolean', async () => {
+test('WB-135 provider storage: domains are unique when adding and editing, active comes back as a boolean', async () => {
   const { store } = setup()
   const fields = { name: '[UJI] A', domain: 'a.test', acceptWords: 'x', rejectWords: 'y', active: true }
   assert.equal(await store.addProvider(fields), true)
@@ -95,10 +95,10 @@ test('WB-135 penyimpanan penyedia: domain unik saat menambah maupun mengubah, ak
   assert.equal(await store.updateProvider(b.id, { ...fields, domain: 'b.test', active: false }), true)
   assert.equal((await store.getProvider(b.id)).active, false)
   assert.equal(await store.getProvider(999), null)
-  await assert.rejects(store.addProvider({ ...fields, domain: 'Besar.test' }), 'domain harus huruf kecil')
+  await assert.rejects(store.addProvider({ ...fields, domain: 'Besar.test' }), 'the domain must be lowercase')
 })
 
-test('WB-136 penyimpanan pengaturan dan kategori: nilai ditimpa, ganti nama menolak nama kembar', async () => {
+test('WB-136 settings and category storage: values are overwritten, renaming rejects duplicate names', async () => {
   const { store } = setup()
   assert.equal(await store.getSetting('nama'), null)
   await store.setSetting('nama', 'a')
@@ -114,7 +114,7 @@ test('WB-136 penyimpanan pengaturan dan kategori: nilai ditimpa, ganti nama meno
   assert.equal(a.name, '[UJI] A')
 })
 
-test('WB-137 ingest memberi status menurut aturan, dan tanpa aturan semuanya baru', async () => {
+test('WB-137 ingest sets the status by the rules, and without rules everything is baru', async () => {
   const { store } = setup()
   const mail = (id, from) => ({ messageId: id, from, subject: '[UJI]' })
   await ingest(store, mail('1', 'a@bank.test'), [provider()])
@@ -126,71 +126,71 @@ test('WB-137 ingest memberi status menurut aturan, dan tanpa aturan semuanya bar
   assert.deepEqual(stats, { baru: 2, diabaikan: 1 })
 })
 
-test('WB-140 layar Sumber: menjelaskan aturannya, memuat penyedia bawaan, dan jujur bahwa penarik Gmail belum ada', async () => {
-  const html = await (await setup().get('/sumber')).text()
-  assert.match(html, /<h1>Sumber email<\/h1>/)
-  assert.match(html, /tetap\s+disimpan utuh, hanya ditandai Diabaikan\./)
-  assert.match(html, /<div class="kosong"><h3>Belum ada email yang masuk<\/h3><p>\s*Di Docker, email masuk lewat penarik Gmail atau pintu webhook/)
-  assert.equal(html.match(/href="\/sumber\/\d+"/g).length, DEFAULT_PROVIDERS.length)
-  assert.match(html, /<span class="subjek">Mandiri \(Livin\)<\/span><span class="pengirim">bankmandiri\.co\.id · menolak subjek berisi: Tidak Berhasil<\/span>/)
-  assert.match(html, /<span class="subjek">GoPay<\/span>.*?<span class="lencana">Mati<\/span>/s)
-  assert.doesNotMatch(html, /Pasang lagi/)
+test('WB-140 Sources screen: explains the rules, lists the default providers, and is honest when no email has arrived', async () => {
+  const html = await (await setup().get('/sources')).text()
+  assert.match(html, /<h1>Email sources<\/h1>/)
+  assert.match(html, /still saved in full, only\s+marked Ignored\./)
+  assert.match(html, /<div class="kosong"><h3>No emails have arrived yet<\/h3><p>\s*In Docker, emails arrive through the Gmail puller or the webhook/)
+  assert.equal(html.match(/href="\/sources\/\d+"/g).length, DEFAULT_PROVIDERS.length)
+  assert.match(html, /<span class="subjek">Mandiri \(Livin\)<\/span><span class="pengirim">bankmandiri\.co\.id · rejects subjects containing: Tidak Berhasil<\/span>/)
+  assert.match(html, /<span class="subjek">GoPay<\/span>.*?<span class="lencana">Off<\/span>/s)
+  assert.doesNotMatch(html, /Restore/)
 })
 
-test('WB-141 layar Sumber menghitung email per status setelah ada yang masuk', async () => {
+test('WB-141 the Sources screen counts emails per status once some have arrived', async () => {
   const { store, get } = setup()
   await ingest(store, { messageId: '1', from: 'a@seabank.co.id', subject: '[UJI]' }, await loadProviders(store))
   await ingest(store, { messageId: '2', from: 'a@lain.test', subject: '[UJI]' }, await loadProviders(store))
-  const html = await (await get('/sumber')).text()
+  const html = await (await get('/sources')).text()
   const rows = [...html.matchAll(/<tr><td>([^<]+)<\/td><td class="kanan">(\d+)<\/td>/g)].map((m) => [m[1], m[2]]).sort()
-  assert.deepEqual(rows, [['Belum diproses', '1'], ['Diabaikan', '1']])
-  assert.equal(html.match(/<td class="kanan lentur">\d{1,2} \S+ \d{4}, \d{2}\.\d{2} WIB<\/td>/g).length, 2, 'kapan terakhir masuk')
+  assert.deepEqual(rows, [['Ignored', '1'], ['Not processed', '1']])
+  assert.equal(html.match(/<td class="kanan lentur">\d{1,2} \S+ \d{4}, \d{2}:\d{2} WIB<\/td>/g).length, 2, 'when the last one arrived')
 })
 
-test('WB-142 menambah penyedia: tersimpan, muncul di daftar, dan domain kembar ditolak dengan pesan di kolomnya', async () => {
+test('WB-142 adding a provider: saved, shown in the list, and a duplicate domain is rejected with a message on its field', async () => {
   const { get, post } = setup()
-  await get('/sumber')
-  const res = await post('/sumber', pform({ kata_terima: 'Transfer' }))
-  assert.equal(res.headers.get('location'), '/sumber?tersimpan')
-  const html = await (await get('/sumber?tersimpan')).text()
-  assert.match(html, /role="status"><p>Tersimpan\.<\/p>/)
-  assert.match(html, /\[UJI\] Bank<\/span><span class="pengirim">bank\.test · hanya subjek berisi: Transfer</)
-  const twin = await post('/sumber', pform())
+  await get('/sources')
+  const res = await post('/sources', pform({ kata_terima: 'Transfer' }))
+  assert.equal(res.headers.get('location'), '/sources?saved')
+  const html = await (await get('/sources?saved')).text()
+  assert.match(html, /role="status"><p>Saved\.<\/p>/)
+  assert.match(html, /\[UJI\] Bank<\/span><span class="pengirim">bank\.test · only subjects containing: Transfer</)
+  const twin = await post('/sources', pform())
   assert.equal(twin.status, 400)
-  assert.match(await twin.text(), /id="f-domain-salah">Perlu diperbaiki: Domain ini sudah dipakai penyedia lain\./)
-  const bad = await post('/sumber', pform({ domain: 'bukan domain' }))
+  assert.match(await twin.text(), /id="f-domain-salah">Fix this: Another provider already uses this domain\./)
+  const bad = await post('/sources', pform({ domain: 'bukan domain' }))
   assert.equal(bad.status, 400)
   assert.match(await bad.text(), /value="\[UJI\] Bank"/)
 })
 
-test('WB-143 mengubah penyedia: formulir terisi, centang yang dikosongkan mematikan, nomor asing dijawab 404', async () => {
+test('WB-143 editing a provider: the form is filled, an unchecked box turns it off, unknown IDs get a 404', async () => {
   const { get, post, store } = setup()
   const sea = (await loadProviders(store)).find((p) => p.domain === 'seabank.co.id')
-  const html = await (await get(`/sumber/${sea.id}`)).text()
-  assert.match(html, /<h1>Ubah penyedia<\/h1>/)
+  const html = await (await get(`/sources/${sea.id}`)).text()
+  assert.match(html, /<h1>Edit provider<\/h1>/)
   assert.match(html, /value="seabank\.co\.id"/)
   assert.match(html, /name="aktif" value="ya" checked/)
   const { aktif, ...off } = pform({ nama: 'SeaBank', domain: 'seabank.co.id' })
-  assert.equal((await post(`/sumber/${sea.id}`, off)).status, 303)
+  assert.equal((await post(`/sources/${sea.id}`, off)).status, 303)
   assert.equal((await store.getProvider(sea.id)).active, false)
   for (const id of ['999', 'abc', '0']) {
-    assert.equal((await get(`/sumber/${id}`)).status, 404, id)
-    assert.equal((await post(`/sumber/${id}`, pform())).status, 404, id)
+    assert.equal((await get(`/sources/${id}`)).status, 404, id)
+    assert.equal((await post(`/sources/${id}`, pform())).status, 404, id)
   }
 })
 
-test('WB-144 penyedia bawaan yang hilang bisa dipasang lagi tanpa menyentuh yang lain', async () => {
+test('WB-144 missing default providers can be restored without touching the others', async () => {
   const { get, post, store } = setup()
   const sea = (await loadProviders(store)).find((p) => p.domain === 'seabank.co.id')
   await store.updateProvider(sea.id, { name: '[UJI] Diubah', domain: 'diubah.test', acceptWords: '', rejectWords: '', active: true })
-  assert.match(await (await get('/sumber')).text(), /Pasang lagi 1 penyedia bawaan/)
-  assert.equal((await post('/sumber/bawaan')).headers.get('location'), '/sumber?bawaan')
+  assert.match(await (await get('/sources')).text(), /Restore 1 default provider/)
+  assert.equal((await post('/sources/defaults')).headers.get('location'), '/sources?defaults')
   const domains = (await store.listProviders()).map((p) => p.domain)
   assert.ok(domains.includes('seabank.co.id') && domains.includes('diubah.test'))
   assert.equal(domains.length, DEFAULT_PROVIDERS.length + 1)
 })
 
-test('WB-145 webhook memakai aturan penyedia yang tersimpan', async () => {
+test('WB-145 the webhook uses the saved provider rules', async () => {
   const store = sqliteStore(join(tempDir(), 'uji.db'), './migrations')
   const app = createApp(() => ({ store, webhookSecret: 's', allowedHosts: ['localhost'] }))
   const send = (body) =>
@@ -206,50 +206,50 @@ test('WB-145 webhook memakai aturan penyedia yang tersimpan', async () => {
   assert.deepEqual(byId, { 1: 'baru', 2: 'diabaikan', 3: 'diabaikan' })
 })
 
-test('WB-150 layar Pengaturan kosong: nama, keadaan kosong kategori, dan penjelasan soal rahasia', async () => {
-  const html = await (await setup().get('/pengaturan')).text()
-  assert.match(html, /<h1>Pengaturan<\/h1>/)
-  assert.match(html, /<label for="f-nama">Nama<\/label>/)
-  assert.match(html, /<div class="kosong"><h3>Belum ada kategori<\/h3><p>\s*Setelah ada, pilihan kategori muncul di formulir transaksi/)
-  assert.match(html, /tidak disimpan di database dan tidak bisa diubah dari halaman web/)
+test('WB-150 empty Settings screen: name, empty category state, and a note about secrets', async () => {
+  const html = await (await setup().get('/settings')).text()
+  assert.match(html, /<h1>Settings<\/h1>/)
+  assert.match(html, /<label for="f-nama">Name<\/label>/)
+  assert.match(html, /<div class="kosong"><h3>No categories yet<\/h3><p>\s*Once you have some, the transaction form lets you pick a category/)
+  assert.match(html, /are not stored in the database and cannot be changed from the web pages/)
 })
 
-test('WB-151 nama tampilan: tersimpan, tampil di ringkasan bulan, boleh dikosongkan lagi, terlalu panjang ditolak', async () => {
+test('WB-151 display name: saved, shown on the overview, can be cleared again, too long is rejected', async () => {
   const { get, post } = setup()
-  assert.equal((await post('/pengaturan/nama', { nama: ' [UJI] Pemilik ' })).headers.get('location'), '/pengaturan?tersimpan')
-  assert.match(await (await get('/pengaturan')).text(), /value="\[UJI\] Pemilik"/)
-  assert.match(await (await get('/bulan?bulan=2026-01')).text(), /<p class="ringkas">Catatan keuangan \[UJI\] Pemilik\.<\/p>/)
-  await post('/pengaturan/nama', { nama: '' })
-  assert.doesNotMatch(await (await get('/bulan?bulan=2026-01')).text(), /Catatan keuangan/)
-  assert.equal((await post('/pengaturan/nama', { nama: 'n'.repeat(61) })).status, 400)
+  assert.equal((await post('/settings/name', { nama: ' [UJI] Pemilik ' })).headers.get('location'), '/settings?saved')
+  assert.match(await (await get('/settings')).text(), /value="\[UJI\] Pemilik"/)
+  assert.match(await (await get('/overview?month=2026-01')).text(), /<p class="ringkas">Financial records for \[UJI\] Pemilik\.<\/p>/)
+  await post('/settings/name', { nama: '' })
+  assert.doesNotMatch(await (await get('/overview?month=2026-01')).text(), /Financial records for/)
+  assert.equal((await post('/settings/name', { nama: 'n'.repeat(61) })).status, 400)
 })
 
-test('WB-152 kategori: tambah, kembar ditolak dengan pesan, ganti nama, nama kosong ditolak, nomor asing 404', async () => {
+test('WB-152 categories: add, duplicates rejected with a message, rename, empty name rejected, unknown ID 404', async () => {
   const { get, post } = setup()
-  assert.equal((await post('/pengaturan/kategori', { nama: '[UJI] A' })).status, 303)
-  const twin = await post('/pengaturan/kategori', { nama: '[UJI] A' })
+  assert.equal((await post('/settings/categories', { nama: '[UJI] A' })).status, 303)
+  const twin = await post('/settings/categories', { nama: '[UJI] A' })
   assert.equal(twin.status, 400)
-  assert.match(await twin.text(), /id="f-kategori-salah">Perlu diperbaiki: Kategori dengan nama itu sudah ada\./)
-  assert.equal((await post('/pengaturan/kategori', { nama: ' ' })).status, 400)
-  await post('/pengaturan/kategori', { nama: '[UJI] B' })
-  assert.equal((await post('/pengaturan/kategori/2', { nama: '[UJI] C' })).status, 303)
-  const clash = await post('/pengaturan/kategori/2', { nama: '[UJI] A' })
+  assert.match(await twin.text(), /id="f-kategori-salah">Fix this: A category with that name already exists\./)
+  assert.equal((await post('/settings/categories', { nama: ' ' })).status, 400)
+  await post('/settings/categories', { nama: '[UJI] B' })
+  assert.equal((await post('/settings/categories/2', { nama: '[UJI] C' })).status, 303)
+  const clash = await post('/settings/categories/2', { nama: '[UJI] A' })
   assert.equal(clash.status, 400)
-  assert.match(await clash.text(), /id="f-nama-2-salah">Perlu diperbaiki: Nama itu sudah dipakai kategori lain\./)
-  const html = await (await get('/pengaturan')).text()
-  assert.match(html, /<label for="f-nama-2">Nama kategori \[UJI\] C<\/label>/)
-  assert.match(html, /Kategori belum bisa dihapus/)
-  assert.equal((await post('/pengaturan/kategori/999', { nama: 'x' })).status, 404)
-  assert.equal((await post('/pengaturan/kategori', { nama: '[uji] a' })).status, 400, 'beda huruf besar kecil saja tetap kembar')
-  assert.match(await clashAgain(post), /value="\[uji\] A"/, 'ketikan yang ditolak tetap ada di isiannya')
+  assert.match(await clash.text(), /id="f-nama-2-salah">Fix this: Another category already uses that name\./)
+  const html = await (await get('/settings')).text()
+  assert.match(html, /<label for="f-nama-2">New name for category \[UJI\] C<\/label>/)
+  assert.match(html, /Categories cannot be deleted yet/)
+  assert.equal((await post('/settings/categories/999', { nama: 'x' })).status, 404)
+  assert.equal((await post('/settings/categories', { nama: '[uji] a' })).status, 400, 'a difference only in letter case is still a duplicate')
+  assert.match(await clashAgain(post), /value="\[uji\] A"/, 'the rejected input stays in its field')
 })
 
-test('WB-153 isi formulir Sumber dan Pengaturan ditampilkan sebagai huruf, bukan tag', async () => {
+test('WB-153 Sources and Settings form input is shown as text, not tags', async () => {
   const { get, post } = setup()
-  assert.equal((await post('/sumber', pform({ nama: '<script>alert(1)</script>', kata_tolak: '<b>x</b>' }))).status, 303)
-  assert.equal((await post('/pengaturan/nama', { nama: '<img src=x onerror=alert(1)>' })).status, 303)
-  assert.equal((await post('/pengaturan/kategori', { nama: '<i>k</i>' })).status, 303)
-  for (const path of ['/sumber', '/pengaturan', '/bulan']) {
+  assert.equal((await post('/sources', pform({ nama: '<script>alert(1)</script>', kata_tolak: '<b>x</b>' }))).status, 303)
+  assert.equal((await post('/settings/name', { nama: '<img src=x onerror=alert(1)>' })).status, 303)
+  assert.equal((await post('/settings/categories', { nama: '<i>k</i>' })).status, 303)
+  for (const path of ['/sources', '/settings', '/overview']) {
     assert.doesNotMatch(await (await get(path)).text(), /<script>alert|<img src=x|<b>x<\/b>|<i>k<\/i>/, path)
   }
 })

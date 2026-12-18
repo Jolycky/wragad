@@ -1,6 +1,6 @@
 import { DEFAULT_PROVIDERS, type ProviderFormErrors, type ProviderFormValues, ruleWords } from './providers.js'
 import type { Category, EmailStat, Provider } from './store.js'
-import { EmptyState, formatWib, Layout, STATUS_LABELS } from './web.js'
+import { count, EmptyState, formatWib, Layout, STATUS_LABELS } from './web.js'
 import { Field } from './web-transaksi.js'
 
 // Aturan yang hanya berisi koma tidak punya kata, jadi tidak ditampilkan sebagai aturan.
@@ -10,11 +10,11 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
   const { providers, stats } = props
   const missing = DEFAULT_PROVIDERS.filter((d) => !providers.some((p) => p.domain === d.domain)).length
   return (
-    <Layout title="Sumber email" current="sumber">
-      <h1>Sumber email</h1>
+    <Layout title="Email sources" current="sources">
+      <h1>Email sources</h1>
       <p class="ringkas">
-        Email dari penyedia yang aktif di daftar ini, dengan subjek yang lolos aturannya, masuk antrean untuk dibaca
-        sebagai transaksi. Email lain tetap disimpan utuh, hanya ditandai Diabaikan.
+        Emails from the active providers in this list, with subjects that pass their rules, join the queue to be read as
+        transactions. Other emails are still saved in full, only marked Ignored.
       </p>
       {props.notice && (
         <div class="kabar" role="status">
@@ -24,14 +24,15 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
 
       <section class="kartu">
         <header class="kartu-kepala">
-          <h2>Email yang sudah masuk</h2>
+          <h2>Emails received so far</h2>
         </header>
         <div class="isi">
           {stats.length === 0 ? (
-            <EmptyState title="Belum ada email yang masuk" as="h3">
+            <EmptyState title="No emails have arrived yet" as="h3">
               <p>
-                Di Docker, email masuk lewat penarik Gmail atau pintu webhook. Di Cloudflare, lewat Email Routing. Caranya
-                ada di README, bagian "Menarik email dari Gmail", "Mengirim email uji", dan "Di Cloudflare Workers".
+                In Docker, emails arrive through the Gmail puller or the webhook. On Cloudflare, they arrive through Email
+                Routing. How to set these up is in the README, sections "Pulling email from Gmail", "Sending a test email",
+                and "On Cloudflare Workers".
               </p>
             </EmptyState>
           ) : (
@@ -40,10 +41,10 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
                 <tr>
                   <th scope="col">Status</th>
                   <th scope="col" class="kanan">
-                    Jumlah
+                    Count
                   </th>
                   <th scope="col" class="kanan lentur">
-                    Terakhir masuk
+                    Last received
                   </th>
                 </tr>
               </thead>
@@ -63,26 +64,26 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
 
       <section class="kartu">
         <header class="kartu-kepala">
-          <h2>Penyedia yang dikenali</h2>
+          <h2>Recognized providers</h2>
         </header>
         <ul class="daftar">
             {providers.map((p) => (
               <li>
-                <a href={`/sumber/${p.id}`}>
+                <a href={`/sources/${p.id}`}>
                   <span>
                     <span class="subjek">{p.name}</span>
                     <span class="pengirim">
                       {[
                         p.domain,
-                        listWords(p.acceptWords) && `hanya subjek berisi: ${p.acceptWords}`,
-                        listWords(p.rejectWords) && `menolak subjek berisi: ${p.rejectWords}`,
+                        listWords(p.acceptWords) && `only subjects containing: ${p.acceptWords}`,
+                        listWords(p.rejectWords) && `rejects subjects containing: ${p.rejectWords}`,
                       ]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
                   </span>
                   <span class="sisi">
-                    <span class="lencana">{p.active ? 'Aktif' : 'Mati'}</span>
+                    <span class="lencana">{p.active ? 'Active' : 'Off'}</span>
                   </span>
                 </a>
               </li>
@@ -90,15 +91,15 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
         </ul>
       </section>
       <p class="aksi">
-        <a class="tombol" href="/sumber/baru">
-          Tambah penyedia
+        <a class="tombol" href="/sources/new">
+          Add provider
         </a>
       </p>
       {missing > 0 && (
-        <form method="post" action="/sumber/bawaan">
+        <form method="post" action="/sources/defaults">
           <p class="aksi">
             <button class="tombol kedua" type="submit">
-              Pasang lagi {missing} penyedia bawaan
+              Restore {count(missing, 'default provider')}
             </button>
           </p>
         </form>
@@ -110,43 +111,43 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
 export function providerFormPage(props: { id?: number; values: ProviderFormValues; errors: ProviderFormErrors }) {
   const { id, values, errors } = props
   const editing = id !== undefined
-  const title = editing ? 'Ubah penyedia' : 'Tambah penyedia'
+  const title = editing ? 'Edit provider' : 'Add provider'
   const errorCount = Object.keys(errors).length
   return (
-    <Layout title={title} current="sumber">
-      <a class="kembali" href="/sumber">
-        Kembali ke sumber email
+    <Layout title={title} current="sources">
+      <a class="kembali" href="/sources">
+        Back to email sources
       </a>
       <h1>{title}</h1>
       {errorCount > 0 && (
         <p class="salah" role="alert">
-          Belum tersimpan. Ada {errorCount} isian yang perlu diperbaiki.
+          Not saved. {errorCount === 1 ? '1 field needs' : `${errorCount} fields need`} fixing.
         </p>
       )}
-      <form class="isian kartu" method="post" action={editing ? `/sumber/${id}` : '/sumber'}>
-        <Field name="nama" label="Nama penyedia" hint="Nama bank atau dompetnya, untuk kamu kenali di daftar." error={errors.nama}>
+      <form class="isian kartu" method="post" action={editing ? `/sources/${id}` : '/sources'}>
+        <Field name="nama" label="Provider name" hint="The bank or wallet name, so you can recognize it in the list." error={errors.nama}>
           {(attrs) => <input type="text" autocomplete="off" required maxlength={100} value={values.nama} {...attrs} />}
         </Field>
         <Field
           name="domain"
-          label="Domain pengirim"
-          hint="Bagian setelah @ pada alamat pengirim. Subdomainnya ikut dikenali. Alamat lengkap boleh ditempel, yang diambil domainnya."
+          label="Sender domain"
+          hint="The part after @ in the sender address. Its subdomains are recognized too. You can paste a full address; only the domain is kept."
           error={errors.domain}
         >
           {(attrs) => <input type="text" autocomplete="off" autocapitalize="none" required value={values.domain} {...attrs} />}
         </Field>
         <Field
           name="kata_terima"
-          label="Subjek yang diterima"
-          hint="Email hanya diterima kalau subjeknya memuat salah satu kata ini. Pisahkan dengan koma. Kosong berarti semua subjek diterima."
+          label="Accept words"
+          hint="An email is accepted only if its subject contains one of these words. Separate them with commas. Leave empty to accept every subject."
           error={errors.kata_terima}
         >
           {(attrs) => <input type="text" autocomplete="off" maxlength={300} value={values.kata_terima} {...attrs} />}
         </Field>
         <Field
           name="kata_tolak"
-          label="Subjek yang ditolak"
-          hint="Email diabaikan kalau subjeknya memuat salah satu kata ini. Pisahkan dengan koma. Boleh kosong."
+          label="Reject words"
+          hint="An email is ignored if its subject contains one of these words. Separate them with commas. Optional."
           error={errors.kata_tolak}
         >
           {(attrs) => <input type="text" autocomplete="off" maxlength={300} value={values.kata_tolak} {...attrs} />}
@@ -154,12 +155,12 @@ export function providerFormPage(props: { id?: number; values: ProviderFormValue
         <div class="pilihan">
           <label>
             <input type="checkbox" name="aktif" value="ya" checked={values.aktif === 'ya'} />
-            Aktif. Kalau tidak dicentang, email dari penyedia ini diabaikan.
+            Active. If unchecked, emails from this provider are ignored.
           </label>
         </div>
         <p class="aksi">
           <button class="tombol" type="submit">
-            {editing ? 'Simpan perubahan' : 'Simpan penyedia'}
+            {editing ? 'Save changes' : 'Save provider'}
           </button>
         </p>
       </form>
@@ -178,8 +179,8 @@ export function settingsPage(props: {
 }) {
   const errors = props.errors ?? {}
   return (
-    <Layout title="Pengaturan" current="pengaturan">
-      <h1>Pengaturan</h1>
+    <Layout title="Settings" current="settings">
+      <h1>Settings</h1>
       {props.notice && (
         <div class="kabar" role="status">
           <p>{props.notice}</p>
@@ -188,16 +189,16 @@ export function settingsPage(props: {
 
       <section class="kartu">
         <header class="kartu-kepala">
-          <h2>Nama tampilan</h2>
+          <h2>Display name</h2>
         </header>
         <div class="isi">
-        <form class="isian" method="post" action="/pengaturan/nama">
-          <Field name="nama" label="Nama" hint="Ditulis di halaman ringkasan bulan. Boleh kosong." error={errors.nama}>
+        <form class="isian" method="post" action="/settings/name">
+          <Field name="nama" label="Name" hint="Shown on the Overview page. Optional." error={errors.nama}>
             {(attrs) => <input type="text" autocomplete="name" maxlength={60} value={props.owner} {...attrs} />}
           </Field>
           <p class="aksi">
             <button class="tombol kedua" type="submit">
-              Simpan nama
+              Save name
             </button>
           </p>
         </form>
@@ -206,56 +207,56 @@ export function settingsPage(props: {
 
       <section class="kartu">
         <header class="kartu-kepala">
-          <h2>Kategori</h2>
+          <h2>Categories</h2>
         </header>
         <div class="isi">
         {props.categories.length === 0 ? (
-          <EmptyState title="Belum ada kategori" as="h3">
+          <EmptyState title="No categories yet" as="h3">
             <p>
-              Setelah ada, pilihan kategori muncul di formulir transaksi dan ringkasan bulan dirinci per kategori. Tambahkan
-              lewat isian di bawah.
+              Once you have some, the transaction form lets you pick a category and the Overview breaks expenses down by
+              category. Add one with the field below.
             </p>
           </EmptyState>
         ) : (
-          <p class="ringkas">Kategori belum bisa dihapus, karena transaksi lama masih menunjuk ke sana. Namanya bisa diganti.</p>
+          <p class="ringkas">Categories cannot be deleted yet, because older transactions still point to them. You can rename them.</p>
         )}
         {props.categories.map((c) => {
           const failed = errors.ganti?.id === c.id ? errors.ganti : undefined
           const error = failed?.message
           return (
-            <form class="isian" method="post" action={`/pengaturan/kategori/${c.id}`}>
-              <Field name={`nama-${c.id}`} label={`Nama kategori ${c.name}`} error={error}>
+            <form class="isian" method="post" action={`/settings/categories/${c.id}`}>
+              <Field name={`nama-${c.id}`} label={`New name for category ${c.name}`} error={error}>
                 {(attrs) => (
                   <input type="text" autocomplete="off" required maxlength={60} value={failed?.value ?? c.name} {...attrs} name="nama" />
                 )}
               </Field>
               <p class="aksi">
                 <button class="tombol kedua" type="submit">
-                  Ganti nama
+                  Rename
                 </button>
               </p>
             </form>
           )
         })}
-        <form class="isian" method="post" action="/pengaturan/kategori">
-          <Field name="kategori" label="Kategori baru" error={errors.kategori}>
+        <form class="isian" method="post" action="/settings/categories">
+          <Field name="kategori" label="New category" error={errors.kategori}>
             {(attrs) => (
               <input type="text" autocomplete="off" required maxlength={60} value={props.newCategory ?? ''} {...attrs} name="nama" />
             )}
           </Field>
           <p class="aksi">
             <button class="tombol" type="submit">
-              Tambah kategori
+              Add category
             </button>
           </p>
         </form>
         </div>
       </section>
 
-      <h2>Yang tidak diatur di sini</h2>
+      <h2>What you cannot set here</h2>
       <p class="ringkas">
-        Kata sandi, secret, dan kunci tidak disimpan di database dan tidak bisa diubah dari halaman web. Semuanya ada di
-        berkas .env di komputermu. Daftarnya ada di README.
+        Passwords, secrets, and keys are not stored in the database and cannot be changed from the web pages. They all
+        live in the .env file on your computer. The list is in the README.
       </p>
     </Layout>
   )

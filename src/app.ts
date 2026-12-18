@@ -64,7 +64,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   app.use(async (c, next) => {
     const allowed = deps(c.env).allowedHosts
     if (allowed && !allowed.includes(new URL(c.req.url).hostname)) {
-      return c.text('Nama host ini tidak dikenal. Buka aplikasi lewat http://localhost.', 403)
+      return c.text('This host name is not recognized. Open the app at http://localhost.', 403)
     }
     await next()
   })
@@ -107,7 +107,7 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   })
 
   // Tombol "Tarik email sekarang". Hasilnya disimpan penarik, lalu halaman daftar menampilkannya.
-  app.post('/sinkron', async (c) => {
+  app.post('/sync', async (c) => {
     const { sync } = deps(c.env)
     if (!sync) return c.notFound()
     await sync()
@@ -120,9 +120,9 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     if (!email) {
       return c.html(
         messagePage(
-          'Email tidak ditemukan',
-          `Tidak ada email dengan nomor "${c.req.param('id')}".`,
-          'Mungkin tautannya salah ketik, atau datanya sudah dihapus.',
+          'Email not found',
+          `There is no email with ID "${c.req.param('id')}".`,
+          'The link may have a typo, or the data has been deleted.',
         ),
         404,
       )
@@ -143,13 +143,13 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   // Pintu MCP. Tanpa token yang cocok tidak ada yang bisa membaca atau mencatat lewat sini.
   app.use(
     '/mcp',
-    bodyLimit({ maxSize: MAX_MCP_BYTES, onError: (c) => c.json({ error: 'badan permintaan lebih dari 1 MB' }, 413) }),
+    bodyLimit({ maxSize: MAX_MCP_BYTES, onError: (c) => c.json({ error: 'request body is larger than 1 MB' }, 413) }),
   )
   app.all('/mcp', async (c) => {
     const { mcp, mcpToken } = deps(c.env)
     if (!mcp || !mcpToken) return c.notFound()
     const given = c.req.header('Authorization')?.replace(/^Bearer /, '') ?? ''
-    if (!(await secretMatches(given, mcpToken))) return c.json({ error: 'token salah atau tidak ada' }, 401)
+    if (!(await secretMatches(given, mcpToken))) return c.json({ error: 'token is wrong or missing' }, 401)
     return mcp(c.req.raw)
   })
 
@@ -158,20 +158,20 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     '/webhooks/*',
     bodyLimit({
       maxSize: MAX_WEBHOOK_BYTES,
-      onError: (c) => c.json({ error: 'badan permintaan lebih dari 5 MB' }, 413),
+      onError: (c) => c.json({ error: 'request body is larger than 5 MB' }, 413),
     }),
   )
   app.post('/webhooks/email', async (c) => {
     const { store, webhookSecret, metrics } = deps(c.env)
     const given = c.req.header('Authorization')?.replace(/^Bearer /, '') ?? ''
     if (!(await secretMatches(given, webhookSecret))) {
-      return c.json({ error: 'secret salah atau tidak ada' }, 401)
+      return c.json({ error: 'secret is wrong or missing' }, 401)
     }
 
     const body = await c.req.json().catch(() => null)
     const email = parseIncoming(body)
     if (!email) {
-      return c.json({ error: 'butuh JSON dengan messageId dan from, kolom lain berupa teks' }, 400)
+      return c.json({ error: 'needs JSON with messageId and from; any other fields must be text' }, 400)
     }
 
     const status = await ingest(store, email, await loadProviders(store))
@@ -182,9 +182,9 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
   app.notFound((c) =>
     c.html(
       messagePage(
-        'Halaman tidak ditemukan',
-        `Tidak ada halaman di alamat ${new URL(c.req.url).pathname}.`,
-        'Periksa lagi alamatnya.',
+        'Page not found',
+        `There is no page at ${new URL(c.req.url).pathname}.`,
+        'Check the address and try again.',
       ),
       404,
     ),
@@ -195,25 +195,25 @@ export function createApp<E extends object>(deps: (env: E) => Deps) {
     if (err instanceof HTTPException && err.status < 500) {
       return c.html(
         messagePage(
-          'Permintaan ditolak',
-          'Formulir ini tidak dikirim dari halaman Wragad, atau isinya terlalu besar.',
-          'Buka lagi halamannya dari menu, lalu kirim ulang.',
+          'Request rejected',
+          'This form was not sent from a Wragad page, or its content is too large.',
+          'Open the page again from the menu, then send the form again.',
         ),
         err.status,
       )
     }
     console.error(err)
     if (new URL(c.req.url).pathname.startsWith('/webhooks/')) {
-      return c.json({ error: 'gagal menyimpan email' }, 500)
+      return c.json({ error: 'failed to save the email' }, 500)
     }
     const what = deps(c.env).showErrorDetail
-      ? `Database tidak menjawab seperti yang diharapkan: ${err.message}`
-      : 'Aplikasi gagal mengambil data. Rinciannya tercatat di log aplikasi.'
+      ? `The database did not respond as expected: ${err.message}`
+      : 'The app could not fetch data. The details are in the app log.'
     return c.html(
       messagePage(
-        'Halaman gagal dimuat',
+        'The page could not load',
         what,
-        'Coba muat ulang. Kalau tetap gagal, kemungkinan migrasi belum dijalankan.',
+        'Try reloading. If it still fails, the migrations have probably not been run.',
         true,
       ),
       500,

@@ -32,24 +32,24 @@ const row = (over = {}) => ({
   text: 'isi teks', html: null, headersJson: null, size: 8, ...over,
 })
 
-test('WB-30 /sehat menjawab "hidup"', async () => {
+test('WB-30 /sehat answers "hidup"', async () => {
   const res = await setup().get('/sehat')
   assert.equal(res.status, 200)
   assert.equal(await res.text(), 'hidup')
 })
 
-test('WB-31 daftar kosong menampilkan state kosong', async () => {
+test('WB-31 an empty list shows the empty state', async () => {
   const html = await (await setup().get('/')).text()
-  assert.match(html, /<div class="kosong"><h2>Belum ada email yang masuk<\/h2>/)
-  assert.match(html, /<a class="tombol" href="\/sumber">\s*Atur pengirim yang dikenali\s*<\/a>/)
-  assert.equal(html.match(/class="tombol"/g).length, 1, 'satu tombol utama')
-  assert.match(html, /Penarik Gmail belum diatur\. Isi GMAIL_USER dan GMAIL_APP_PASSWORD di berkas \.env/)
-  assert.match(html, /README, bagian &quot;Menarik email dari Gmail&quot;|README, bagian "Menarik email dari Gmail"/)
-  assert.doesNotMatch(html, /action="\/sinkron"/, 'tanpa penarik tidak ada tombol tarik')
+  assert.match(html, /<div class="kosong"><h2>No emails have arrived yet<\/h2>/)
+  assert.match(html, /<a class="tombol" href="\/sources">\s*Set up recognized senders\s*<\/a>/)
+  assert.equal(html.match(/class="tombol"/g).length, 1, 'one primary button')
+  assert.match(html, /The Gmail puller is not set up\. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the \.env file/)
+  assert.match(html, /README, section &quot;Pulling email from Gmail&quot;|README, section "Pulling email from Gmail"/)
+  assert.doesNotMatch(html, /action="\/sync"/, 'without a puller there is no pull button')
   assert.doesNotMatch(html, /class="daftar"/)
 })
 
-test('WB-32 daftar menampilkan subjek, pengirim, dan waktu dalam WIB', async () => {
+test('WB-32 the list shows subject, sender, and time in WIB', async () => {
   const { store, get } = setup()
   store.rows.push(row())
   const html = await (await get('/')).text()
@@ -57,35 +57,35 @@ test('WB-32 daftar menampilkan subjek, pengirim, dan waktu dalam WIB', async () 
   assert.match(html, /bank@contoh\.test/)
   // 17.30 UTC tanggal 1 adalah 00.30 WIB tanggal 2.
   assert.match(html, /2 Jan 2026/)
-  assert.match(html, /00\.30 WIB/)
+  assert.match(html, /00:30 WIB/)
   assert.match(html, /href="\/email\/1"/)
 })
 
-test('WB-33 email tanpa subjek diberi label', async () => {
+test('WB-33 an email without a subject gets a label', async () => {
   const { store, get } = setup()
   store.rows.push(row({ subject: null }))
-  assert.match(await (await get('/')).text(), /\(tanpa subjek\)/)
-  assert.match(await (await get('/email/1')).text(), /\(tanpa subjek\)/)
+  assert.match(await (await get('/')).text(), /\(no subject\)/)
+  assert.match(await (await get('/email/1')).text(), /\(no subject\)/)
 })
 
-test('WB-34 halaman email menampilkan semua kolom', async () => {
+test('WB-34 the email page shows every field', async () => {
   const { store, get } = setup()
   store.rows.push(row({ envelopeSender: 'amplop@contoh.test', html: '<p>isi</p>' }))
   const html = await (await get('/email/1')).text()
-  for (const text of ['Subjek uji', 'amplop@contoh.test', 'm1', 'isi teks', 'Sumber HTML', '8 karakter']) {
+  for (const text of ['Subjek uji', 'amplop@contoh.test', 'm1', 'isi teks', 'HTML source', '8 characters']) {
     assert.ok(html.includes(text), text)
   }
 })
 
-test('WB-35 halaman email: tiga keadaan isi teks', async () => {
+test('WB-35 the email page: three states of the text body', async () => {
   const { store, get } = setup()
   store.rows.push(row({ id: 1, text: null }))
   store.rows.push(row({ id: 2, messageId: 'm2', text: null, html: null, size: 2_000_000 }))
-  assert.match(await (await get('/email/1')).text(), /tidak punya versi teks/)
-  assert.match(await (await get('/email/2')).text(), /tidak disimpan karena ukurannya di atas 1 MB/)
+  assert.match(await (await get('/email/1')).text(), /has no text version/)
+  assert.match(await (await get('/email/2')).text(), /was not saved because it is larger than 1 MB/)
 })
 
-test('WB-36 isi dari luar ditampilkan sebagai huruf, bukan tag', async () => {
+test('WB-36 outside content is shown as text, not tags', async () => {
   const { store, get } = setup()
   store.rows.push(row({
     subject: '<script>alert(1)</script>',
@@ -100,23 +100,23 @@ test('WB-36 isi dari luar ditampilkan sebagai huruf, bukan tag', async () => {
   }
 })
 
-test('WB-37 id yang bukan bilangan bulat positif dijawab 404', async () => {
+test('WB-37 an id that is not a positive integer gets a 404', async () => {
   const { store, get } = setup()
   store.rows.push(row())
   for (const id of ['0', '-1', '1.5', 'abc', '1%20OR%201=1', '99']) {
     const res = await get(`/email/${id}`)
     assert.equal(res.status, 404, id)
-    assert.match(await res.text(), /Email tidak ditemukan/)
+    assert.match(await res.text(), /Email not found/)
   }
 })
 
-test('WB-38 alamat yang tidak ada dijawab 404 dengan halaman penjelasan', async () => {
+test('WB-38 a missing address gets a 404 with an explanation page', async () => {
   const res = await setup().get('/tidak-ada')
   assert.equal(res.status, 404)
-  assert.match(await res.text(), /Tidak ada halaman di alamat \/tidak-ada/)
+  assert.match(await res.text(), /There is no page at \/tidak-ada/)
 })
 
-test('WB-40 webhook: secret benar menyimpan, kiriman kedua "ganda"', async () => {
+test('WB-40 webhook: the right secret saves, the second submission is "ganda"', async () => {
   const { store, post } = setup()
   const body = { messageId: 'w1', from: 'bank@contoh.test', subject: 'Uji' }
   assert.deepEqual(await (await post(body)).json(), { status: 'baru' })
@@ -124,7 +124,7 @@ test('WB-40 webhook: secret benar menyimpan, kiriman kedua "ganda"', async () =>
   assert.equal(store.rows.length, 1)
 })
 
-test('WB-41 webhook: tanpa secret, secret salah, dan skema lain dijawab 401', async () => {
+test('WB-41 webhook: no secret, a wrong secret, and other schemes get a 401', async () => {
   const { store, post } = setup()
   const body = { messageId: 'w1', from: 'a' }
   for (const headers of [{}, { Authorization: 'Bearer salah' }, { Authorization: `Basic ${SECRET}` },
@@ -134,7 +134,7 @@ test('WB-41 webhook: tanpa secret, secret salah, dan skema lain dijawab 401', as
   assert.equal(store.rows.length, 0)
 })
 
-test('WB-42 webhook: secret yang belum dipasang menolak semua, termasuk secret kosong', async () => {
+test('WB-42 webhook: an unset secret rejects everything, including an empty secret', async () => {
   for (const webhookSecret of [undefined, '']) {
     const { post } = setup({ webhookSecret })
     assert.equal((await post({ messageId: 'w1', from: 'a' }, { Authorization: 'Bearer ' })).status, 401)
@@ -142,27 +142,27 @@ test('WB-42 webhook: secret yang belum dipasang menolak semua, termasuk secret k
   }
 })
 
-test('WB-43 webhook: JSON rusak dan bentuk salah dijawab 400', async () => {
+test('WB-43 webhook: broken JSON and wrong shapes get a 400', async () => {
   const { post } = setup()
   for (const body of ['{rusak', 'halo', '[]', '{}', { messageId: 'a' }, { messageId: 'a', from: 'b', headers: 'x' }]) {
     const res = await post(body)
     assert.equal(res.status, 400, JSON.stringify(body))
-    assert.match((await res.json()).error, /butuh JSON/)
+    assert.match((await res.json()).error, /needs JSON/)
   }
 })
 
-test('WB-44 webhook: badan di atas 5 MB dijawab 413 dan tidak disimpan', async () => {
+test('WB-44 webhook: a body over 5 MB gets a 413 and is not saved', async () => {
   const { store, post } = setup()
   const res = await post({ messageId: 'w1', from: 'a', subject: 'S'.repeat(5_000_001) })
   assert.equal(res.status, 413)
   assert.equal(store.rows.length, 0)
 })
 
-test('WB-45 webhook hanya menerima POST', async () => {
+test('WB-45 the webhook accepts only POST', async () => {
   assert.equal((await setup().get('/webhooks/email')).status, 404)
 })
 
-test('WB-50 nama host di luar daftar ditolak di semua rute', async () => {
+test('WB-50 host names outside the list are rejected on every route', async () => {
   const { app } = setup()
   for (const host of ['jahat.example', 'localhost.jahat.example', '127.0.0.1']) {
     for (const path of ['/', '/sehat', '/email/1']) {
@@ -172,12 +172,12 @@ test('WB-50 nama host di luar daftar ditolak di semua rute', async () => {
   assert.equal((await app.request('http://localhost:8787/')).status, 200)
 })
 
-test('WB-51 tanpa daftar host (Cloudflare), nama host tidak diperiksa', async () => {
+test('WB-51 without a host list (Cloudflare), host names are not checked', async () => {
   const { app } = setup({ allowedHosts: undefined })
   assert.equal((await app.request('http://apa-saja.example/sehat')).status, 200)
 })
 
-test('WB-52 header keamanan terpasang di halaman biasa dan 404', async () => {
+test('WB-52 security headers are set on normal pages and on the 404', async () => {
   const { get } = setup()
   for (const res of [await get('/'), await get('/tidak-ada')]) {
     assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
@@ -189,29 +189,29 @@ test('WB-52 header keamanan terpasang di halaman biasa dan 404', async () => {
   assert.equal((await get('/')).headers.get('access-control-allow-origin'), null)
 })
 
-test('WB-60 error database: production menyembunyikan rincian', async () => {
+test('WB-60 database error: production hides the details', async () => {
   const res = await setup({ store: brokenStore() }).get('/')
   assert.equal(res.status, 500)
   const html = await res.text()
-  assert.match(html, /Halaman gagal dimuat/)
+  assert.match(html, /The page could not load/)
   assert.doesNotMatch(html, /no such table/)
 })
 
-test('WB-61 error database: development menampilkan rincian', async () => {
+test('WB-61 database error: development shows the details', async () => {
   const res = await setup({ store: brokenStore(), showErrorDetail: true }).get('/')
   assert.equal(res.status, 500)
   assert.match(await res.text(), /no such table/)
 })
 
-test('WB-62 error di webhook dijawab JSON 500 tanpa rincian', async () => {
+test('WB-62 a webhook error gets a JSON 500 without details', async () => {
   const res = await setup({ store: brokenStore(), showErrorDetail: true }).post({ messageId: 'w1', from: 'a' })
   assert.equal(res.status, 500)
-  assert.deepEqual(await res.json(), { error: 'gagal menyimpan email' })
+  assert.deepEqual(await res.json(), { error: 'failed to save the email' })
 })
 
 // Hitungan untuk Prometheus: src/metrics.ts dan rute /metrics.
 
-test('WB-70 render memakai format teks Prometheus, status diurutkan', () => {
+test('WB-70 render uses the Prometheus text format, with statuses sorted', () => {
   const m = createMetrics(() => 1_700_000_000_500)
   m.countRequest(404)
   m.countRequest(200)
@@ -228,11 +228,11 @@ test('WB-70 render memakai format teks Prometheus, status diurutkan', () => {
   assert.ok(m.render().endsWith('\n'))
 })
 
-test('WB-71 tanpa metrics, /metrics dijawab 404', async () => {
+test('WB-71 without metrics, /metrics gets a 404', async () => {
   assert.equal((await setup().get('/metrics')).status, 404)
 })
 
-test('WB-72 permintaan dihitung per status, termasuk 403 dan 500, kecuali /metrics sendiri', async () => {
+test('WB-72 requests are counted per status, including 403 and 500, except /metrics itself', async () => {
   const metrics = createMetrics()
   const { app, get } = setup({ metrics })
   await get('/sehat')
@@ -249,7 +249,7 @@ test('WB-72 permintaan dihitung per status, termasuk 403 dan 500, kecuali /metri
   assert.match(broken.render(), /wragad_http_requests_total\{status="500"\} 1\n/)
 })
 
-test('WB-73 email dihitung sebagai baru atau ganda, yang ditolak tidak dihitung', async () => {
+test('WB-73 emails are counted as baru or ganda, rejected ones are not counted', async () => {
   const metrics = createMetrics()
   const { post } = setup({ metrics })
   await post({ messageId: 'hitung-1', from: 'a@contoh.test' })
@@ -260,35 +260,35 @@ test('WB-73 email dihitung sebagai baru atau ganda, yang ditolak tidak dihitung'
   assert.match(metrics.render(), /wragad_emails_total\{result="ganda"\} 1\n/)
 })
 
-test('WB-74 /metrics ditolak untuk nama host asing', async () => {
+test('WB-74 /metrics is rejected for unknown host names', async () => {
   const { app } = setup({ metrics: createMetrics() })
   assert.equal((await app.request('http://jahat.example/metrics')).status, 403)
 })
 
 // Tampilan dasar. Nomor syarat (TP-xx) merujuk ke docs/10-spesifikasi-tampilan.md.
 
-test('WB-80 kerangka: nama Wragad, menu enam halaman, tautan lompat, landmark, catatan draf di kaki (TP-01..05)', async () => {
+test('WB-80 frame: Wragad name, six-page menu, skip link, landmarks, draft note in the footer (TP-01..05)', async () => {
   const html = await (await setup().get('/')).text()
   assert.match(html, /<p class="situs">Wragad<\/p>/)
   const nav = html.match(/<nav[^>]*>.*?<\/nav>/s)[0]
   const links = [...nav.matchAll(/<a href="([^"]+)"[^>]*>\s*([^<]+?)\s*<\/a>/g)].map((m) => [m[1], m[2]])
   assert.deepEqual(links, [
-    ['/tinjau', 'Tinjau'],
-    ['/', 'Email masuk'],
-    ['/transaksi', 'Transaksi'],
-    ['/bulan', 'Bulan ini'],
-    ['/sumber', 'Sumber'],
-    ['/pengaturan', 'Pengaturan'],
+    ['/review', 'Review'],
+    ['/', 'Inbox'],
+    ['/transactions', 'Transactions'],
+    ['/overview', 'Overview'],
+    ['/sources', 'Sources'],
+    ['/settings', 'Settings'],
   ])
-  assert.match(html, /<html lang="id">/)
+  assert.match(html, /<html lang="en">/)
   assert.equal(html.match(/<h1/g).length, 1)
   for (const tag of ['<header', '<nav', '<main id="isi"', '<footer']) assert.ok(html.includes(tag), tag)
   const firstFocusable = html.slice(html.indexOf('<body')).match(/<(a|button|input|select|textarea|summary)\b[^>]*>/)[0]
-  assert.match(firstFocusable, /^<a [^>]*href="#isi"/, 'tautan lompat adalah elemen pertama yang bisa difokus')
-  assert.ok(html.indexOf('masih draf') > html.indexOf('</main>'), 'catatan draf di kaki halaman')
+  assert.match(firstFocusable, /^<a [^>]*href="#isi"/, 'the skip link is the first focusable element')
+  assert.ok(html.indexOf('still a draft') > html.indexOf('</main>'), 'draft note in the page footer')
 })
 
-test('WB-81 daftar dikelompokkan per hari menurut WIB (TP-10, TP-11)', async () => {
+test('WB-81 the list is grouped by WIB day (TP-10, TP-11)', async () => {
   const { store, get } = setup()
   store.rows.push(
     row({ id: 1, messageId: 'a', subject: 'Email A', receivedAt: '2026-01-01T10:00:00.000Z' }),
@@ -297,25 +297,25 @@ test('WB-81 daftar dikelompokkan per hari menurut WIB (TP-10, TP-11)', async () 
   )
   const html = await (await get('/')).text()
   const days = [...html.matchAll(/<h2 class="hari">([^<]+)<\/h2>/g)].map((m) => m[1])
-  assert.deepEqual(days, ['Jumat, 2 Jan 2026', 'Kamis, 1 Jan 2026'])
+  assert.deepEqual(days, ['Friday, 2 Jan 2026', 'Thursday, 1 Jan 2026'])
   const [friday, thursday] = html.split('<h2 class="hari">').slice(1)
   assert.match(friday, /Email C/)
   assert.match(thursday, /Email B.*Email A/s)
 })
 
-test('WB-82 baris memuat subjek, pengirim, jam, dan status untuk manusia, dengan ringkasan di atas (TP-12, TP-13, TP-16)', async () => {
+test('WB-82 rows hold subject, sender, time, and a human status, with a summary above (TP-12, TP-13, TP-16)', async () => {
   const { store, get } = setup()
   store.rows.push(row())
   const html = await (await get('/')).text()
   assert.match(html, /<span class="subjek">Subjek uji<\/span>/)
   assert.match(html, /<span class="pengirim">bank@contoh\.test<\/span>/)
-  assert.match(html, /<span class="jam">00\.30 WIB<\/span>/)
-  assert.match(html, /<span class="lencana">Belum diproses<\/span>/)
-  assert.match(html, /Menampilkan 1 email terbaru\. Yang terakhir masuk Jumat, 2 Jan 2026 pukul 00\.30 WIB\./)
-  assert.ok(html.indexOf('Menampilkan 1 email') < html.indexOf('class="daftar"'), 'ringkasan di atas daftar')
+  assert.match(html, /<span class="jam">00:30 WIB<\/span>/)
+  assert.match(html, /<span class="lencana">Not processed<\/span>/)
+  assert.match(html, /Showing the latest 1 email\. The newest arrived on Friday, 2 Jan 2026 at 00:30 WIB\./)
+  assert.ok(html.indexOf('Showing the latest 1 email') < html.indexOf('class="daftar"'), 'summary above the list')
 })
 
-test('WB-83 hanya status gagal yang memakai aksen, status asing ditampilkan apa adanya (TP-14, TP-15)', async () => {
+test('WB-83 only the gagal status uses the accent, unknown statuses are shown as they are (TP-14, TP-15)', async () => {
   const { store, get } = setup()
   store.rows.push(
     row({ id: 1, messageId: 'a', status: 'gagal' }),
@@ -323,36 +323,36 @@ test('WB-83 hanya status gagal yang memakai aksen, status asing ditampilkan apa 
     row({ id: 3, messageId: 'c', status: 'status-asing' }),
   )
   const html = await (await get('/')).text()
-  assert.match(html, /<span class="lencana tindakan">Gagal dibaca<\/span>/)
-  assert.match(html, /<span class="lencana">Terbaca<\/span>/)
+  assert.match(html, /<span class="lencana tindakan">Couldn(&#39;|')t read<\/span>/)
+  assert.match(html, /<span class="lencana">Read<\/span>/)
   assert.match(html, /<span class="lencana">status-asing<\/span>/)
   assert.equal(html.match(/lencana tindakan"/g).length, 1)
 })
 
-test('WB-84 rincian: yang dibaca manusia di atas, rincian teknis terlipat (TP-20, TP-21)', async () => {
+test('WB-84 detail: what people read is on top, technical details are folded (TP-20, TP-21)', async () => {
   const { store, get } = setup()
   store.rows.push(row({ envelopeSender: 'pantul@contoh.test' }))
   const html = await (await get('/email/1')).text()
-  const [top, technical] = html.split('<summary>Rincian teknis</summary>')
+  const [top, technical] = html.split('<summary>Technical details</summary>')
   assert.match(top, /<h1>Subjek uji<\/h1>/)
-  assert.match(top, /Belum diproses/)
-  assert.ok(top.trimEnd().endsWith('<details>'), 'Rincian teknis berada di dalam details yang tertutup')
+  assert.match(top, /Not processed/)
+  assert.ok(top.trimEnd().endsWith('<details>'), 'Technical details sit inside a closed details element')
   assert.match(top, /bank@contoh\.test/)
   assert.match(top, /2 Jan 2026/)
   assert.doesNotMatch(top, /Message-ID|pantul@contoh\.test/)
-  assert.match(technical, /Message-ID.*m1.*Dikirim dari server.*pantul@contoh\.test.*Ukuran isi/s)
+  assert.match(technical, /Message-ID.*m1.*Sent from server.*pantul@contoh\.test.*Body size/s)
   assert.doesNotMatch(html, /<details open/)
 })
 
-test('WB-85 halaman 500 berlencana "Butuh tindakan", halaman 404 tidak (TP-30)', async () => {
+test('WB-85 the 500 page has a "Needs action" badge, the 404 page does not (TP-30)', async () => {
   const broken = await (await setup({ store: brokenStore() }).get('/')).text()
-  assert.match(broken, /<span class="lencana tindakan">Butuh tindakan<\/span>/)
+  assert.match(broken, /<span class="lencana tindakan">Needs action<\/span>/)
   for (const path of ['/tidak-ada', '/email/999']) {
-    assert.doesNotMatch(await (await setup().get(path)).text(), /Butuh tindakan/, path)
+    assert.doesNotMatch(await (await setup().get(path)).text(), /Needs action/, path)
   }
 })
 
-test('WB-86 halaman tidak memuat skrip, gambar, font, atau lembar gaya dari luar (TP-40)', async () => {
+test('WB-86 pages load no outside scripts, images, fonts, or stylesheets (TP-40)', async () => {
   const { store, get } = setup()
   store.rows.push(row())
   for (const path of ['/', '/email/1', '/tidak-ada']) {

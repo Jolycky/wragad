@@ -212,27 +212,30 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
 `
 
 const WIB = 'Asia/Jakarta'
-const fullFormat = new Intl.DateTimeFormat('id-ID', { timeZone: WIB, dateStyle: 'medium', timeStyle: 'short' })
-const dayFormat = new Intl.DateTimeFormat('id-ID', {
+const fullFormat = new Intl.DateTimeFormat('en-GB', { timeZone: WIB, dateStyle: 'medium', timeStyle: 'short' })
+const dayFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: WIB,
   weekday: 'long',
   day: 'numeric',
   month: 'short',
   year: 'numeric',
 })
-const timeFormat = new Intl.DateTimeFormat('id-ID', { timeZone: WIB, hour: '2-digit', minute: '2-digit' })
+const timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: WIB, hour: '2-digit', minute: '2-digit' })
 
 export const formatWib = (iso: string) => `${fullFormat.format(new Date(iso))} WIB`
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso))
 export const formatTime = (iso: string) => `${timeFormat.format(new Date(iso))} WIB`
 
+// "1 email", "2 emails".
+export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
 // Status ditulis untuk manusia. Nilai yang tidak dikenal ditampilkan apa adanya,
 // supaya status baru di database tidak hilang diam-diam dari layar.
 export const STATUS_LABELS: Record<string, string> = {
-  baru: 'Belum diproses',
-  terparse: 'Terbaca',
-  gagal: 'Gagal dibaca',
-  diabaikan: 'Diabaikan',
+  baru: 'Not processed',
+  terparse: 'Read',
+  gagal: "Couldn't read",
+  diabaikan: 'Ignored',
 }
 
 // Warna aksen hanya untuk yang butuh tindakan pemilik. Sekarang itu hanya status gagal.
@@ -243,19 +246,19 @@ function StatusBadge(props: { status: string }) {
 
 // Menu hanya memuat halaman yang sudah ada.
 const MENU = [
-  { key: 'tinjau', href: '/tinjau', label: 'Tinjau' },
-  { key: 'email', href: '/', label: 'Email masuk' },
-  { key: 'transaksi', href: '/transaksi', label: 'Transaksi' },
-  { key: 'bulan', href: '/bulan', label: 'Bulan ini' },
-  { key: 'sumber', href: '/sumber', label: 'Sumber' },
-  { key: 'pengaturan', href: '/pengaturan', label: 'Pengaturan' },
+  { key: 'review', href: '/review', label: 'Review' },
+  { key: 'inbox', href: '/', label: 'Inbox' },
+  { key: 'transactions', href: '/transactions', label: 'Transactions' },
+  { key: 'overview', href: '/overview', label: 'Overview' },
+  { key: 'sources', href: '/sources', label: 'Sources' },
+  { key: 'settings', href: '/settings', label: 'Settings' },
 ] as const
 
 export type MenuKey = (typeof MENU)[number]['key']
 
 export function Layout(props: { title: string; current?: MenuKey; children: Child }) {
   return (
-    <html lang="id">
+    <html lang="en">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -264,12 +267,12 @@ export function Layout(props: { title: string; current?: MenuKey; children: Chil
       </head>
       <body>
         <a class="lompat" href="#isi">
-          Langsung ke isi
+          Skip to content
         </a>
         <header class="kepala">
           <div class="lebar">
             <p class="situs">{SITE}</p>
-            <nav aria-label="Utama">
+            <nav aria-label="Main">
               {MENU.map((item) => (
                 <a href={item.href} aria-current={props.current === item.key ? 'page' : undefined}>
                   {item.label}
@@ -283,7 +286,7 @@ export function Layout(props: { title: string; current?: MenuKey; children: Chil
         </main>
         <footer class="kaki">
           <div class="lebar">
-            <p>Tampilan ini masih draf. Arahnya ditulis di DESIGN.md dan belum disetujui pemilik.</p>
+            <p>This design is still a draft. Its direction is written in DESIGN.md and the owner has not approved it yet.</p>
           </div>
         </footer>
       </body>
@@ -328,14 +331,14 @@ export function EmptyState(props: {
 }
 
 const SYNC_FAILURES = {
-  login: 'Gmail menolak login. Periksa GMAIL_USER dan GMAIL_APP_PASSWORD di berkas .env, lalu jalankan ulang aplikasi.',
-  koneksi: 'Server email tidak bisa dihubungi. Periksa sambungan internet, lalu tarik lagi.',
-  lain: 'Penyebabnya tercatat di log aplikasi. Periksa log itu, lalu tarik lagi.',
+  login: 'Gmail rejected the login. Check GMAIL_USER and GMAIL_APP_PASSWORD in the .env file, then restart the app.',
+  koneksi: 'The email server could not be reached. Check your internet connection, then pull again.',
+  lain: 'The cause is written in the app log. Check that log, then pull again.',
 }
 
 export const AI_PROBLEMS: Record<AiProblem, string> = {
-  koneksi: 'Model tidak bisa dihubungi. Periksa AI_BASE_URL di berkas .env, atau pastikan Ollama sedang jalan, lalu baca lagi.',
-  ditolak: 'Model menolak permintaan. Periksa AI_MODEL dan AI_API_KEY di berkas .env. Rinciannya tercatat di log aplikasi.',
+  koneksi: 'The model could not be reached. Check AI_BASE_URL in the .env file, or make sure Ollama is running, then read again.',
+  ditolak: 'The model rejected the request. Check AI_MODEL and AI_API_KEY in the .env file. The details are in the app log.',
 }
 
 export type SyncView = { enabled: boolean; last: SyncResult | null }
@@ -346,32 +349,33 @@ export type SyncView = { enabled: boolean; last: SyncResult | null }
 function SyncBox(props: { sync: SyncView; primary: boolean }) {
   const { enabled, last } = props.sync
   if (!enabled) return null
-  const when = last ? `${formatDay(last.at)} pukul ${formatTime(last.at)}` : ''
+  const when = last ? `${formatDay(last.at)} at ${formatTime(last.at)}` : ''
   const failed = last !== null && !last.ok
   return (
     <div class={failed ? 'kabar tarik gagal' : 'kabar tarik'} role="status">
-      {last === null && <p>Email dari Gmail belum pernah ditarik.</p>}
+      {last === null && <p>No emails have been pulled from Gmail yet.</p>}
       {last?.ok && (
         <p>
-          Terakhir ditarik {when}: {last.added} email baru, {last.known} sudah ada.
-          {last.headerOnly > 0 && ` ${last.headerOnly} email terlalu besar, jadi hanya pengirim dan subjeknya yang disimpan.`}
-          {last.more && ' Masih ada email lama yang belum ditarik. Tarik lagi untuk melanjutkan.'}
+          Last pulled on {when}: {last.added} new, {last.known} already saved.
+          {last.headerOnly > 0 &&
+            ` ${count(last.headerOnly, 'email was', 'emails were')} too large, so only the sender and subject were saved.`}
+          {last.more && ' Some older emails have not been pulled yet. Pull again to continue.'}
         </p>
       )}
       {last !== null && !last.ok && last.reason === 'tanpa-penyedia' && (
         <p>
-          Penarikan {when} tidak mengambil apa pun, karena tidak ada penyedia yang aktif. Aktifkan paling sedikit satu di
-          halaman <a href="/sumber">Sumber</a>.
+          The pull on {when} fetched nothing, because no provider is active. Turn on at least one on the{' '}
+          <a href="/sources">Sources</a> page.
         </p>
       )}
       {last !== null && !last.ok && last.reason !== 'tanpa-penyedia' && (
         <p>
-          Penarikan {when} gagal. {SYNC_FAILURES[last.reason]}
+          The pull on {when} failed. {SYNC_FAILURES[last.reason]}
         </p>
       )}
-      <form method="post" action="/sinkron">
+      <form method="post" action="/sync">
         <button class={props.primary ? 'tombol' : 'tombol kedua'} type="submit">
-          {failed ? 'Coba tarik lagi' : 'Tarik email sekarang'}
+          {failed ? 'Try pulling again' : 'Pull emails now'}
         </button>
       </form>
     </div>
@@ -380,44 +384,44 @@ function SyncBox(props: { sync: SyncView; primary: boolean }) {
 
 export function listPage(emails: StoredEmail[], sync: SyncView = { enabled: false, last: null }) {
   return (
-    <Layout title="Email masuk" current="email">
-      <h1>Email masuk</h1>
+    <Layout title="Inbox" current="inbox">
+      <h1>Inbox</h1>
       <SyncBox sync={sync} primary={emails.length === 0} />
       {emails.length === 0 ? (
         <EmptyState
-          title="Belum ada email yang masuk"
-          action={sync.enabled ? undefined : { href: '/sumber', label: 'Atur pengirim yang dikenali' }}
+          title="No emails have arrived yet"
+          action={sync.enabled ? undefined : { href: '/sources', label: 'Set up recognized senders' }}
         >
-          <p>Email transaksi dari bank dan dompet akan berbaris di sini per hari, masing-masing dengan status bacanya.</p>
+          <p>Transaction emails from banks and wallets will line up here by day, each with its read status.</p>
           {sync.enabled ? (
             <p>
-              Yang ditarik hanya email dari penyedia yang aktif. Daftarnya bisa diubah di halaman <a href="/sumber">Sumber</a>.
+              Only emails from active providers are pulled. You can change the list on the <a href="/sources">Sources</a> page.
             </p>
           ) : (
             <p>
-              Penarik Gmail belum diatur. Isi GMAIL_USER dan GMAIL_APP_PASSWORD di berkas .env, lalu jalankan ulang
-              aplikasi. Langkahnya ada di README, bagian "Menarik email dari Gmail".
+              The Gmail puller is not set up. Fill in GMAIL_USER and GMAIL_APP_PASSWORD in the .env file, then restart
+              the app. The steps are in the README, section "Pulling email from Gmail".
             </p>
           )}
         </EmptyState>
       ) : (
         <>
           <p class="ringkas">
-            Menampilkan {emails.length} email terbaru. Yang terakhir masuk {formatDay(emails[0].receivedAt)} pukul{' '}
+            Showing the latest {count(emails.length, 'email')}. The newest arrived on {formatDay(emails[0].receivedAt)} at{' '}
             {formatTime(emails[0].receivedAt)}.
           </p>
           {groupByDay(emails).map((group) => (
             <section class="kartu">
               <header class="kartu-kepala">
                 <h2 class="hari">{group.day}</h2>
-                <span class="jam">{group.emails.length} email</span>
+                <span class="jam">{count(group.emails.length, 'email')}</span>
               </header>
               <ul class="daftar">
                 {group.emails.map((e) => (
                   <li>
                     <a href={`/email/${e.id}`}>
                       <span>
-                        <span class="subjek">{e.subject || '(tanpa subjek)'}</span>
+                        <span class="subjek">{e.subject || '(no subject)'}</span>
                         <span class="pengirim">{e.sender}</span>
                       </span>
                       <span class="sisi">
@@ -441,23 +445,23 @@ export function emailPage(e: StoredEmail, opts: { aiEnabled?: boolean; aiProblem
   const open = e.status !== 'terparse'
   const bodyDropped = e.text === null && e.html === null && (e.size ?? 0) > MAX_BODY_BYTES
   return (
-    <Layout title={e.subject || '(tanpa subjek)'} current="email">
+    <Layout title={e.subject || '(no subject)'} current="inbox">
       <a class="kembali" href="/">
-        Kembali ke daftar email
+        Back to inbox
       </a>
-      <h1>{e.subject || '(tanpa subjek)'}</h1>
+      <h1>{e.subject || '(no subject)'}</h1>
       <p class="atas">
         <StatusBadge status={e.status} />
       </p>
       <div class="kartu isi">
         <dl>
-          <dt>Pengirim</dt>
+          <dt>Sender</dt>
           <dd>{e.sender}</dd>
-          <dt>Diterima</dt>
+          <dt>Received</dt>
           <dd>{formatWib(e.receivedAt)}</dd>
           {e.readNote && (
             <>
-              <dt>Catatan baca</dt>
+              <dt>Reading note</dt>
               <dd>{e.readNote}</dd>
             </>
           )}
@@ -465,48 +469,48 @@ export function emailPage(e: StoredEmail, opts: { aiEnabled?: boolean; aiProblem
       </div>
       {opts.aiProblem && (
         <div class="kabar gagal" role="status">
-          <p>Email ini belum terbaca. {AI_PROBLEMS[opts.aiProblem]}</p>
+          <p>This email has not been read. {AI_PROBLEMS[opts.aiProblem]}</p>
         </div>
       )}
       {open && (
         <div class="aksi">
-          <a class="tombol" href={`/transaksi/baru?email=${e.id}`}>
-            Catat transaksi dari email ini
+          <a class="tombol" href={`/transactions/new?email=${e.id}`}>
+            Add transaction from this email
           </a>
           {opts.aiEnabled && (
-            <form method="post" action={`/email/${e.id}/baca`}>
+            <form method="post" action={`/email/${e.id}/read`}>
               <button class="tombol kedua" type="submit">
-                Baca dengan AI
+                Read with AI
               </button>
             </form>
           )}
         </div>
       )}
 
-      <h2>Isi teks</h2>
+      <h2>Text body</h2>
       {bodyDropped ? (
-        <p>Isi email tidak disimpan karena ukurannya di atas 1 MB.</p>
+        <p>The email body was not saved because it is larger than 1 MB.</p>
       ) : e.text ? (
         <pre>{e.text}</pre>
       ) : (
-        <p>Email ini tidak punya versi teks.</p>
+        <p>This email has no text version.</p>
       )}
 
       <details>
-        <summary>Rincian teknis</summary>
+        <summary>Technical details</summary>
         <dl>
           <dt>Message-ID</dt>
           <dd>{e.messageId}</dd>
-          <dt>Dikirim dari server</dt>
-          <dd>{e.envelopeSender || 'tidak tercatat'}</dd>
-          <dt>Ukuran isi</dt>
-          <dd>{e.size ?? 0} karakter</dd>
+          <dt>Sent from server</dt>
+          <dd>{e.envelopeSender || 'not recorded'}</dd>
+          <dt>Body size</dt>
+          <dd>{count(e.size ?? 0, 'character')}</dd>
         </dl>
       </details>
 
       {e.html && (
         <details>
-          <summary>Sumber HTML</summary>
+          <summary>HTML source</summary>
           <pre>{e.html}</pre>
         </details>
       )}
@@ -522,13 +526,13 @@ export function messagePage(title: string, what: string, next: string, needsActi
       <h1>{title}</h1>
       {needsAction && (
         <p class="atas">
-          <span class="lencana tindakan">Butuh tindakan</span>
+          <span class="lencana tindakan">Needs action</span>
         </p>
       )}
       <p>{what}</p>
       <p>{next}</p>
       <a class="kembali" href="/">
-        Kembali ke daftar email
+        Back to inbox
       </a>
     </Layout>
   )

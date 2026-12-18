@@ -8,17 +8,17 @@ import { fakeStore } from './bantuan.js'
 
 const valid = { messageId: 'a1', from: 'bank@contoh.test' }
 
-test('WB-01 parseIncoming menerima email paling sederhana', () => {
+test('WB-01 parseIncoming accepts the simplest email', () => {
   assert.deepEqual(parseIncoming(valid), valid)
 })
 
-test('WB-02 parseIncoming menolak yang bukan objek', () => {
+test('WB-02 parseIncoming rejects non-objects', () => {
   for (const input of [null, undefined, 'teks', 42, true]) {
     assert.equal(parseIncoming(input), null)
   }
 })
 
-test('WB-03 parseIncoming menolak messageId atau from yang kosong', () => {
+test('WB-03 parseIncoming rejects an empty messageId or from', () => {
   assert.equal(parseIncoming({ from: 'a' }), null)
   assert.equal(parseIncoming({ messageId: 'a' }), null)
   assert.equal(parseIncoming({ messageId: '   ', from: 'a' }), null)
@@ -26,14 +26,14 @@ test('WB-03 parseIncoming menolak messageId atau from yang kosong', () => {
   assert.equal(parseIncoming({ messageId: 1, from: 'a' }), null)
 })
 
-test('WB-04 parseIncoming menolak kolom pilihan yang bukan teks', () => {
+test('WB-04 parseIncoming rejects optional fields that are not text', () => {
   for (const key of ['envelopeFrom', 'subject', 'text', 'html']) {
     assert.equal(parseIncoming({ ...valid, [key]: { a: 1 } }), null, key)
     assert.equal(parseIncoming({ ...valid, [key]: 5 }), null, key)
   }
 })
 
-test('WB-05 parseIncoming hanya menerima headers berupa objek berisi teks', () => {
+test('WB-05 parseIncoming accepts headers only as an object of text values', () => {
   assert.notEqual(parseIncoming({ ...valid, headers: { 'x-a': 'b' } }), null)
   assert.notEqual(parseIncoming({ ...valid, headers: {} }), null)
   assert.equal(parseIncoming({ ...valid, headers: 'teks' }), null)
@@ -42,7 +42,7 @@ test('WB-05 parseIncoming hanya menerima headers berupa objek berisi teks', () =
   assert.equal(parseIncoming({ ...valid, headers: { a: { b: 1 } } }), null)
 })
 
-test('WB-06 ingest menyimpan email baru dan mengembalikan "baru"', async () => {
+test('WB-06 ingest saves a new email and returns "baru"', async () => {
   const store = fakeStore()
   const result = await ingest(store, { ...valid, subject: 'Uji', text: 'halo', html: '<p>halo</p>' })
   assert.equal(result, 'baru')
@@ -54,14 +54,14 @@ test('WB-06 ingest menyimpan email baru dan mengembalikan "baru"', async () => {
   assert.match(row.receivedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
 })
 
-test('WB-07 ingest mengembalikan "ganda" untuk messageId yang sama', async () => {
+test('WB-07 ingest returns "ganda" for the same messageId', async () => {
   const store = fakeStore()
   assert.equal(await ingest(store, valid), 'baru')
   assert.equal(await ingest(store, { ...valid, subject: 'lain' }), 'ganda')
   assert.equal(store.rows.length, 1)
 })
 
-test('WB-08 ingest membuang spasi di tepi messageId dan pengirim', async () => {
+test('WB-08 ingest trims spaces around messageId and sender', async () => {
   const store = fakeStore()
   await ingest(store, { messageId: '  a1  ', from: '  bank@contoh.test ' })
   assert.equal(store.rows[0].messageId, 'a1')
@@ -70,7 +70,7 @@ test('WB-08 ingest membuang spasi di tepi messageId dan pengirim', async () => {
   assert.equal(await ingest(store, { messageId: 'a1', from: 'x' }), 'ganda')
 })
 
-test('WB-09 ingest mengisi null untuk kolom yang tidak ada', async () => {
+test('WB-09 ingest fills null for missing fields', async () => {
   const store = fakeStore()
   await ingest(store, valid)
   const row = store.rows[0]
@@ -80,7 +80,7 @@ test('WB-09 ingest mengisi null untuk kolom yang tidak ada', async () => {
   assert.equal(row.size, 0)
 })
 
-test('WB-10 ingest memotong kolom pendek di 1000 karakter', async () => {
+test('WB-10 ingest cuts short fields at 1000 characters', async () => {
   const store = fakeStore()
   const long = 'x'.repeat(5000)
   await ingest(store, { messageId: long, from: long, envelopeFrom: long, subject: long })
@@ -90,13 +90,13 @@ test('WB-10 ingest memotong kolom pendek di 1000 karakter', async () => {
   }
 })
 
-test('WB-11 ingest menyimpan isi tepat di batas ukuran', async () => {
+test('WB-11 ingest saves a body exactly at the size limit', async () => {
   const store = fakeStore()
   await ingest(store, { ...valid, text: 'x'.repeat(MAX_BODY_BYTES) })
   assert.equal(store.rows[0].text.length, MAX_BODY_BYTES)
 })
 
-test('WB-12 ingest tidak menyimpan isi di atas batas, tetapi mencatat ukurannya', async () => {
+test('WB-12 ingest does not save a body over the limit, but records its size', async () => {
   const store = fakeStore()
   await ingest(store, { ...valid, text: 'x'.repeat(MAX_BODY_BYTES), html: 'y' })
   const row = store.rows[0]
@@ -105,7 +105,7 @@ test('WB-12 ingest tidak menyimpan isi di atas batas, tetapi mencatat ukurannya'
   assert.equal(row.size, MAX_BODY_BYTES + 1)
 })
 
-test('WB-13 ingest menyimpan header sebagai JSON, dan membuangnya kalau terlalu besar', async () => {
+test('WB-13 ingest saves headers as JSON, and drops them if too large', async () => {
   const store = fakeStore()
   await ingest(store, { ...valid, headers: { 'x-a': 'b' } })
   assert.equal(store.rows[0].headersJson, '{"x-a":"b"}')
@@ -113,7 +113,7 @@ test('WB-13 ingest menyimpan header sebagai JSON, dan membuangnya kalau terlalu 
   assert.equal(store.rows[1].headersJson, null)
 })
 
-test('WB-14 fixture .eml diurai postal-mime lalu disimpan utuh', async () => {
+test('WB-14 an .eml fixture is parsed by postal-mime and saved in full', async () => {
   const raw = readFileSync(new URL('./fixtures/uji-sederhana.eml', import.meta.url))
   const parsed = await PostalMime.parse(raw)
   const store = fakeStore()
