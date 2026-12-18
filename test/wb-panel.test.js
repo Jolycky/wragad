@@ -47,8 +47,10 @@ async function spendToSeventyFive(store, name = '[UJI] Makan') {
 
 const PAGES = ['/', '/transactions', '/transactions/new', '/accounts', '/budgets', '/review', '/inbox', '/sources', '/settings', '/more', '/notifications', '/no-such-page']
 
-test('WB-281 every page carries one closed Notifications dialog that two buttons open, and neither is a link (PN-01, PN-02, PN-06, PN-08)', async () => {
+test('WB-281 every page carries one closed Notifications dialog that two buttons open, and neither is a link (PN-01, PN-02, PN-06, PN-08, PN-09)', async () => {
   const { get } = setup()
+  // PN-09: tombol memberi umpan balik saat ditekan seperti tautan. Item menu ini dulu tautan dan mendapatkannya dari a:active.
+  assert.match(/<style>([\s\S]*?)<\/style>/.exec(await html(get('/')))[1], /a:active, summary:active, button:active \{ opacity: 0\.7; \}/)
   for (const path of PAGES) {
     const page = bare(await html(get(path)))
     assert.equal(page.match(/<dialog\b/g)?.length, 1, `${path}: one dialog`)

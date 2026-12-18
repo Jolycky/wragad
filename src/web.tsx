@@ -47,7 +47,7 @@ body { margin: 0; background: var(--kanvas); color: var(--fg); font: 1rem/1.5 sy
 a, summary { cursor: pointer; }
 a { color: var(--fg); text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 3px; }
-a:active, summary:active { opacity: 0.7; }
+a:active, summary:active, button:active { opacity: 0.7; }
 :focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; border-radius: 2px; }
 
 .lompat { position: absolute; left: -999rem; }

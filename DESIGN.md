@@ -140,6 +140,7 @@ Navigation follows the flow of Spendee's web app, which the owner chose on 18 De
 ## Forms and buttons
 
 - **The primary button** has a `--fg` background with `--bg` text. One per screen. The secondary button has a `--batas` border on `--bg`.
+- **Pressed state:** links, summaries, and buttons drop to 70% opacity while pressed (`:active`), so a press registers before the page changes. The Notifications button in the side menu has it too, as the link it replaced did.
 - Buttons do not use the accent. The accent is still only for what needs action, and in forms that means a message about an invalid input.
 - **Inputs** are at least 44 px tall, with a `--batas` border, and a label that is always visible above them. A hint goes below the label, an error message below the hint.
 - **Error messages** are text that starts with "Fix this:", coloured `--aksen`, and the input gets a thicker border. The meaning is not carried by colour alone.
