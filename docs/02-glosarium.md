@@ -220,6 +220,10 @@ Terms that come up in this project, explained with examples from the project its
 
 **Donut chart.** A ring split into segments, one per category, whose size follows the category's share. Wragad draws it with a CSS `conic-gradient`, a background that changes colour around a centre point like the hands of a clock, so each colour band becomes a segment. It needs no JavaScript. A legend next to it writes the same numbers as text.
 
+**Account.** Where money sits: cash, a bank account, a wallet, or a card. In Wragad an account is a name plus an opening balance; transactions belong to it when their "Paid with" text matches the name.
+
+**Opening balance.** What an account held before the first transaction you record for it. It can be negative, for a card that already owes money. The balance shown is the opening balance plus checked income minus checked expenses.
+
 **Category chip.** The small round mark before a transaction: the category's icon on a tint of its colour, ringed in the full colour.
 
 **Tab bar.** A row of tabs fixed to the bottom of a phone screen, each with an icon and a label. In Wragad it replaces the side menu below 60rem and holds Overview, Transactions, Add, Review, and More.

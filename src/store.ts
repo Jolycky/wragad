@@ -64,6 +64,10 @@ export type Transaction = TransactionFields & {
   emailId: number | null
 }
 
+export type Account = { id: number; name: string; openingBalance: number }
+// Akun beserta saldo dan banyak transaksinya, dihitung saat dibaca (AK-02).
+export type AccountWithBalance = Account & { balance: number; count: number }
+
 export type Category = { id: number; name: string; icon: string | null; color: number | null }
 
 // Satu aturan mengenali email: dari domain mana, dan subjek seperti apa yang diterima atau ditolak.
@@ -118,6 +122,14 @@ export interface Store {
   listUnconfirmed(): Promise<Transaction[]>
   countUnconfirmed(): Promise<number>
 
+  listAccounts(): Promise<AccountWithBalance[]>
+  // Teks akun di transaksi yang belum punya akun, dengan banyak transaksinya (AK-11).
+  listUnsetAccounts(): Promise<{ name: string; count: number }[]>
+  getAccount(id: number): Promise<Account | null>
+  // Mengembalikan false kalau nama itu sudah dipakai akun lain.
+  addAccount(name: string, openingBalance: number, now: string): Promise<boolean>
+  // Mengganti nama juga mengganti teks akun di transaksinya (AK-03). false kalau namanya dipakai akun lain.
+  updateAccount(id: number, name: string, openingBalance: number): Promise<boolean>
   listCategories(): Promise<Category[]>
   // Mengembalikan false kalau nama itu sudah ada.
   addCategory(name: string): Promise<boolean>
@@ -198,6 +210,22 @@ export const SQL = {
     WHERE t.terjadi_pada >= ? AND t.terjadi_pada < ? AND t.dihapus_pada IS NULL AND t.status = 'dikonfirmasi'
     GROUP BY t.arah, t.kategori_id ORDER BY total DESC`,
 
+  listAccounts: `
+    SELECT a.id, a.nama AS name, a.saldo_awal AS openingBalance, COUNT(t.id) AS count,
+      a.saldo_awal + COALESCE(SUM(CASE t.arah WHEN 'masuk' THEN t.jumlah ELSE -t.jumlah END), 0) AS balance
+    FROM akun a LEFT JOIN transaksi t
+      ON t.akun = a.nama COLLATE NOCASE AND t.dihapus_pada IS NULL AND t.status = 'dikonfirmasi'
+    GROUP BY a.id ORDER BY a.nama COLLATE NOCASE`,
+  listUnsetAccounts: `
+    SELECT MIN(t.akun) AS name, COUNT(*) AS count FROM transaksi t
+    WHERE t.akun IS NOT NULL AND t.akun <> '' AND t.dihapus_pada IS NULL
+      AND NOT EXISTS (SELECT 1 FROM akun a WHERE a.nama = t.akun COLLATE NOCASE)
+    GROUP BY t.akun COLLATE NOCASE ORDER BY count DESC, name`,
+  getAccount: 'SELECT id, nama AS name, saldo_awal AS openingBalance FROM akun WHERE id = ?',
+  addAccount: 'INSERT INTO akun (nama, saldo_awal, dibuat_pada) VALUES (?, ?, ?) ON CONFLICT(nama) DO NOTHING',
+  updateAccount: 'UPDATE OR IGNORE akun SET nama = ?, saldo_awal = ? WHERE id = ?',
+  renameAccountOnTransactions: 'UPDATE transaksi SET akun = ? WHERE akun = ? COLLATE NOCASE',
+  accountNameTaken: 'SELECT id FROM akun WHERE nama = ? COLLATE NOCASE AND id <> ?',
   listCategories: 'SELECT id, nama AS name, ikon AS icon, warna AS color FROM kategori ORDER BY nama COLLATE NOCASE',
   addCategory: 'INSERT INTO kategori (nama) VALUES (?) ON CONFLICT(nama) DO NOTHING',
   updateCategory: 'UPDATE OR IGNORE kategori SET nama = ?, ikon = ?, warna = ? WHERE id = ?',
@@ -263,6 +291,19 @@ export function createStore(db: Db): Store {
     listUnconfirmed: () => rows<Transaction>(SQL.listUnconfirmed, []),
     countUnconfirmed: async () => (await rows<{ jumlah: number }>(SQL.countUnconfirmed, []))[0].jumlah,
 
+    listAccounts: () => rows<AccountWithBalance>(SQL.listAccounts, []),
+    listUnsetAccounts: () => rows<{ name: string; count: number }>(SQL.listUnsetAccounts, []),
+    getAccount: async (id) => (await rows<Account>(SQL.getAccount, [id]))[0] ?? null,
+    addAccount: async (name, opening, now) => (await db.run(SQL.addAccount, [name, opening, now])).changes === 1,
+    // Tanpa transaksi database, jadi urutannya dipilih supaya menyimpan ulang formulir yang sama
+    // menyelesaikan penggantian yang gagal di tengah: transaksi lebih dulu, lalu akunnya.
+    updateAccount: async (id, name, opening) => {
+      const old = (await rows<Account>(SQL.getAccount, [id]))[0]
+      if (!old) return false
+      if ((await rows<{ id: number }>(SQL.accountNameTaken, [name, id])).length > 0) return false
+      if (old.name !== name) await db.run(SQL.renameAccountOnTransactions, [name, old.name])
+      return (await db.run(SQL.updateAccount, [name, opening, id])).changes === 1
+    },
     listCategories: () => rows<Category>(SQL.listCategories, []),
     addCategory: async (name) => (await db.run(SQL.addCategory, [name])).changes === 1,
     updateCategory: async (id, f) => (await db.run(SQL.updateCategory, [f.name, f.icon, f.color, id])).changes === 1,

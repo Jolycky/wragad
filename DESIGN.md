@@ -126,11 +126,11 @@ Phone first. Three states, decided by when the content stops fitting:
 
 Navigation follows the flow of Spendee's web app, which the owner chose on 18 December 2026 (it replaced the top bar). Only the flow and layout are taken, not Spendee's colours, icons, or name. The details and the numbered rules are in `docs/16-spec-layout.md`.
 
-- **60rem and up:** a menu on the left, 15rem wide, the full height of the window. At the top the name Wragad and an outlined "Add transaction" button. Then the main group (Overview, Transactions, Review) and, pinned to the bottom, Inbox, Sources, and Settings.
-- **Below 60rem:** a slim top bar with the name, and a tab bar fixed to the bottom with Overview, Transactions, Add, Review, and More. The page reserves the bar's height so nothing hides behind it. More opens a page that lists Inbox, Sources, and Settings.
+- **60rem and up:** a menu on the left, 15rem wide, the full height of the window. At the top the name Wragad and an outlined "Add transaction" button. Then the main group (Overview, Transactions, Accounts, Review) and, pinned to the bottom, Inbox, Sources, and Settings.
+- **Below 60rem:** a slim top bar with the name, and a tab bar fixed to the bottom with Overview, Transactions, Add, Review, and More. The page reserves the bar's height so nothing hides behind it. More opens a page that lists Accounts, Inbox, Sources, and Settings.
 - **The open page** is marked with `aria-current`, bold text, and a `--surface` background in the side menu, or bold text and a thicker icon in the tab bar.
 - **Review count:** when transactions wait for review or emails could not be read, Review shows a small count in the accent colour, because it needs the owner's action. A hidden text says "N waiting".
-- **Icons:** drawn inline as 24 x 24 line icons, so no outside file is loaded. Each one pictures its own page: a cut circle for Overview, lines for Transactions, a ticked box for Review, an envelope for Inbox, a funnel for Sources, sliders for Settings. They always sit next to a text label.
+- **Icons:** drawn inline as 24 x 24 line icons, so no outside file is loaded. Each one pictures its own page: a cut circle for Overview, lines for Transactions, a wallet for Accounts, a ticked box for Review, an envelope for Inbox, a funnel for Sources, sliders for Settings. They always sit next to a text label.
 - **Add transaction** in the side menu is outlined, not ink, because every page keeps one ink button for its own main action.
 - **The Overview is the home page** (`/`). It steps by month with links to the previous and next month; months that have not come yet are not offered.
 
