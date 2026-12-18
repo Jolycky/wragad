@@ -52,7 +52,8 @@ The branches found, and the test that now runs each one that has a visible effec
 
 | Where | Why it stays |
 |---|---|
-| `src/node.ts`, the automatic pull and read after startup (73.7% of branches overall) | It starts only when a Gmail account is set and the interval is above zero. BB-45 sets the account but uses an interval of 0, so the pull never starts. The rest of the startup (AI on or off, MCP closed or open, token length, the Gmail button) is walked by the black box tests in section 2, whose server processes do count in the coverage number. |
+| `src/node.ts`, the automatic pull and read after startup (72.7% of branches overall) | The timer runs whenever the interval is above zero, and each turn returns at once when Gmail is not connected. BB-45 covers that with the default interval. A turn with Gmail connected (the pull, the AI read, and the handler around them) would sign in to the real `imap.gmail.com` with a made-up address, so no test lets it happen. BB-49 sets the interval to 0 for that reason: its first version did dial Google. The rest of the startup (AI on or off, MCP closed or open, token length, the old Gmail values) is walked by the black box tests in section 2, whose server processes do count in the coverage number. |
+| `src/gmail.ts`, `options.urls ?? GOOGLE_URLS` and `options.openMail ?? openImap` (98.0% of its branches) | `node.ts` always passes the URLs, so the first default is never used by the app. The second is the real mail connection, which the tests replace with a fake session on purpose. |
 | `scripts/ekspor-latih.mjs`, the part that runs when the script is started directly | Same reason: it only runs from the command line. |
 | `text ?? ''`, `value ?? null`, and similar default operands in routes and pages | Both sides give the same visible result for the inputs that exist. A test would only restate the code. |
 | `src/mcp.ts`, `saved ? describe(saved) : { id }` | The transaction was just written one line earlier, so reading it back cannot return nothing. |
@@ -102,6 +103,61 @@ Two more tests came out of this work. WB-267 checks what a budget counts as spen
 | M12 | Deleted transactions count against a budget | WB-267 |
 
 **What it found.** On the first run, M11 and M12 were not caught by any test, and M5 and M7 were caught by no test that existed before this work. All four are covered now. M7 matters most: without the name check, the old tests still saw the rename refused, but the account's transactions had already been moved to the other account's name.
+
+**The Gmail sign-in (document 21), 18 December 2026.** The same method for `src/gmail.ts`, `src/routes-gmail.ts`, the Gmail card, the page policy, and the startup log. One difference: each breakage was run against the whole suite (about 10 seconds), not only the new tests, so a catch by any test counts. The 46 breakages were picked for what would hurt most: the checks that keep the sign-in from being forged or replayed, the secrets, and the difference between "Google refused" and "Google is unreachable". A row with several numbers groups breakages of the same kind, each run on its own.
+
+| No. | Breakage introduced | Caught by |
+|---|---|---|
+| G1 | The state in the return is not compared with the saved one | WB-275, BB-49 |
+| G2 | The one-time state is not removed after use | WB-275, WB-276, BB-49 |
+| G3 | The state is removed only after the owner said yes, so a refusal leaves it | WB-275 |
+| G4 | A started sign-in never expires | WB-275, BB-49 |
+| G5, G6 | The 10-minute limit is off by one in either direction: exactly 10 minutes refused, or one millisecond more accepted | WB-275 |
+| G7 | The PKCE challenge is the verifier itself, not its hash | WB-274, BB-49 |
+| G8 | The PKCE method is not sent | WB-274, BB-49 |
+| G9 | The PKCE verifier is not sent when the code is exchanged | WB-276, BB-49 |
+| G10 | The client secret is put in the address the browser is sent to | WB-274, BB-49 |
+| G11, G12 | The request does not ask for offline access, or does not force the consent screen | WB-274 |
+| G13, G14 | The scope loses `openid email`, or asks for Drive as well | WB-274, BB-49 |
+| G15 | The return address keeps `localhost` instead of `127.0.0.1` | WB-274, WB-276 |
+| G16 | The return address drops the port | WB-274, BB-49 |
+| G17 | The refresh token is written to the error log | WB-276, WB-277, BB-49 |
+| G18 | The refresh token is written to the normal log | BB-49 only |
+| G19 | The authorization code is written to the log when the exchange fails | WB-276, BB-49 |
+| G20 | Google's error text is trusted as it comes, not reduced to a code | WB-277 |
+| G21 | An "email" without an at sign is accepted as the address | WB-276 |
+| G22 | The access token is kept and reused by the next pull | WB-277 (survived at first) |
+| G23, G24 | Every Google failure counts as unreachable, or every one is blamed on the owner | WB-277 |
+| G25, G26, G27 | Status 500, status 429, or a dropped connection no longer counts as unreachable | WB-277 (G25 survived at first) |
+| G28 | Disconnect never calls Google's revoke address | WB-279, BB-49 |
+| G29, G30, G31 | After Disconnect the token stays, the client secret goes too, or the address stays | WB-279, BB-49 (G31 survived at first) |
+| G32 | Disconnect says it worked when Google could not be reached | WB-279 |
+| G33 | An address without a token counts as connected | WB-273 (survived at first) |
+| G34 | The card says a secret is saved when none is | WB-273 |
+| G35 | The secret field is a visible text box | WB-273 |
+| G36 | The two POST forms have no size limit | WB-280 |
+| G37, G38 | An empty secret is accepted when none is saved, or a client ID of any length | WB-273 |
+| G39 | Every return from Google ends on "connected" | WB-275, BB-49 |
+| G40, G41 | The page policy blocks Google, or lets a form end on any https address | WB-280 |
+| G42 | The old Gmail values in the environment are ignored without a word | BB-45 |
+| G43 | The automatic pull runs even when Gmail is not connected | BB-45 |
+| G44 | Requests to Google have no time limit | WB-277 (survived at first) |
+| G45 | An empty secret field overwrites the saved secret | WB-273, BB-49 |
+| G46 | A network error while talking to Google is thrown instead of handled | WB-276, WB-277, WB-279 |
+
+**What it found.** Five of the 46 survived the first run, and each one was a test that looked at the wrong thing:
+
+- **G22, an old access token reused.** The fake Google handed out the same access token every time, so a reused one looked the same as a new one. Each answer now carries a new token and the test checks the order they reach the mail session.
+- **G25, status 500.** The tests had a 429 and a 503 but never a plain 500, the edge of "500 and above". It is there now.
+- **G31, the address left behind.** Disconnect was only checked through the card status, and the status needs both the address and the token, so a leftover address was invisible. The test now reads the address from the database.
+- **G33, an address without a token.** No test had a save that stopped halfway. WB-273 now sets each half alone and checks the card does not say "Connected".
+- **G44, no time limit.** Nothing proved that a request to Google gives up. WB-277 swaps the timer for one that has already run out and checks the limit (15 000 ms) and that a timeout counts as "cannot connect".
+
+**A limit of these tests, found by G18.** The white box tests only watch `console.error`, so a token printed with `console.log` is caught only by BB-49, which reads everything the real process writes. That is enough for now, but a new `console.log` near the token would have one guard, not two.
+
+**Not tried on purpose.** Comparing the state with `===` instead of `timingSafeEqual` gives the same answer for every input; only the timing differs, and a test cannot see that. The real Google, the real consent screen, and whether Gmail accepts the access token are outside what any of these tests can reach (see document 21).
+
+**One unrelated failure.** BB-17 (the webhook secret, nothing to do with Gmail) failed once, in the run for G2, and passed when the same change was run again. It waits at most 5 seconds for the server to start, so a slow start under load is the likely cause. It was not investigated further.
 
 ## 2. Black box
 
@@ -158,7 +214,7 @@ Four techniques were used, each where the spec calls for it.
 
 ### 2.4 Behaviour at startup
 
-BB-45 starts the server with different environments and checks what exists: no AI settings (the Review reader is off), no MCP token (the endpoint is closed), a token shorter than 32 characters (refused, and the token is not written to the log), and a Gmail account in the environment (the pull button exists). This was a hand-tried gap listed in `08-kasus-uji.md` until now.
+BB-45 starts the server with different environments and checks what exists: no AI settings (the Review reader is off), no MCP token (the endpoint is closed), a token shorter than 32 characters (refused, and the token is not written to the log), and the old Gmail values in the environment (ignored, with one line in the log, and the automatic pull stays silent because nothing is connected). BB-49 then walks the Connect Gmail flow against a fake Google, including a restart. This was a hand-tried gap listed in `08-kasus-uji.md` until now.
 
 ### 2.5 Cases that cut across features
 
@@ -200,6 +256,8 @@ Pages visited at 375 px: Overview, Transactions, New transaction, Accounts, one 
 | E3 | The link at the end of a notice was 19 px tall | Notice below a page title | At least 44 px tall |
 
 WB-270 keeps all three from coming back. While the fix was in review, two more gaps were found in the first attempt (three columns started too early between 34rem and 48rem and, with the side menu, between 60rem and 66rem). Both are closed and are now locked by the same test.
+
+The Gmail card (document 21) was explored the same way on 18 December 2026, against fake servers on this machine and one request to the real Google with a made-up client ID. What was seen is in "Tried by hand" in document 21. It found one problem: the form action ended in `#gmail` so that a wrong form would stop at the card, and the browser carried that fragment over the redirect, so Google's address ended with it too. The action has no fragment now, and the first wrong field takes focus. WB-273 locks both.
 
 **Observation, not a bug.** In the Notifications screen, budgets are ordered by category, not by how bad they are. The spec does not ask for an order, so nothing was changed. If the owner wants the worst first, it needs a spec line first.
 

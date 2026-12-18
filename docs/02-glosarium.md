@@ -48,6 +48,34 @@ Terms that come up in this project, explained with examples from the project its
 
 **Gmail filters and auto-forward.** A rule in Gmail: "email from this sender, forward it to that address". This is what makes the system run without you touching it.
 
+## Signing in to Google
+
+These are the words in [document 21](21-spec-gmail-connect.md) and in the README section "Connecting Gmail". The short story: Wragad sends the owner to Google, the owner says yes, Google sends the browser back with a one-time code, and Wragad trades that code for keys it can use to read the mailbox.
+
+**Client ID and client secret.** The name and the password of an app, made once in the owner's own Google Cloud project as an "OAuth client", so Google knows which app is asking. The ID can be shown. Wragad keeps the secret in the database and never shows it again. Google's documentation says the secret of a Desktop app is not secret the way a password is, but Wragad treats it as one anyway.
+
+**Redirect (return) address.** Where Google sends the browser back after the owner says yes. In Wragad it is `/gmail/callback` on the address the app was opened at. Google compares it with the address it was given at the start, and refuses if they differ.
+
+**Loopback.** An address that always means "this computer": `127.0.0.1` (and `[::1]`). For a Desktop app client, Google accepts any loopback address with any port as the return address, which is why Wragad writes `localhost` as `127.0.0.1` when it sends the owner to Google.
+
+**Authorization code.** The one-time code that comes back in the return address. It is worth nothing alone: Wragad trades it for tokens on the server, together with the client secret and the PKCE verifier.
+
+**State.** A random value Wragad makes before sending the owner to Google and checks when they come back. It proves that the return belongs to a sign-in Wragad started, so another site cannot hand the browser someone else's code (a kind of CSRF). It works once and expires after 10 minutes.
+
+**PKCE (said "pixie").** A second lock on the code. Before leaving, Wragad makes a random verifier and sends Google only its hash, called the challenge. When trading the code it sends the verifier, and Google checks that the two match. A stolen code is useless without the verifier, which never leaves the server.
+
+**Scope.** What the app asks to be allowed to do. See "OAuth and scope" in the Platform section. For IMAP, the only scope Gmail accepts is the whole mailbox.
+
+**Access token.** A key that opens the mailbox for about an hour. Wragad asks Google for a new one before every pull and does not keep it.
+
+**Refresh token.** A long-lived key that only serves to ask Google for new access tokens, so the owner does not sign in each time. Wragad keeps it in the database. It stops working when the Google password changes, when the owner removes Wragad in their Google account, or after 7 days while the Google project is in "Testing". Disconnect asks Google to cancel it.
+
+**ID token.** A note from Google saying who signed in. Wragad only reads the email address from it. It came from Google straight to the server over TLS, not through the browser, so its signature is not checked.
+
+**XOAUTH2.** The way an IMAP client logs in with an access token instead of a password (the command is `AUTHENTICATE XOAUTH2`). The IMAP library, `imapflow`, does this when it is given a token.
+
+**Testing and In production (a Google project).** The two states of the consent screen. In Testing only the test users listed in the project can sign in, and Google ends the sign-in after 7 days. Publishing the app ("In production") removes that limit, but Google still warns that an app it has not verified is unverified. Wragad is the owner's own app and will not be verified.
+
 ## Platform
 
 **Serverless / Worker.** Code that runs when a request comes in and stops afterwards. There is no server for you to maintain. The consequence: no memory survives between requests, so all state has to be in the database.
@@ -70,7 +98,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **Cloudflare Access.** A login gate in front of the app. You log in with your email, Cloudflare does the checking, and your app needs no auth code.
 
-**OAuth and scope.** A way to give an app limited permission to your account without giving it your password. The scope is the list of permissions. The Gmail scope is classed as "restricted": a public app that asks for it has to be reviewed by Google first. That was one of the reasons option D was rejected. On 18 December 2026 the owner decided to use it as well, for personal use, which is exempt from that review.
+**OAuth and scope.** A way to give an app limited permission to your account without giving it your password. The scope is the list of permissions. The Gmail scope is classed as "restricted": a public app that asks for it has to be reviewed by Google first. That was one of the reasons option D was rejected. On 18 December 2026 the owner decided to use it as well, for personal use, which is exempt from that review. The sign-in Wragad uses is explained in "Signing in to Google" above.
 
 **Pub/Sub.** Google's message queue service. The Gmail API uses it for push. We do not use it.
 
@@ -138,7 +166,7 @@ Terms that come up in this project, explained with examples from the project its
 
 **`localhost` and `127.0.0.1`.** Addresses that mean "this computer itself". A port bound to `127.0.0.1` cannot be opened from other devices, even on the same Wi-Fi network.
 
-**App password.** A 16-letter password that a Google account creates for one app. It gives access to the mailbox without revealing the main password, and each one can be revoked separately.
+**App password.** A 16-letter password that a Google account creates for one app. It gives access to the mailbox without revealing the main password, and each one can be revoked separately. Wragad used one for the Gmail pull until 18 December 2026. It signs in with Google instead now, see "Signing in to Google".
 
 ## Open source and git
 

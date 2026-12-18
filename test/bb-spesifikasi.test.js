@@ -641,8 +641,9 @@ test('BB-45 startup settings decide what exists: AI reader, MCP endpoint, and th
   assert.ok(!open.log.includes(MCP_TOKEN))
 
   // Alamat dan sandi Gmail di environment tidak dipakai lagi (GC-01): log menyebutnya sekali, tombol tarik tetap tidak ada,
-  // tidak ada sambungan keluar, dan sandinya tidak tercatat.
-  const gmail = await boot(t, { GMAIL_USER: 'uji@contoh.test', GMAIL_APP_PASSWORD: GMAIL_PASSWORD, SYNC_INTERVAL_MINUTES: '0' })
+  // tidak ada sambungan keluar, dan sandinya tidak tercatat. Jeda bawaan dibiarkan: penarikan otomatis jalan saat mulai,
+  // dan harus diam karena belum ada Gmail yang tersambung (GC-23). Kalau nilai lama masih dibaca, ia akan mencoba masuk.
+  const gmail = await boot(t, { GMAIL_USER: 'uji@contoh.test', GMAIL_APP_PASSWORD: GMAIL_PASSWORD })
   assert.match(gmail.log, /GMAIL_USER and GMAIL_APP_PASSWORD are no longer used\. Connect Gmail on the Settings page/)
   assert.match(gmail.log, /Gmail is not connected/)
   assert.doesNotMatch(await gmail.get('/inbox'), /action="\/sync"/)
@@ -789,7 +790,10 @@ async function fakeGoogle(t) {
 
 test('BB-49 Connect Gmail end to end: sign-in, return, pull button, restart, disconnect, and no secret anywhere (GC-01 to GC-30)', async (t) => {
   const google = await fakeGoogle(t)
-  const app = await boot(t, { GOOGLE_BASE_URL: google.baseUrl })
+  // Jeda 0: tanpa penarikan otomatis. Saat mulai, penarik akan masuk ke imap.gmail.com yang sungguhan dengan alamat
+  // karangan ini begitu Gmail tersambung, dan tes tidak boleh menjangkau layanan luar. Penarikan itu sendiri
+  // diuji dengan sesi surat tiruan di WB-277.
+  const app = await boot(t, { GOOGLE_BASE_URL: google.baseUrl, SYNC_INTERVAL_MINUTES: '0' })
   const everyPage = ['/', '/inbox', '/settings', '/sources', '/review', '/more', '/accounts', '/budgets', '/notifications']
   const leaks = async () => {
     for (const path of everyPage) {
@@ -855,7 +859,7 @@ test('BB-49 Connect Gmail end to end: sign-in, return, pull button, restart, dis
   // Tersimpan di database, jadi bertahan setelah aplikasi dimulai ulang.
   await app.restart()
   assert.match(await app.get('/settings'), /Connected as <strong>uji@contoh\.test<\/strong>/)
-  assert.match(app.log, /Gmail is connected, pulling emails every 15 minutes/)
+  assert.match(app.log, /SYNC_INTERVAL_MINUTES is 0: emails are pulled only with the button/)
   assert.ok(!app.log.includes('uji@contoh.test'), 'the address is not written to the log')
   await leaks()
 

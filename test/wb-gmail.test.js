@@ -22,6 +22,9 @@ const ADDRESS = 'uji@contoh.test'
 
 const idToken = (payload) => `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.x`
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+// Nama kolom isian yang meminta fokus saat halaman terbuka.
+const focused = (html) =>
+  [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]).filter((tag) => /\sautofocus/.test(tag)).map((tag) => tag.match(/name="([^"]+)"/)?.[1])
 
 // Google tiruan: mencatat tiap permintaan, dan jawabannya bisa diganti per uji.
 function fakeGoogle() {
@@ -94,6 +97,10 @@ test('WB-273 the Gmail card: absent without a Gmail connection, three states, an
   assert.match(html, /<input type="password"[^>]*name="client_secret"/)
   assert.match(html, /Stored in the database and never shown again\./)
   assert.match(html, /Connect Gmail\s*<\/button>/)
+  // Peramban membawa fragment di action lewat pengalihan ke Google (terlihat di Chrome), jadi action tidak boleh memuatnya.
+  assert.match(html, /<form class="isian" method="post" action="\/gmail\/connect">/)
+  assert.doesNotMatch(html, /Not connected\./, 'no error summary before anything was submitted')
+  assert.deepEqual(focused(html), [], 'nothing grabs focus before anything was submitted')
   assert.doesNotMatch(html, /Disconnect Gmail/)
 
   // Kolom kosong: dua pesan, tak ada yang tersimpan, tak ada sambungan ke Google.
@@ -103,15 +110,23 @@ test('WB-273 the Gmail card: absent without a Gmail connection, three states, an
   assert.match(html, /Fix this: Fill in the client ID\./)
   assert.match(html, /Fix this: Fill in the client secret\./)
   assert.match(html, /aria-invalid="true"/)
+  // Ringkasan di atas formulir, supaya pembaca layar langsung diberi tahu, dengan jumlah yang benar.
+  assert.match(html, /<p class="salah" role="alert">\s*Not connected\. 2 fields need fixing\./)
+  // Fokus ke kolom pertama yang salah: peramban menggulir ke sana, bukan berhenti di puncak halaman Settings yang panjang.
+  assert.deepEqual(focused(html), ['client_id'])
   // Yang sudah diketik tetap ada. Terlalu panjang ditolak, di kedua kolom.
   res = await s.post('/gmail/connect', { client_id: 'ketikan-saya', client_secret: '' })
   assert.equal(res.status, 400)
   html = await res.text()
   assert.match(html, /value="ketikan-saya"/)
   assert.doesNotMatch(html, /Fill in the client ID/)
+  assert.match(html, /Not connected\. 1 field needs fixing\./)
+  assert.deepEqual(focused(html), ['client_secret'], 'only the secret is wrong, so only it takes focus')
   res = await s.post('/gmail/connect', { client_id: 'a'.repeat(201), client_secret: 'b'.repeat(201) })
   assert.equal(res.status, 400)
-  assert.equal((await res.text()).match(/Use at most 200 characters\./g).length, 2)
+  html = await res.text()
+  assert.equal(html.match(/Use at most 200 characters\./g).length, 2)
+  assert.deepEqual(focused(html), ['client_id'], 'two wrong fields, one focus')
   assert.deepEqual(await s.gmail.status(), { clientId: '', hasSecret: false, address: null })
   assert.deepEqual(s.google.calls, [])
 
@@ -131,6 +146,15 @@ test('WB-273 the Gmail card: absent without a Gmail connection, three states, an
   assert.match(html, /Disconnect Gmail/)
   assert.doesNotMatch(html, /name="client_secret"/)
   assert.ok(![CLIENT_SECRET, REFRESH, CODE].some((secret) => html.includes(secret)))
+  // Alamat tanpa token (penyimpanan yang berhenti di tengah) belum berarti tersambung, dan sebaliknya.
+  await s.store.setSetting('gmail_token_segar', '')
+  assert.equal((await s.gmail.status()).address, null)
+  assert.doesNotMatch(await s.html('/settings'), /Connected as/)
+  await s.store.setSetting('gmail_token_segar', REFRESH)
+  await s.store.setSetting('gmail_alamat', '')
+  assert.equal((await s.gmail.status()).address, null)
+  await s.store.setSetting('gmail_alamat', ADDRESS)
+  assert.equal((await s.gmail.status()).address, ADDRESS)
   await s.store.setSetting('gmail_alamat', '<script>x</script>@contoh.test')
   html = await s.html('/settings')
   assert.doesNotMatch(html, /<script>x/)
@@ -158,6 +182,12 @@ test('WB-274 Connect Gmail sends the browser to Google with a one-time state, a 
   const again = await s.post('/gmail/connect', { client_id: CLIENT_ID, client_secret: '' })
   assert.notEqual(new URL(again.headers.get('location')).searchParams.get('state'), q.state, 'a new state each time')
 
+  // Tiga alamat Google yang sungguhan. Semua uji lain memakai Google tiruan, jadi salah ketik di sini hanya ketahuan di sini.
+  assert.deepEqual(googleUrls(undefined), {
+    auth: 'https://accounts.google.com/o/oauth2/v2/auth',
+    token: 'https://oauth2.googleapis.com/token',
+    revoke: 'https://oauth2.googleapis.com/revoke',
+  })
   assert.equal(redirectUriFor('http://localhost:8787/settings'), 'http://127.0.0.1:8787/gmail/callback')
   assert.equal(redirectUriFor('http://127.0.0.1:9000/x?y=1'), 'http://127.0.0.1:9000/gmail/callback')
   assert.equal(redirectUriFor('http://[::1]:8787/'), 'http://[::1]:8787/gmail/callback')
@@ -258,6 +288,9 @@ test('WB-276 the code is exchanged on the server, and only the address and refre
   await bad(() => json({ refresh_token: REFRESH, id_token: 'bukan-jwt' }))
   await bad(() => json({ refresh_token: REFRESH, id_token: idToken({ email: 'tanpa-at' }) }))
   await bad(() => json({ refresh_token: REFRESH, id_token: idToken({ email: 42 }) }))
+  // Isi id_token yang bukan objek: JSON null dan sebuah teks.
+  await bad(() => json({ refresh_token: REFRESH, id_token: idToken(null) }))
+  await bad(() => json({ refresh_token: REFRESH, id_token: idToken(ADDRESS) }))
   await bad(() => json({ refresh_token: '', id_token: idToken({ email: ADDRESS }) }))
   await bad(() => json({ error: 'invalid_grant', error_description: `Bad ${CODE} ${REFRESH}` }, 400))
   assert.match(String(logged.mock.calls.at(-1).arguments[0]), /Google answered invalid_grant$/)
@@ -295,6 +328,15 @@ test('WB-277 every pull asks Google for a fresh access token, and tells a refuse
   })
   await s.gmail.open()
   assert.equal(s.google.calls.length, 2, 'nothing is kept between pulls')
+  // Tiap tarikan memakai access token yang baru saja diberikan Google, bukan yang dipakai tarikan sebelumnya.
+  let n = 0
+  s.google.tokenAnswer = () => json({ access_token: `akses-${++n}` })
+  await s.gmail.open()
+  await s.gmail.open()
+  assert.deepEqual(
+    s.opened.slice(-2).map((config) => config.accessToken),
+    ['akses-1', 'akses-2'],
+  )
 
   const reasonOf = async (answer) => {
     s.google.tokenAnswer = answer
@@ -309,6 +351,7 @@ test('WB-277 every pull asks Google for a fresh access token, and tells a refuse
   assert.deepEqual(await reasonOf(() => json({ error: 'invalid_client' }, 401)), ['login', 'Google answered invalid_client'])
   assert.deepEqual(await reasonOf(() => json({ error: 'unauthorized_client' }, 400)), ['login', 'Google answered unauthorized_client'])
   assert.deepEqual(await reasonOf(() => json({ access_token: '' })), ['login', 'Google sent no access token'])
+  assert.deepEqual(await reasonOf(() => json({ error: 'backend_error' }, 500)), ['koneksi', 'Google answered backend_error'])
   assert.deepEqual(await reasonOf(() => json({ error: 'backend_error' }, 503)), ['koneksi', 'Google answered backend_error'])
   assert.deepEqual(await reasonOf(() => json({ error: 'rate_limit_exceeded' }, 429)), ['koneksi', 'Google answered rate_limit_exceeded'])
   // Jawaban yang isinya bukan kode galat tidak ikut terbawa.
@@ -319,6 +362,25 @@ test('WB-277 every pull asks Google for a fresh access token, and tells a refuse
   const dropped = createGmail(s.store, { urls: URLS, fetch: s.google.fetch, now: () => T0 })
   const err = await dropped.open().catch((e) => e)
   assert.deepEqual([err.reason, err.message], ['koneksi', 'Google answered network'])
+
+  // Google yang tidak pernah menjawab: tiap permintaan dibatasi 15 detik, dan yang kehabisan waktu dihitung tak terjangkau.
+  // Batas waktunya diganti signal yang sudah berhenti, supaya uji tidak menunggu 15 detik sungguhan.
+  const waits = []
+  t.mock.method(AbortSignal, 'timeout', (ms) => {
+    waits.push(ms)
+    return AbortSignal.abort()
+  })
+  const silent = createGmail(s.store, {
+    urls: URLS,
+    now: () => T0,
+    fetch: async (_url, init) => {
+      if (init.signal.aborted) throw new DOMException('The operation timed out.', 'TimeoutError')
+      return json({ access_token: 'tidak-sampai' })
+    },
+  })
+  const late = await silent.open().catch((e) => e)
+  assert.deepEqual([late.reason, late.message], ['koneksi', 'Google answered network'])
+  assert.deepEqual(waits, [15_000])
 
   // Lewat penarik: hasil yang tersimpan hanya jenisnya, dan log tidak memuat jawaban Google.
   s.google.tokenAnswer = () => json({ error: 'invalid_grant', error_description: `Bad ${REFRESH}` }, 400)
@@ -345,6 +407,7 @@ test('WB-278 a connection that Google refuses is shown on Settings and on the In
   assert.match(html, /<div class="kabar gagal" role="status">\s*<p>\s*Google no longer accepts this connection\./)
   assert.match(html, /<input type="hidden" name="client_id" value="uji-123\.apps\.googleusercontent\.com"\/?>/)
   assert.match(html, /Connect Gmail again/)
+  assert.match(html, /<form method="post" action="\/gmail\/connect">/)
   assert.ok(!html.includes(CLIENT_SECRET))
   html = await s.html('/inbox')
   assert.match(html, /action="\/sync"/)
@@ -379,6 +442,7 @@ test('WB-279 Disconnect revokes the token at Google, then removes the address an
   assert.deepEqual(s.google.calls, [{ url: URLS.revoke, form: { token: REFRESH } }])
   assert.deepEqual(await s.gmail.status(), { clientId: CLIENT_ID, hasSecret: true, address: null })
   assert.equal(await s.store.getSetting('gmail_token_segar'), '')
+  assert.equal(await s.store.getSetting('gmail_alamat'), '')
   assert.doesNotMatch(await s.html('/inbox'), /action="\/sync"/)
   assert.equal((await s.post('/sync')).status, 404)
   const html = await s.html('/settings?gmail=disconnected')

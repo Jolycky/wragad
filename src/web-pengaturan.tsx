@@ -32,7 +32,7 @@ export function sourcesPage(props: { providers: Provider[]; stats: EmailStat[]; 
             <EmptyState title="No emails have arrived yet" as="h3">
               <p>
                 In Docker, emails arrive through the Gmail sync or the webhook. On Cloudflare, they arrive through Email
-                Routing. How to set these up is in the README, sections "Pulling email from Gmail", "Sending a test email",
+                Routing. How to set these up is in the README, sections "Connecting Gmail", "Sending a test email",
                 and "On Cloudflare Workers".
               </p>
             </EmptyState>
@@ -185,6 +185,7 @@ export type GmailCard = {
 // Kartu Gmail (docs/21, GC-03): tiga keadaan, yaitu belum tersambung, tersambung, dan perlu disambung lagi.
 function GmailSection(props: { card: GmailCard }) {
   const { card } = props
+  const errorCount = Object.keys(card.errors).length
   return (
     <section class="kartu" id="gmail">
       <header class="kartu-kepala">
@@ -232,9 +233,25 @@ function GmailSection(props: { card: GmailCard }) {
               can pull on its own. You need a Google sign-in client of your own, made once in Google Cloud. The steps are in
               the README, section "Connecting Gmail".
             </p>
+            {errorCount > 0 && (
+              <p class="salah" role="alert">
+                Not connected. {errorCount === 1 ? '1 field needs' : `${errorCount} fields need`} fixing.
+              </p>
+            )}
             <form class="isian" method="post" action="/gmail/connect">
+              {/* Tanpa #gmail di action: peramban membawa fragment itu lewat pengalihan ke Google. Sesudah galat,
+                  kolom pertama yang salah mendapat fokus, dan peramban menggulir ke sana. */}
               <Field name="client_id" label="Client ID" hint="Ends with apps.googleusercontent.com." error={card.errors.client_id}>
-                {(attrs) => <input type="text" autocomplete="off" maxlength={200} value={card.clientId} {...attrs} />}
+                {(attrs) => (
+                  <input
+                    type="text"
+                    autocomplete="off"
+                    maxlength={200}
+                    value={card.clientId}
+                    autofocus={Boolean(card.errors.client_id)}
+                    {...attrs}
+                  />
+                )}
               </Field>
               <Field
                 name="client_secret"
@@ -242,7 +259,15 @@ function GmailSection(props: { card: GmailCard }) {
                 hint={card.hasSecret ? 'Saved. Leave empty to keep it.' : 'Stored in the database and never shown again.'}
                 error={card.errors.client_secret}
               >
-                {(attrs) => <input type="password" autocomplete="off" maxlength={200} {...attrs} />}
+                {(attrs) => (
+                  <input
+                    type="password"
+                    autocomplete="off"
+                    maxlength={200}
+                    autofocus={!card.errors.client_id && Boolean(card.errors.client_secret)}
+                    {...attrs}
+                  />
+                )}
               </Field>
               <p class="aksi">
                 <button class="tombol" type="submit">
