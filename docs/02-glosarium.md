@@ -238,7 +238,19 @@ Terms that come up in this project, explained with examples from the project its
 
 **Budget.** A monthly spending limit for one category. Wragad shows what is left and, for the current month, about how much per day.
 
-**Notification (in-app).** A line on the Notifications page and a number on the bell, counted from the current state when a page opens. Nothing is pushed to the phone. Dismissing one hides it until it gets worse.
+**Notification (in-app).** A line in the Notifications panel (and on the Notifications page) and a number on the bell, counted from the current state when a page opens. Nothing is pushed to the phone. Dismissing one hides it until it gets worse.
+
+**Modal dialog.** A box that sits on top of the page and has to be dealt with before the page behind it can be used. The browser makes the page behind it unreachable, keeps the Tab key inside the box, closes it on Escape, and puts focus back on the button that opened it. In HTML it is the `<dialog>` element opened as a modal. Wragad's Notifications panel is one.
+
+**Backdrop.** The dimmed layer between a modal dialog and the page behind it. In CSS it is `dialog::backdrop`. Wragad dims it and blurs the page a little, which is the only blur in the interface.
+
+**Top layer.** A layer the browser keeps above everything else on the page, whatever the `z-index` values are. A modal dialog and its backdrop live there, so no other element can cover them.
+
+**Invoker command.** Two attributes on a `<button>`, `command="show-modal"` and `commandfor="notices"`, that make the browser open the element with that `id` without any JavaScript. Newer than `<dialog>` itself: Baseline 2025, meaning the latest versions of the main browsers have it since December 2025. A browser without it shows the button, but pressing it does nothing.
+
+**Light dismiss.** Closing a dialog by clicking outside it. For a modal dialog, `closedby="any"` asks the browser to do this. It is newer than the invoker command, so a browser can open the panel and still ignore a click outside; Escape and the Close button always work.
+
+**Solid icon.** The state of a menu icon when its page is open: shapes marked `isi` (Indonesian for "fill") are filled with the text colour, and details marked `ko` (knock-out) are drawn in the colour of the item's background so they read as cut-outs. Other pages keep outline icons. The colour of the cut-out is the custom property `--ko`.
 
 **Category chip.** The small round mark before a transaction: the category's icon on a tint of its colour, ringed in the full colour.
 

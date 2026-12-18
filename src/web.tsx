@@ -6,7 +6,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { Store, StoredEmail } from './store.js'
 import type { AiProblem } from './ai.js'
 import { MAX_BODY_BYTES } from './ingest.js'
-import { noticeState } from './notifikasi.js'
+import { type Notice, noticeState } from './notifikasi.js'
 import type { SyncResult } from './sync.js'
 
 const SITE = 'Wragad'
@@ -66,15 +66,19 @@ body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 .tab a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; min-height: 3.5rem; padding: 0.375rem 0.25rem; color: var(--muted); font-size: 0.75rem; line-height: 1.2; text-decoration: none; }
 .tab a:hover { color: var(--fg); }
 .tab a[aria-current="page"] { color: var(--fg); font-weight: 700; }
-.tab a[aria-current="page"] .ikon { stroke-width: 2.25; }
 .tab a:focus-visible { outline-offset: -3px; }
-/* Ikon digambar di sini supaya tidak ada berkas dari luar (CSP). Tiap ikon menggambarkan halamannya sendiri. */
-.ikon { width: 1.375rem; height: 1.375rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+/* Ikon digambar di sini supaya tidak ada berkas dari luar (CSP). Tiap ikon menggambarkan halamannya sendiri.
+   Satu gaya garis (docs/22): kisi 24, garis 2, ujung bulat. Ikon halaman yang sedang dibuka menjadi padat:
+   bentuk bertanda .isi diisi warna teks, dan rincian bertanda .ko digambar dengan warna latar butirnya (--ko). */
+.ikon { width: 1.375rem; height: 1.375rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[aria-current="page"] .ikon .isi { fill: currentColor; }
+[aria-current="page"] .ikon .ko { stroke: var(--ko, var(--bg)); }
 /* Angka yang menunggu tindakan pemilik, jadi memakai aksen. Artinya juga dibawa teks tersembunyi. */
 .hitung { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--aksen-batas); border-radius: 0.625rem; background: var(--aksen-latar); color: var(--aksen); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tab .hitung { position: absolute; top: 0.25rem; left: calc(50% + 0.375rem); }
-/* Lonceng di bar atas HP: target 44 px, angka menempel di pojok kanan atas ikon. */
-.lonceng { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: var(--sudut); color: var(--fg); }
+/* Lonceng di bar atas HP: tombol yang membuka panel notifikasi, target 44 px, angka menempel di pojok kanan atas ikon. */
+.lonceng { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--sudut); background: transparent; color: var(--fg); font: inherit; cursor: pointer; }
+.lonceng:hover { background: var(--surface); }
 /* Tombol tema: dua tombol, Light dan Dark. Yang aktif diberi latar. Sebelum ada pilihan, yang aktif
    ditentukan perangkat, jadi tampilannya tetap benar tanpa JavaScript. */
 .tema { display: inline-flex; gap: 0.25rem; margin: 0; padding: 0.125rem; border: 1px solid var(--batas); border-radius: var(--sudut); background: var(--bg); }
@@ -89,7 +93,6 @@ body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 .atas-sempit .tema button { padding: 0; }
 .tema .teks { display: none; }
 .samping .tema .teks { display: inline; }
-.lonceng[aria-current="page"] .ikon { stroke-width: 2.25; }
 .lonceng .hitung { position: absolute; top: 0.125rem; right: 0; }
 /* Batang anggaran: panjang sesuai bagian yang terpakai, warna kategori. Penuh atau lewat memakai aksen. */
 .batang { --k: var(--batas); display: block; height: 0.5rem; margin: 0.375rem 0 0.25rem; border-radius: 0.25rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--garis); overflow: hidden; }
@@ -104,6 +107,24 @@ body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 .aksi-notifikasi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.5rem; }
 .aksi-notifikasi a { display: inline-flex; align-items: center; min-height: 44px; }
 .aksi-notifikasi form { margin: 0; }
+/* Panel notifikasi (docs/22): dialog modal yang dibuka tombol lonceng atau butir menu Notifications. Di bawah
+   34rem ia menutupi layar, mulai 34rem ia menempel di kanan dengan latar yang redup dan buram. Yang membuatnya
+   display: flex hanya saat terbuka, supaya dialog yang tertutup tetap tersembunyi. Tanpa animasi: dial MOTION adalah 1. */
+dialog.panel { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--fg); overflow: hidden; }
+dialog.panel[open] { display: flex; flex-direction: column; }
+dialog.panel::backdrop { background: rgb(0 0 0 / 0.45); backdrop-filter: blur(4px); }
+html:has(dialog.panel[open]) { overflow: hidden; }
+.panel-kepala { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 1rem; padding: env(safe-area-inset-top) 0.5rem 0 1rem; border-bottom: 1px solid var(--garis); background: var(--surface); }
+.panel-kepala h2 { margin: 0; font-size: 1rem; }
+.panel-kepala form { margin: 0; }
+.panel-tutup { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--sudut); background: transparent; color: var(--fg); cursor: pointer; }
+.panel-tutup:hover { background: var(--bg); }
+.panel-badan { flex: 1; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
+.panel .daftar-notifikasi { margin: 0; }
+.panel .kosong { margin: 1rem; }
+@media (min-width: 34rem) {
+  dialog.panel { inset: 0.75rem 0.75rem 0.75rem auto; width: 26rem; height: auto; border: 1px solid var(--garis); border-radius: var(--sudut-kartu); box-shadow: var(--bayang); }
+}
 /* Chip kategori: ikon tinta di atas warna kategori yang dipudarkan, dalam cincin warna penuh. Cincinnya
    yang menyambungkan baris ke potongan grafik. Tanpa kategori: chip netral. */
 .chip { --k: var(--batas); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.25rem; height: 2.25rem; border: 2px solid var(--k); border-radius: 50%; background: color-mix(in oklab, var(--k) 18%, var(--bg)); color: var(--fg); }
@@ -308,10 +329,10 @@ th { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   .menu { display: flex; flex: 1; flex-direction: column; }
   .menu ul { display: grid; gap: 0.125rem; list-style: none; margin: 0; padding: 0; }
   .menu ul + ul { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--garis); }
-  .menu a { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.5rem 0.75rem; border-radius: var(--sudut); color: var(--muted); text-decoration: none; }
-  .menu a:hover { background: var(--surface); color: var(--fg); }
-  .menu a[aria-current="page"] { background: var(--surface); color: var(--fg); font-weight: 600; }
-  .menu a:focus-visible { outline-offset: -3px; }
+  .menu a, .menu button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; border: 0; border-radius: var(--sudut); background: transparent; color: var(--muted); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+  .menu a:hover, .menu button:hover { background: var(--surface); color: var(--fg); }
+  .menu a[aria-current="page"], .menu button[aria-current="page"] { --ko: var(--surface); background: var(--surface); color: var(--fg); font-weight: 600; }
+  .menu a:focus-visible, .menu button:focus-visible { outline-offset: -3px; }
   .menu .hitung { margin-left: auto; }
   .samping .tema { margin: 0 0.25rem; }
   .samping .tema button { flex: 1; }
@@ -352,6 +373,7 @@ function StatusBadge(props: { status: string }) {
 }
 
 // Menu hanya memuat halaman yang sudah ada. Urutan dan alasannya ada di docs/16-spec-layout.md.
+// Notifications satu-satunya butir yang bukan tautan: ia tombol yang membuka panel (docs/22).
 const MAIN_MENU = [
   { key: 'overview', href: '/', label: 'Overview', icon: 'overview' },
   { key: 'transactions', href: '/transactions', label: 'Transactions', icon: 'transactions' },
@@ -375,20 +397,23 @@ const MORE_PAGES = [
 
 export type MenuKey = (typeof MAIN_MENU)[number]['key'] | (typeof OTHER_MENU)[number]['key'] | 'more'
 
-// Garis ikon 24 x 24. Tiap ikon menggambarkan halamannya: lingkaran berpotong untuk ringkasan,
-// baris untuk daftar transaksi, kotak bercentang untuk Tinjau, amplop untuk email.
+// Garis ikon 24 x 24, tebal 2, ujung bulat (docs/22). Tiap ikon menggambarkan halamannya: rumah untuk ringkasan,
+// kartu berdaftar untuk transaksi, kartu bergaris untuk akun, tiga batang untuk anggaran, kotak bercentang
+// untuk Tinjau, amplop untuk email. Bentuk tertutup diberi kelas isi dan rincian di dalamnya kelas ko:
+// keduanya hanya berubah saat halamannya sedang dibuka (lihat .ikon di css). Digambar sendiri, bukan salinan.
 const ICONS = {
-  overview: <><circle cx="12" cy="12" r="8" /><path d="M12 4v8h8" /></>,
-  transactions: <path d="M4 6h16M4 12h16M4 18h10" />,
-  budgets: <><path d="M4 17a8 8 0 0 1 16 0" /><path d="M12 17l4-5" /></>,
-  notifications: <><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
-  accounts: <><path d="M4 7a2 2 0 0 1 2-2h12v4M4 7v10a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2z" /><circle cx="16" cy="14" r="1.2" /></>,
-  review: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 12l3 3 5-6" /></>,
+  overview: <path class="isi" d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5a1.5 1.5 0 0 0-1.5-1.5h-2A1.5 1.5 0 0 0 9.5 15v5H5a1 1 0 0 1-1-1z" />,
+  transactions: <><rect class="isi" x="5" y="3" width="14" height="18" rx="2" /><path class="ko" d="M9 8h.01M9 12h.01M9 16h.01M12.5 8H16M12.5 12H16M12.5 16H16" /></>,
+  budgets: <><rect class="isi" x="3.5" y="13" width="3" height="7" rx="1" /><rect class="isi" x="10.5" y="4" width="3" height="16" rx="1" /><rect class="isi" x="17.5" y="9" width="3" height="11" rx="1" /></>,
+  notifications: <><path class="isi" d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
+  accounts: <><rect class="isi" x="3" y="5" width="18" height="14" rx="2" /><path class="ko" d="M3 10h18M7 15h4" /></>,
+  review: <><rect class="isi" x="4" y="4" width="16" height="16" rx="2" /><path class="ko" d="M8.5 12.5l2.5 2.5 4.5-5" /></>,
   add: <path d="M12 5v14M5 12h14" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
   more: <><circle cx="5" cy="12" r="1.75" fill="currentColor" /><circle cx="12" cy="12" r="1.75" fill="currentColor" /><circle cx="19" cy="12" r="1.75" fill="currentColor" /></>,
-  inbox: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>,
-  sources: <path d="M4 5h16l-6 7v6l-4 2v-8z" />,
-  settings: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>,
+  inbox: <><rect class="isi" x="3" y="5" width="18" height="14" rx="2" /><path class="ko" d="M3.5 7.5l8.5 6 8.5-6" /></>,
+  sources: <path class="isi" d="M4 5h16l-6 7v6l-4 2v-8z" />,
+  settings: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle class="isi" cx="16" cy="7" r="2" /><circle class="isi" cx="10" cy="17" r="2" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></>,
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />,
 }
@@ -410,6 +435,70 @@ function Waiting(props: { n: number; label?: string }) {
       </span>
       <span class="sr">, {props.n} {props.label ?? 'waiting'}</span>
     </>
+  )
+}
+
+// Daftar notifikasi yang sama dipakai halaman Notifications dan panelnya (docs/22). Tombol Dismiss adalah
+// formulir kecil, jadi bekerja tanpa JavaScript. back: halaman tempat pemilik berada, tujuan kembali sesudahnya.
+export function NoticeList(props: { notices: Notice[]; back: string; inPanel?: boolean }) {
+  if (props.notices.length === 0) {
+    return (
+      <EmptyState title="Nothing needs your attention" as={props.inPanel ? 'h3' : 'h2'}>
+        <p>Budgets reaching 75%, 90%, or 100%, transactions waiting in Review, and emails that could not be read show up here.</p>
+      </EmptyState>
+    )
+  }
+  return (
+    <ul class={props.inPanel ? 'daftar-notifikasi' : 'kartu daftar-notifikasi'}>
+      {props.notices.map((n) => (
+        <li>
+          <p>{n.text}</p>
+          <div class="aksi-notifikasi">
+            <a href={n.href}>{n.action}</a>
+            <form method="post" action="/notifications/dismiss">
+              <input type="hidden" name="back" value={props.back} />
+              <input type="hidden" name="key" value={n.key} />
+              <button class="tombol kedua" type="submit">
+                Dismiss
+              </button>
+            </form>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Hono belum mengenal atribut command, commandfor (Invoker Commands API) dan closedby, jadi dipasang lewat sebaran
+// objek. Browser lalu membuka dialog #notices sebagai modal tanpa satu baris JavaScript pun.
+const OPEN_NOTICES = { command: 'show-modal', commandfor: 'notices' }
+const CLOSE_ON_OUTSIDE_CLICK = { closedby: 'any' }
+
+// Panel notifikasi di sisi kanan, seperti panel Activity di Spendee (docs/22). Browser yang menutupnya: tombol Close
+// (formulir method="dialog"), tombol Escape, dan klik di latar yang redup (closedby="any"). Fokus kembali ke tombol
+// yang membukanya. notices null: jumlahnya tidak bisa dihitung di halaman ini, jadi panel mengatakannya,
+// bukan mengaku tidak ada apa-apa.
+function NoticePanel(props: { notices: Notice[] | null; back: string }) {
+  return (
+    <dialog id="notices" class="panel" aria-labelledby="notices-title" {...CLOSE_ON_OUTSIDE_CLICK}>
+      <header class="panel-kepala">
+        <h2 id="notices-title">Notifications</h2>
+        <form method="dialog">
+          <button class="panel-tutup" type="submit" autofocus aria-label="Close notifications">
+            <Icon name="close" />
+          </button>
+        </form>
+      </header>
+      <div class="panel-badan">
+        {props.notices === null ? (
+          <EmptyState title="Notifications are not available on this page" as="h3">
+            <p>Open another page, such as Overview, and try the bell again. If it fails on every page, the cause is in the app log.</p>
+          </EmptyState>
+        ) : (
+          <NoticeList notices={props.notices} back={props.back} inPanel />
+        )}
+      </div>
+    </dialog>
   )
 }
 
@@ -449,16 +538,17 @@ function ThemeSwitch(props: { theme: Theme | undefined; back: string }) {
 }
 
 // Yang menunggu di Tinjau: transaksi Perlu dicek ditambah email yang gagal dibaca.
-// Notifikasi yang belum ditutup dihitung dari keadaan yang sama (docs/19).
-async function menuCounts(store: CountingStore | null): Promise<{ waiting: number; notices: number }> {
-  if (!store) return { waiting: 0, notices: 0 }
+// Notifikasi yang belum ditutup dihitung dari keadaan yang sama (docs/19) dan dibawa utuh untuk panelnya (docs/22).
+// shown null: tidak bisa dihitung di halaman ini (halaman error tanpa penyimpan, atau database gagal).
+async function menuCounts(store: CountingStore | null): Promise<{ waiting: number; notices: number; shown: Notice[] | null }> {
+  if (!store) return { waiting: 0, notices: 0, shown: null }
   try {
     const state = await noticeState(store, new Date().toISOString())
-    return { waiting: state.waiting + state.failed, notices: state.shown.length }
+    return { waiting: state.waiting + state.failed, notices: state.shown.length, shown: state.shown }
   } catch (err) {
     // Angka di menu tidak boleh membuat seluruh halaman gagal. Penyebabnya tetap tercatat di log.
     console.error('Could not count items for the menu:', err instanceof Error ? err.message : err)
-    return { waiting: 0, notices: 0 }
+    return { waiting: 0, notices: 0, shown: null }
   }
 }
 
@@ -477,7 +567,7 @@ export function render(c: Context, store: CountingStore | null, page: Child, sta
 export async function Layout(props: { title: string; current?: MenuKey; children: Child }) {
   // Konteks dibaca sebelum await pertama: sesudahnya Hono tidak menjamin nilainya masih ada.
   const { theme, back } = useContext(ThemeContext)
-  const { waiting, notices } = await menuCounts(useContext(StoreContext))
+  const { waiting, notices, shown } = await menuCounts(useContext(StoreContext))
   const mark = (key: MenuKey) => (props.current === key ? 'page' : undefined)
   const inMore = props.current === 'more' || MORE_PAGES.some((item) => item.key === props.current)
   return (
@@ -495,11 +585,11 @@ export async function Layout(props: { title: string; current?: MenuKey; children
         <div class="atas-sempit">
           <p class="situs">{SITE}</p>
           <ThemeSwitch theme={theme} back={back} />
-          <a class="lonceng" href="/notifications" aria-current={mark('notifications')}>
+          <button class="lonceng" type="button" aria-haspopup="dialog" aria-current={mark('notifications')} {...OPEN_NOTICES}>
             <Icon name="notifications" />
             <span class="sr">Notifications</span>
             <Waiting n={notices} label="new" />
-          </a>
+          </button>
         </div>
         <div class="rangka">
           <header class="samping">
@@ -511,12 +601,19 @@ export async function Layout(props: { title: string; current?: MenuKey; children
               <ul>
                 {MAIN_MENU.map((item) => (
                   <li>
-                    <a href={item.href} aria-current={mark(item.key)}>
-                      <Icon name={item.icon} />
-                      {item.label}
-                      {item.key === 'review' && <Waiting n={waiting} />}
-                      {item.key === 'notifications' && <Waiting n={notices} label="new" />}
-                    </a>
+                    {item.key === 'notifications' ? (
+                      <button type="button" aria-haspopup="dialog" aria-current={mark(item.key)} {...OPEN_NOTICES}>
+                        <Icon name={item.icon} />
+                        {item.label}
+                        <Waiting n={notices} label="new" />
+                      </button>
+                    ) : (
+                      <a href={item.href} aria-current={mark(item.key)}>
+                        <Icon name={item.icon} />
+                        {item.label}
+                        {item.key === 'review' && <Waiting n={waiting} />}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -567,6 +664,7 @@ export async function Layout(props: { title: string; current?: MenuKey; children
             More
           </a>
         </nav>
+        <NoticePanel notices={shown} back={back} />
       </body>
     </html>
   )

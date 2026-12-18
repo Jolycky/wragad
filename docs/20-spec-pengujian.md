@@ -206,3 +206,30 @@ WB-270 keeps all three from coming back. While the fix was in review, two more g
 ### 2.8 What the black box pass does not cover
 
 A real phone, a screen reader, the Cloudflare D1 runtime, real bank emails, real Gmail, cloud AI providers, and load. These are listed in `08-kasus-uji.md` under "Not tested yet".
+
+## 3. The notification panel and the menu icons
+
+Added the same day, with the spec in `22-spec-notification-panel.md`. New tests: WB-281 to WB-284 in `test/wb-panel.test.js`, and BB-50 in `bb-spesifikasi`. Three older tests changed because Notifications stopped being a link: WB-80, WB-235, and BB-24.
+
+### 3.1 Breaking the panel and icon code
+
+The same method as section 1.3. The tests that exercise the panel were run (`wb-panel`, `wb-app`, `wb-anggaran`, `bb-server`, and BB-50), one breakage at a time, with the file restored after each.
+
+| No. | Breakage introduced | Caught by |
+|---|---|---|
+| P1 | `closedby="any"` removed, so a click outside does nothing | WB-281 |
+| P2 | The invoker command says `show-popover` instead of `show-modal` | WB-80, WB-235, WB-281 |
+| P3 | The invoker points at an id that does not exist | WB-80, WB-235, WB-281, BB-24 |
+| P4 | Dismiss ignores the page it was pressed on | WB-283, BB-50 |
+| P5 | Dismiss follows the destination without the safety check | WB-283, BB-50 |
+| P6 | The icon stroke goes back to 1.75 px | WB-284 |
+| P7 | The Overview icon has no shape that fills | WB-284 |
+| P8 | A failed count shows "Nothing needs your attention" | WB-282 |
+| P9 | The panel always sends Dismiss back to the Overview | WB-282, BB-50 |
+| P10 | Notifications is a link again | WB-80, WB-235, WB-281, BB-24, BB-50 |
+
+**What it found.** Nothing survived, but the first run said everything did. The script looked for `not ok` lines and this Node prints `✖` instead, so it saw no failures at all. Ten survivors out of ten, including the one that turns the button back into a link, was the sign that the script was wrong and not the tests. It was fixed and rerun. Two weaknesses in the tests themselves were also found while writing them. A pattern that cut out "the dialog" started at the word `<dialog>` inside a comment in the stylesheet, so the helper now drops the `<style>` block first and the comment no longer holds the tag. And the older tests matched "Nothing needs your attention" against the whole page, which the panel now satisfies on every page, so WB-235 and BB-44 read `<main>` and the dialog apart.
+
+### 3.2 Browser pass
+
+Done by hand, in one browser. The checks and results are in the "Tried by hand" table of the spec. What it covers: opening, closing three ways, focus, keyboard, 375 px, Light and Dark, the error page, and the solid icons. What it does not: other browsers, a screen reader, a real phone.

@@ -17,7 +17,7 @@ One Node process, one SQLite file, one user. The same code can also run on Cloud
 | Database | SQLite through `node:sqlite`, or D1 on Cloudflare |
 | Runtime dependencies | `hono`, `@hono/node-server`, `postal-mime`, then `@modelcontextprotocol/sdk` and `zod` for the MCP endpoint, and `imapflow` for the Gmail sync (all three only loaded on the Node path) |
 | JavaScript in the browser | None |
-| Tests | 229, with Node's built-in test runner |
+| Tests | 234, with Node's built-in test runner |
 
 ## 2. Goals and non-goals
 

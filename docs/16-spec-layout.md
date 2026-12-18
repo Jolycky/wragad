@@ -12,7 +12,7 @@ On 18 December 2026 the owner asked for the flow and layout of Spendee's web app
 
 What the help pages do not say (field order of the add form, chart types, how the list is grouped) is decided here from Wragad's own rules, not guessed from Spendee.
 
-Only the flow and layout are taken. No Spendee name, logo, colour, or icon is used.
+At first only the flow and layout were taken. Later the same day the owner asked for Spendee's behaviour and menu icons as well (docs/22). Still not used: Spendee's name, logo, colours, and icon files.
 
 ## Scope
 
@@ -34,7 +34,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 |---|---|
 | LN-10 | A menu on the left, 15rem wide, the full height of the window, on `--bg` with a `--garis` edge. The page content sits on the canvas to its right |
 | LN-11 | Top of the menu: the name Wragad as text, then an outlined button "Add transaction". Outlined, not ink, because each page keeps one ink button for its own main action |
-| LN-12 | Main group, in this order: Overview, Transactions, Accounts, Budgets, Review, Notifications. Accounts joined on 18 December 2026 (docs/18), Budgets and Notifications the same day (docs/19). Secondary group pinned to the bottom of the menu: Inbox, Senders, Settings |
+| LN-12 | Main group, in this order: Overview, Transactions, Accounts, Budgets, Review, Notifications. Accounts joined on 18 December 2026 (docs/18), Budgets and Notifications the same day (docs/19). Secondary group pinned to the bottom of the menu: Inbox, Senders, Settings. Notifications is a button that opens the panel, not a link (docs/22) |
 | LN-13 | The open page is marked with `aria-current="page"`, weight 600, and a `--surface` background. Not by colour alone |
 | LN-14 | Review shows a count when transactions wait for review or emails could not be read. The count uses the accent, because it needs the owner's action, and has visually hidden text ("3 waiting") |
 
@@ -42,7 +42,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 
 | ID | Requirement |
 |---|---|
-| LN-20 | A slim top bar with the name Wragad and, since docs/19, the Notifications bell. No menu row. The bar leaves room for the phone's top safe area |
+| LN-20 | A slim top bar with the name Wragad and, since docs/19, the Notifications bell, which is a button that opens the panel (docs/22). No menu row. The bar leaves room for the phone's top safe area |
 | LN-21 | A tab bar fixed to the bottom with five items: Overview, Transactions, Add, Review, More. Every item has an icon and a visible label |
 | LN-22 | Each tab is at least 44 px tall and the bar respects the phone's bottom safe area |
 | LN-23 | The page reserves the bar's height at the bottom, so the last row and the last button are never hidden |
@@ -74,7 +74,7 @@ This change moves the navigation and turns the home page into the Overview. Cate
 
 ### Not changed
 
-- No client JavaScript. Every control is a link or a form (the theme switch included).
+- No client JavaScript. Every control is a link, a form (the theme switch included), or a button whose job the browser does (the two that open the Notifications panel, docs/22).
 - Colours, type, card shape, and the cash-book motif stay as DESIGN.md describes.
 
 ## Not built in this change
